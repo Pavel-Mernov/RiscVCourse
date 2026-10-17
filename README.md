@@ -2,44 +2,53 @@
 
 **An online platform for learning RISC-V architecture and assembly language.**
 
-RiscVCourse helps instructors create and manage learning materials, assignments, and contests for RISC-V assembly courses. Students can study theory, answer questions, submit assembly programs, and track their results. Programming submissions are compiled and tested automatically in an isolated RARS-based execution service.
+RiscVCourse helps instructors teach RISC-V by bringing course materials, assignments, and automated programming checks into one platform. Instructors can create tasks and group them into contests; students can study theory, solve assignments, submit RISC-V assembly programs, and track their results. Automatic compilation and testing reduce the manual effort involved in checking programming solutions.
 
 **Live platform:** [www.riscvcourse.ru](https://www.riscvcourse.ru)
 
-## Features
+## Why RiscVCourse
 
-- Browse contests and filter them by title. Public contests are available to visitors; access to restricted contests requires authentication.
-- Organize course activities into contests containing theory, multiple-choice, short-answer, and programming tasks.
-- Create and edit contests, tasks, answer options, deadlines, scoring, attempt limits, test cases, and programming resource limits as an instructor.
-- Submit RISC-V assembly programs and receive automated verdicts, including accepted, wrong answer, runtime error, or time limit exceeded.
-- View submission history and earned points; instructors can review learner progress.
-- Try assembly programs in the playground without submitting them to a contest.
+RISC-V assembly is not readily supported by many general-purpose online learning and programming-contest platforms. This makes it harder to provide students with hands-on exercises and can leave instructors checking solutions manually. RiscVCourse addresses this by combining contest-based learning with an automated RISC-V assembly evaluation workflow.
+
+## What you can do
+
+- Browse public contests; authenticated users can access contests available to them and search by title.
+- Create and manage contests with descriptions, visibility settings, deadlines, and ordered tasks.
+- Add theory, multiple-choice, short-answer, and programming tasks.
+- Configure answer options, correct answers, scoring, attempt limits, test cases, and execution limits where applicable.
+- Submit answers and RISC-V assembly solutions, then review programming verdicts and submission history.
+- Use the assembly playground to try code outside a contest.
+- Review learner progress and contest results with teacher reports.
+
+## How it works
+
+Instructors prepare learning materials and assignments as tasks, then organize them into contests. Students work through the available material and submit their answers on the platform. For programming tasks, submissions are sent to a compilation service and tested against instructor-provided cases. The RARS-based execution service runs the assembly program in an isolated container and returns the result for the submission history and scoring workflow.
 
 ## Architecture and technology
 
-The repository contains a React and TypeScript single-page client, an Express and TypeScript API built as separate services, PostgreSQL storage for contests and submissions, and Redis-backed mock authentication. Traefik routes API requests. Code execution is handled by a separate sandbox service that runs the RARS RISC-V assembler and simulator.
+The project consists of a React single-page web client and separate Node.js/TypeScript backend services. PostgreSQL stores contest and submission data; Redis supports the mock authentication service. Traefik routes requests to the services. Compilation and code execution are handled by separate services.
 
-| Component | Responsibility |
-| --- | --- |
-| `client_app/` | React, TypeScript, Vite, and Material UI web client |
-| `contest_service/` | Contest, task, and test-case management |
-| `submission_service/` | Submission records, verdicts, and points |
-| `compilation_service/` | Compilation requests and automated test execution |
-| `rars_sandbox/` | Isolated RARS execution service |
-| `mock_auth_service/` | Authentication support used by the deployed stack |
-| `auth_service/` | Separate authentication service implementation |
-| `docker-compose.yml` | Local service orchestration and Traefik configuration |
-| `k8s/` | Kubernetes manifests for selected services |
+| Directory | Responsibility | Main technologies |
+| --- | --- | --- |
+| `client_app/` | Web interface, contest pages, task editors, playground, and reports | React, TypeScript, Vite, Material UI |
+| `contest_service/` | Contests, tasks, task content, and test cases | Node.js, TypeScript, Express, PostgreSQL |
+| `submission_service/` | Submission records, results, and scoring | Node.js, TypeScript, Express, PostgreSQL |
+| `compilation_service/` | Dispatch and evaluation of compilation requests | Node.js, TypeScript, Express |
+| `rars_sandbox/` | Isolated execution of RISC-V assembly using RARS | Node.js, Docker |
+| `mock_auth_service/` | Mock authentication used by the current Compose stack | Node.js, TypeScript, Express, Redis |
+| `auth_service/`, `keycloak/` | Separate authentication implementation and Keycloak configuration | Node.js, Keycloak |
+| `docker-compose.yml`, `traefik.yml` | Local service orchestration and HTTP routing | Docker Compose, Traefik |
+| `k8s/` | Kubernetes manifests for selected services | Kubernetes |
+
+API contracts are documented in the root `swagger.yaml` and in service-specific Swagger files.
 
 ## Requirements
 
-- Node.js and npm for developing the client.
-- Docker with Docker Compose for running the containerized services.
-- Configuration values and external infrastructure appropriate to the chosen local or production setup.
+- Node.js and npm for frontend development.
+- Docker with the Docker Compose plugin for the containerized services.
+- Environment-specific service configuration for databases, authentication, API URLs, and routing.
 
-## Run the web client
-
-From the repository root:
+## Run the frontend
 
 ```bash
 cd client_app
@@ -47,40 +56,28 @@ npm install
 npm run dev
 ```
 
-Vite prints the local development URL when the server starts. The client connects to backend endpoints configured in the application, so a working local setup also needs the corresponding API services and their configuration.
+Vite prints the local development URL when it starts. The frontend requires the backend services it uses to be available and configured for the chosen environment.
 
-To create a production client build:
+Create a production build from `client_app/` with:
 
 ```bash
-cd client_app
 npm run build
 ```
 
-## Run the containerized services
+## Run the services with Docker Compose
 
-Review `docker-compose.yml` and configure the required secrets, authentication, database, and service settings for your environment before starting the stack. Do not commit `.env` files, real credentials, or production secrets.
+Review `docker-compose.yml` and service configuration before starting the stack. The Compose routing rules target `api.riscvcourse.ru`, so adapt the host rules, frontend API URL, and TLS settings for local use. Authentication and Keycloak services are not enabled in the Compose stack as checked into this repository; the active stack includes the mock authentication service. Configure credentials and secrets for your own environment.
 
 ```bash
 docker compose up --build
 ```
 
-The Compose file includes the contest and submission databases, Redis, the RARS sandbox, the API services, and Traefik. Its routing configuration uses the `api.riscvcourse.ru` production hostname; for local development, adapt the host rules and the client API configuration to your local environment. The authentication and Keycloak services are commented out in the Compose file and require separate setup if needed.
-
-## Run service tests
-
-Services that define npm test scripts can be tested from their own directories. For example:
-
-```bash
-cd contest_service
-npm install
-npm test
-```
-
-Other service directories may have their own test suites and setup requirements.
+The Compose stack defines Traefik, the contest and submission services and databases, Redis, the compilation service, the RARS sandbox, and mock authentication.
 
 ## API documentation
 
-OpenAPI specifications are included at the repository root and alongside individual services as `swagger.yaml` files.
+- [Root API specification](swagger.yaml)
+- Service specifications: `contest_service/swagger.yaml`, `submission_service/swagger.yaml`, `compilation_service/swagger.yaml`, `auth_service/swagger.yaml`, and `mock_auth_service/swagger.yaml`
 
 ## Project information
 
