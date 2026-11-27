@@ -1,6 +1,7 @@
 import { Box, Button, ButtonGroup, colors, Stack, TextField, Typography } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
 import { useState } from "react"
+import { compile } from '../compilerClient'
 import { useServerConnection } from "../context/ServerConnectionContext"
 import CorrectIcon from "@mui/icons-material/Done"
 import WrongIcon from "@mui/icons-material/Cancel"
@@ -93,10 +94,12 @@ export default () => {
     const [input, setInput] = useLocalStorage('playground:input', '')
 
     const [output, setOutput] = useState('')
+    const [compilerError, setCompilerError] = useState('')
+    const [registers, setRegisters] = useState<Awaited<ReturnType<typeof compile>>['registers']>([])
 
     const [isLoading, setLoading] = useState(false)
 
-    const { serverIp, compilation } = useServerConnection()
+    const { compilerUrl } = useServerConnection()
 
     const isAnswerCorrect = () => verdict == 'OK'
 
@@ -138,41 +141,21 @@ export default () => {
                 timeout : 5000
             }
 
-            const url = `https://${serverIp}/${compilation}/api/compile`    
-            const method = 'POST'
-
+            setOutput('')
+            setCompilerError('')
+            setRegisters([])
             try {
-                const data = await fetch(url, {
-                    method,
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body : JSON.stringify(body)
-                })
-                .then(resp => resp.json())
-
-                
-                if ('output' in data && 'error' in data) {
-                    setOutput(data.output)
-
-                    if (data.error) {
-                        setVerdict('RE')
-                        localVerdict = 'RE'
-
-                        console.log('Error: ' + data.error)
-                    }
-                }
-                else {
+                const data = await compile(compilerUrl, body)
+                setOutput(data.output)
+                setCompilerError(data.error)
+                setRegisters(data.registers)
+                if (data.error) {
                     setVerdict('RE')
                     localVerdict = 'RE'
-
-                    if ('error' in data) {
-                        console.log('Error: ' + data.error)
-                    }
                 }
             }
             catch (err : any) {
-                console.log((err as Error).message)
+                setCompilerError((err as Error).message)
 
                 setVerdict('RE')
                 localVerdict = 'RE'
@@ -475,11 +458,27 @@ export default () => {
                     <Typography
                         variant="body1"
                         fontSize='22px'
+                        sx={{ whiteSpace: 'pre-wrap' }}
                     >
                         {output}
                     </Typography>
                 }
-            </Stack>            
+                {compilerError && <Typography color="error" sx={{ whiteSpace: 'pre-wrap' }}>{compilerError}</Typography>}
+                {registers.length > 0 && (
+                    <details>
+                        <summary>Состояние регистров</summary>
+                        {([{ bank: 'integer', label: 'Целочисленные и PC' },
+                            { bank: 'floating', label: 'С плавающей точкой' },
+                            { bank: 'csr', label: 'Регистры управления и состояния' }]).map(({ bank, label }) => (
+                            <section key={bank}>
+                                <h3>{label}</h3>
+                                <pre>{registers.filter(register => register.bank === bank)
+                                    .map(register => `${register.name}: ${register.hexValue}`).join('\n')}</pre>
+                            </section>
+                        ))}
+                    </details>
+                )}
+            </Stack>
 
         </Stack>
 

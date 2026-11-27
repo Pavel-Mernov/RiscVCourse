@@ -33,8 +33,7 @@ The project consists of a React single-page web client and separate Node.js/Type
 | `client_app/` | Web interface, contest pages, task editors, playground, and reports | React, TypeScript, Vite, Material UI |
 | `contest_service/` | Contests, tasks, task content, and test cases | Node.js, TypeScript, Express, PostgreSQL |
 | `submission_service/` | Submission records, results, and scoring | Node.js, TypeScript, Express, PostgreSQL |
-| `compilation_service/` | Dispatch and evaluation of compilation requests | Node.js, TypeScript, Express |
-| `rars_sandbox/` | Isolated execution of RISC-V assembly using RARS | Node.js, Docker |
+| `RiscVCourse-Compile-Services` (separate repository) | RARS compilation API | Spring Boot, Kotlin, RARS |
 | `mock_auth_service/` | Mock authentication used by the current Compose stack | Node.js, TypeScript, Express, Redis |
 | `auth_service/`, `keycloak/` | Separate authentication implementation and Keycloak configuration | Node.js, Keycloak |
 | `docker-compose.yml`, `traefik.yml` | Local service orchestration and HTTP routing | Docker Compose, Traefik |
@@ -72,7 +71,7 @@ Review `docker-compose.yml` and service configuration before starting the stack.
 docker compose up --build
 ```
 
-The Compose stack defines Traefik, the contest and submission services and databases, Redis, the compilation service, the RARS sandbox, and mock authentication.
+The Compose stack defines Traefik, the containerized frontend, contest and submission services and databases, Redis, and mock authentication. The compilation service is deployed separately at `riscv.riscvcourse.ru`.
 
 ## API documentation
 

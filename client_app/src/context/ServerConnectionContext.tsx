@@ -2,7 +2,7 @@ import {  createContext, useContext, type ReactNode } from "react"
 
 interface ServerContextType {
     serverIp : string
-    compilation : string
+    compilerUrl : string
     contest : string
     auth : string
     mockAuth : string
@@ -14,7 +14,7 @@ const serverIp = 'api.riscvcourse.ru'
 const serverContext : ServerContextType = {
     serverIp,
     auth : 'auth',
-    compilation : 'compilation',
+    compilerUrl : 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
     contest : 'contest',
     mockAuth : 'mockauth',
     submission : 'submission',

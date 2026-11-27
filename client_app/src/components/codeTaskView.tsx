@@ -1,5 +1,6 @@
 import CorrectIcon from "@mui/icons-material/Done"
 import WrongIcon from "@mui/icons-material/Cancel"
+import { compile } from '../compilerClient'
 import { Stack, Typography, TextField, Button, colors, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
@@ -113,7 +114,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
 
     const [codeInputMode, setCodeInputMode] = useState<'here' | 'file'>('here')
 
-    const { serverIp, compilation, submission } = useServerConnection()
+    const { serverIp, compilerUrl, submission } = useServerConnection()
 
     const isDeadlineExpired = () => deadline && Date.now() > +(new Date(deadline))
 
@@ -227,35 +228,16 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
                 timeout : time_limit_ms ? time_limit_ms + 2000 : undefined
             }
 
-            const url = `https://${serverIp}/${compilation}/api/compile`    
-            const method = 'POST'
-
             try {
-                const data = await fetch(url, {
-                    method,
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body : JSON.stringify(body)
-                })
-                .then(resp => resp.json())
-
-                
-
-                if ('output' in data && 'error' in data) {
-                    if (data.output.trim() !== expected_output) {
-                        setVerdict('WA')
-                        localVerdict = 'WA'
-                        
-                    }
-                }
-                else {
+                const data = await compile(compilerUrl, body)
+                if (data.error) {
                     setVerdict('RE')
                     localVerdict = 'RE'
-
-                    if ('error' in data) {
-                        console.log('Error: ' + data.error)
-                    }
+                    break
+                }
+                if (data.output.trim() !== expected_output) {
+                    setVerdict('WA')
+                    localVerdict = 'WA'
                 }
             }
             catch (err : any) {
