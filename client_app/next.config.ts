@@ -1,0 +1,11 @@
+import type { NextConfig } from 'next'
+
+const config: NextConfig = {
+  agentRules: false,
+  output: process.env.RISCVC_BUILD_STANDALONE === '1' ? 'standalone' : undefined,
+  outputFileTracingRoot: process.cwd(),
+  turbopack: { root: process.cwd() },
+  poweredByHeader: false,
+}
+
+export default config

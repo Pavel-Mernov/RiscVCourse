@@ -3,6 +3,7 @@ import { useServerConnection } from "./ServerConnectionContext";
 import { decodeToken, getLogin } from "./decode";
 
 interface AuthContextType {
+  ready: boolean;
   accessToken?: string;
   isTokenValid: () => boolean,
   getLogin: () => string | undefined,
@@ -17,9 +18,8 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [accessToken, setAccessToken] = useState<string | undefined>(() => {
-    return localStorage.getItem('accessToken') || undefined
-  });
+  const [accessToken, setAccessToken] = useState<string>();
+  const [ready, setReady] = useState(false);
   const { serverIp, mockAuth } = useServerConnection()
 
   function isUserValidTeacher() {
@@ -37,41 +37,36 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }
 
   function isTokenValid(): boolean {
-    if (!accessToken) {
-      return false
-    }
-
-    const decoded = decodeToken(accessToken);
-    if (!decoded || !decoded.exp) return false;
-
-    const now = Date.now() / 1000;
-    return decoded.exp >= now;
+    return validToken(accessToken);
   }
 
   useEffect(() => {
-    if (accessToken) {
-      localStorage.setItem('accessToken', accessToken);
-    } else {
-      localStorage.removeItem('accessToken');
+    if (!ready) return;
+    try {
+      if (accessToken) localStorage.setItem('accessToken', accessToken);
+      else localStorage.removeItem('accessToken');
+    } catch {
+      // The session can still work in memory when storage is disabled.
     }
-  }, [accessToken]);
+  }, [accessToken, ready]);
 
   useEffect(() => {
-    const fetchRefresh = async () => {
-      if (!accessToken || isTokenValid()) {
-        return
-      }
-
+    let active = true;
+    const restoreSession = async () => {
+      let token: string | undefined;
       try {
+        token = localStorage.getItem('accessToken') || undefined;
+        if (!token || validToken(token)) return;
         const url = `https://${serverIp}/${mockAuth}/api/refresh`
         const response = await fetch(url, {
           method: 'POST',
           credentials: 'include',
+          signal: AbortSignal.timeout(8000),
         })
 
         if (!response.ok) {
           if (response.status === 401) {
-            setAccessToken(undefined)
+            token = undefined
           }
 
           return
@@ -80,16 +75,29 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         const result = await response.json()
 
         if ('accessToken' in result) {
-          setAccessToken(result.accessToken)
+          token = result.accessToken
         }
       }
-      catch {}
+      catch {
+        // Leave the existing token in place if the refresh service is unavailable.
+      }
+      finally {
+        if (active) {
+          setAccessToken(token);
+          setReady(true);
+        }
+      }
     }
 
-    fetchRefresh();
-  }, [])
+    const timer = window.setTimeout(() => void restoreSession(), 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [serverIp, mockAuth])
 
   const context: AuthContextType = {
+    ready,
     accessToken,
     setAccessToken,
     getLogin: () => getLogin(accessToken),
@@ -103,6 +111,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     </AuthContext.Provider>
   );
 };
+
+function validToken(token?: string): boolean {
+  if (!token) return false;
+  const expiration = decodeToken(token)?.exp;
+  return typeof expiration === 'number' && expiration >= Date.now() / 1000;
+}
 
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);

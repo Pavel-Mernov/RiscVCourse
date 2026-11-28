@@ -1,7 +1,7 @@
 import { Stack, Typography } from "@mui/material";
 import { useAuth } from "../context/AuthContext";
-import Navbar from "../components/navbar";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "next/navigation"
+import { Navigate } from "../navigation"
 import { useEffect, useState } from "react";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import ReportTable from "../components/ReportTable";
@@ -24,7 +24,7 @@ export default function ReportPage() {
 
     const [pointsForAllTasks, setPointsForAllTasks] = useState<TaskDict | undefined | 'user not found'>(undefined)
 
-    const [params] = useSearchParams()
+    const params = useSearchParams()
 
     const userIdParam = params.get("userId")
 
@@ -152,18 +152,18 @@ export default function ReportPage() {
 
     return (
         <Stack
-            spacing='150px'
+            className="frame content" spacing={3}
         >
-            <Navbar />
+
 
             <Stack 
-                spacing='70px'
+                spacing={3}
                 alignItems='center'
             >
                 { pointsForAllTasks == 'user not found' &&
                     <Typography 
                         variant='h1' 
-                        fontSize='50px' 
+                        fontSize='clamp(1.75rem, 4vw, 3rem)' 
                         fontWeight='bold'
                         >
                         Пользователь не найден
@@ -172,7 +172,7 @@ export default function ReportPage() {
                 { pointsForAllTasks !== 'user not found' &&
                     <Typography 
                         variant='h1' 
-                        fontSize='50px' 
+                        fontSize='clamp(1.75rem, 4vw, 3rem)' 
                         fontWeight='bold'
                         >
                         Отчёт об успеваемости пользователя
@@ -181,7 +181,7 @@ export default function ReportPage() {
                 { pointsForAllTasks === 'user not found' && userIdParam &&
                     <Typography 
                         variant='h1' 
-                        fontSize='50px' 
+                        fontSize='clamp(1.75rem, 4vw, 3rem)' 
                         fontWeight='bold'
                         >
                         Пользователь {userIdParam} не найден

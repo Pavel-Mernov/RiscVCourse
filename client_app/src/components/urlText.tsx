@@ -47,9 +47,7 @@ export default ({ children } : Props) => {
             <Typography
               component='ul'
               key={ idx }
-              marginTop='100px'
-              
-              textAlign='justify'
+              marginBlock='12px'
             >
               {
                 parts.map((part, i) => (

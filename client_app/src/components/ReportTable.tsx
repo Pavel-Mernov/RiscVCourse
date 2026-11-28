@@ -1,6 +1,6 @@
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { Accordion, AccordionDetails, AccordionSummary, Box, colors, Stack, Typography } from "@mui/material";
-import { type TaskDict } from "../pages/ReportPage";
+import { type TaskDict } from "../screens/ReportPage";
 import ReportTaskLink from "./reportTaskLink";
 
 interface Props {

@@ -1,6 +1,6 @@
 import { colors, Stack, Typography } from "@mui/material"
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "../navigation"
 
 type Props = {
     key ?: string | number,

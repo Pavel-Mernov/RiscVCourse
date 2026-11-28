@@ -1,8 +1,7 @@
 import { Stack, Typography } from "@mui/material";
-import Navbar from "../components/navbar";
-import StudentLink from "../components/TitleLink"
+import StudentLink from "../components/titleLink"
 import { useAuth } from "../context/AuthContext";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useEffect, useState } from "react";
 
@@ -64,13 +63,13 @@ export default function TeacherReportPage() {
 
     if (!isUserValidTeacher()) {
         return (
-            <Stack spacing='150px'>
-                <Navbar />
+            <Stack className="frame content" spacing={3}>
+
 
                 <Typography 
                     variant="h1" 
                     alignSelf='center'
-                    fontSize='40px' 
+                    fontSize='clamp(1.75rem, 4vw, 2.5rem)' 
                     fontWeight='bold'
                 >
                     403 Доступ запрещён
@@ -82,13 +81,13 @@ export default function TeacherReportPage() {
     
 
     return (
-        <Stack spacing='150px'>
-            <Navbar />
+        <Stack className="frame content" spacing={3}>
+
 
             <Typography
                 variant="h1"
                 alignSelf='center'
-                fontSize='40px'
+                fontSize='clamp(1.75rem, 4vw, 2.5rem)'
                 fontWeight='bold'
             >
                 Отчёты об успеваемости студентов
@@ -96,7 +95,7 @@ export default function TeacherReportPage() {
 
             <Stack
                 spacing='25px'
-                width='70%'
+                width="100%"
                 alignSelf='center'
                 alignItems='center'
             >

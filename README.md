@@ -26,11 +26,11 @@ Instructors prepare learning materials and assignments as tasks, then organize t
 
 ## Architecture and technology
 
-The project consists of a React single-page web client and separate Node.js/TypeScript backend services. PostgreSQL stores contest and submission data; Redis supports the mock authentication service. Traefik routes requests to the services. Compilation and code execution are handled by separate services.
+The project consists of a Next.js web client and separate Node.js/TypeScript backend services. PostgreSQL stores contest and submission data; Redis supports the mock authentication service. Traefik routes requests to the services. Compilation and code execution are handled by separate services.
 
 | Directory | Responsibility | Main technologies |
 | --- | --- | --- |
-| `client_app/` | Web interface, contest pages, task editors, playground, and reports | React, TypeScript, Vite, Material UI |
+| `client_app/` | Web interface, contest pages, task editors, playground, and reports | Next.js, React, TypeScript, Material UI |
 | `contest_service/` | Contests, tasks, task content, and test cases | Node.js, TypeScript, Express, PostgreSQL |
 | `submission_service/` | Submission records, results, and scoring | Node.js, TypeScript, Express, PostgreSQL |
 | `RiscVCourse-Compile-Services` (separate repository) | RARS compilation API | Spring Boot, Kotlin, RARS |
@@ -43,7 +43,7 @@ API contracts are documented in the root `swagger.yaml` and in service-specific 
 
 ## Requirements
 
-- Node.js and npm for frontend development.
+- Node.js 22 and npm for frontend development.
 - Docker with the Docker Compose plugin for the containerized services.
 - Environment-specific service configuration for databases, authentication, API URLs, and routing.
 
@@ -51,16 +51,19 @@ API contracts are documented in the root `swagger.yaml` and in service-specific 
 
 ```bash
 cd client_app
-npm install
+npm ci
 npm run dev
 ```
 
-Vite prints the local development URL when it starts. The frontend requires the backend services it uses to be available and configured for the chosen environment.
+The Next.js development server runs at http://localhost:5173. The frontend requires the backend services it uses to be available and configured for the chosen environment.
+
+If npm is configured for offline mode and the dependencies are missing from its cache, run `npm ci --offline=false --prefer-offline` from `client_app/` with network access. You can rerun the same command after an interrupted registry download to reuse the packages npm already cached.
 
 Create a production build from `client_app/` with:
 
 ```bash
 npm run build
+npm start
 ```
 
 ## Run the services with Docker Compose

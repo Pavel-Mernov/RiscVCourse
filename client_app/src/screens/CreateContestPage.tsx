@@ -1,11 +1,11 @@
-import { Button, Checkbox, colors, Stack, TextField, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
-import Navbar from "../components/navbar";
-import { useAuth } from "../context/AuthContext";
-import DeletionDialog from "../components/deletionDialog";
-import { useServerConnection } from "../context/ServerConnectionContext";
-import { useLocalStorage } from "../localStorage/useLocalStorage";
+import { Button, Checkbox, colors, Stack, TextField, Typography } from "@mui/material"
+import { useState } from "react"
+import { useAuth } from "../context/AuthContext"
+import { Navigate, useNavigate } from "../navigation"
+import { useServerConnection } from "../context/ServerConnectionContext"
+import { useLocalStorage } from "../localStorage/useLocalStorage"
+import type { Contest } from "../types/types"
+
 
 const isValidDate = (dateStr: string) => {
     // Регулярное выражение для двух форматов: с временем и без
@@ -43,8 +43,8 @@ const isValidDate = (dateStr: string) => {
     return true;
 }
 
-function toTimestampTz(dateStr: string): string | null {
-    if (!isValidDate(dateStr)) return null;
+function toTimestampTz(dateStr: string): string | undefined {
+    if (!isValidDate(dateStr)) return undefined;
 
     const regex = /^(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}):(\d{2}))?$/;
     const match = dateStr.match(regex)!;
@@ -62,103 +62,27 @@ function toTimestampTz(dateStr: string): string | null {
     return date.toISOString();
 }
 
-function toInputDate(dateStr : string) {
-    if (!dateStr) {
-        return ''
-    }
-
-    try {
-        const options: Intl.DateTimeFormatOptions = {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-            // timeZone: 'Europe/Moscow', // или другая нужная зона
-
-        };
-
-        const date = new Date(dateStr).toLocaleString(undefined, options).replace(',', '')
-
-        
-
-        return date
-    }
-    catch {
-        return ''
-    }
-}
-
 export default () => {
-    const { id } = useParams()
+    const { isTokenValid, isUserValidTeacher } = useAuth()
 
-    const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
+    const [number, setNumber, removeNumber] = useLocalStorage<number | undefined>('newContest:number', undefined)
 
-    const [number, setNumber, removeNumber] = useLocalStorage<number | undefined>(`contests:${id}:number`, undefined)
-
-    const [title, setTitle, removeTitle] = useLocalStorage(`contests:${id}:title`, '')
+    const [title, setTitle, removeTitle] = useLocalStorage('newContest:title', '')
     const [titleError, setTitleError] = useState(false)
 
-    const [description, setDescription, removeDescription] = useLocalStorage(`contests:${id}:description`, '')
-    const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] 
-        = useLocalStorage<boolean | undefined>(`contests:${id}:authorized_only`, undefined)
+    const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
+    const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
 
-    const [deadline, setDeadline, removeDeadline] = useLocalStorage(`contests:${id}:deadline`, '')
+    const [deadline, setDeadline, removeDeadline] = useLocalStorage('newContest:deadline', '')
     const [deadLineError, setDeadlineError] = useState('')
 
-    const [isDeletionDialogOpen, setDeletionDialogOpen] = useState(false)
+    const [is_active, setActive, removeActive] = useLocalStorage('newContest:is_active', true)
 
-    const [is_active, setActive, removeActive] = useLocalStorage<boolean | undefined>(`contests:${id}:is_active`, undefined)
-
-    const navigate = useNavigate()
+    const { accessToken } = useAuth()
 
     const { serverIp, contest } = useServerConnection()
 
-    useEffect(() => { 
-        const fetchContest = async () => {
-
-            const url = `https://${serverIp}/${contest}/api/contests/${id}`
-
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer: ${accessToken}`,
-                },
-                
-            })
-            .then(resp => resp.json())
-            
-            if (typeof response == 'object' && 'error' in response) {
-                console.error('Error fetch: ' + response.error)
-                return
-            }
-
-            if (!number) {
-                setNumber(response.number)
-            }
-
-            if (!title) {
-                setTitle(response.title)
-            }
-            if (!description) setDescription(response.description || '')
-
-            if (authorized_only == undefined) {
-                setAuthorizedOnly(response.authorized_only)
-            }
-
-            if (!deadline) {
-                setDeadline(toInputDate(response.deadline))
-            }
-
-            if (is_active === undefined) {
-                setActive(response.is_active)
-            }
-        }
-
-        fetchContest()
-    }, [])
+    const navigate = useNavigate()
 
     const formatDateTime = (value : string) => {
         const digits = value.replace(/\D/g, '').slice(0, 12); // только цифры, максимум 12 (ДДММГГГГччмм)
@@ -222,9 +146,9 @@ export default () => {
     if (!isUserValidTeacher()) {
         return (
             <Stack
-                spacing='150px'
+                className="frame content" spacing={3}
             >
-                <Navbar />
+
 
                 <Typography variant="h2" fontSize='30px' fontWeight='semiBold'>
                     403 Доступ Запрещён
@@ -233,91 +157,64 @@ export default () => {
         )
     }
 
-    const fetchUpdateContest = async () => {
+    const fetchAddContest = async () => {
                         if (!isValid() ) {
                             return
                         }
 
                         const deadlineTimestampTz = toTimestampTz(deadline)
 
-                        const newContest = {
-                            id,
+                        const newContest : Omit<Contest, 'id'> = {
                             title,
                             description,
-                            number,
                             authorized_only,
-                            deadline : deadlineTimestampTz
+                            number,
+                            deadline : deadlineTimestampTz,
+                            is_active
                         }
 
-                        const url = `https://${serverIp}/${contest}/api/contests/${id}`
+                        removeTitle()
+                        removeDescription()
+                        removeAuthorizedOnly()
+                        removeDeadline()
+                        removeActive()
+                        removeNumber()
 
-                        // const response = 
-                        await fetch(url, {
-                            method: 'PUT',
+                        const url = `https://${serverIp}/${contest}/api/contests`
+
+                        const response = await fetch(url, {
+                            method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
                                 'Authorization': `Bearer: ${accessToken}`,
                             },
                             body: JSON.stringify(newContest),
                             
-                        }) 
-                        .then(resp => resp.json()) 
-
-                        removeTitle()
-                        removeDescription()
-                        removeAuthorizedOnly()
-                        removeDeadline()
-                        removeActive()
-                        removeNumber()
+                        })  
+                        
+                        console.log(JSON.stringify(response))
 
                         navigate(-1)
                     }
 
-    const fetchDeleteContest = async () => {
-
-                    try {
-                        const url = `https://${serverIp}/${contest}/api/contests/${id}`
-
-                        // const response = 
-                        await fetch(url, {
-                            method: 'DELETE',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
-                            }
-                            
-                        }) 
-                        // .then(resp => resp.json()) 
-
-                        removeDescription()
-                        removeTitle()
-                        removeAuthorizedOnly()
-                        removeDeadline()
-                        removeActive()
-                        removeNumber()
-
-                        navigate('/contests')
-                    }
-                    catch {
-                    }
-                    }
-
     return (
         <Stack
-            spacing='150px'>
+            className="frame content" spacing={3}>
 
-            <Navbar />
 
             <Stack
-                spacing='40px'
+                spacing={3}
                 alignSelf='center'
-                width='75%'>
+                className="surface author-form">
 
                 <Button
                     variant="outlined"
                     
                     sx={{ maxWidth : '300px', fontWeight : 'bold', fontSize : '18px' }}
-                    onClick={() => { navigate(-1) }}
+                    onClick={() => {                       
+
+                        navigate(-1) 
+                    }}
                 >
                     Назад
                 </Button>
@@ -367,7 +264,7 @@ export default () => {
                         Только для авторизованных пользователей:
                     </Typography>
                     <Checkbox
-                        checked={!!authorized_only}
+                        checked={authorized_only}
                         onChange={(e) => { setAuthorizedOnly(e.target.checked) }}
                     />
                 </Stack>
@@ -394,7 +291,7 @@ export default () => {
                         Сделать контест активным:
                     </Typography>
                     <Checkbox
-                        checked={!!is_active}
+                        checked={is_active}
                         onChange={(e) => { setActive(e.target.checked) }}
                     />
                 </Stack>
@@ -402,31 +299,11 @@ export default () => {
                 <Button 
                     sx={{ background : colors.green[500], fontSize : '24px', fontWeight : 'bold' }}
                     variant="contained"
-                    onClick={fetchUpdateContest}
+                    onClick={fetchAddContest}
                 >
-                    Изменить контест
-                </Button>
-
-                <Button 
-                    sx={{ borderColor : colors.red[500], borderWidth : '1px', fontSize : '20px', color : colors.red[500] }}
-                    variant="outlined"
-                    onClick={() => setDeletionDialogOpen(true)}
-                >
-                    Удалить контест
+                    Добавить контест
                 </Button>
             </Stack>
-
-            {
-                isDeletionDialogOpen && <DeletionDialog 
-                    onClose={() => setDeletionDialogOpen(false)} 
-                    onDelete={async () => {
-                        await fetchDeleteContest()
-                        setDeletionDialogOpen(false)
-                    }} 
-                    title='Подтверждение удаления контеста' 
-                    content='Вы действительно хотите удалить контест?' 
-                />
-            }
         </Stack>
     )
 }

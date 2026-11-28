@@ -1,7 +1,7 @@
 import CorrectIcon from "@mui/icons-material/Done"
 import WrongIcon from "@mui/icons-material/Cancel"
 import { compile } from '../compilerClient'
-import { Stack, Typography, TextField, Button, colors, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
+import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
@@ -25,6 +25,7 @@ export interface Submission {
 function Correct() {
     return (
         <Stack
+            role="status"
             direction='row'
             spacing='5px'
             padding='5px'
@@ -51,6 +52,7 @@ function Correct() {
 function Wrong() {
     return (
         <Stack
+            role="status"
             direction='row'
             spacing='5px'
             padding='5px'
@@ -330,7 +332,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
 
     return (
         <Stack
-            spacing='80px'
+            spacing={3}
         >
             { input_data_format &&
                 <Stack
@@ -419,7 +421,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
 
             <TableContainer
                 component={Paper}
-                sx={{ maxWidth: '60%', margin: 'auto', mt: 4, borderRadius: 2, overflow: 'hidden' }}
+                sx={{ maxWidth: '100%', borderRadius: 2, overflowX: 'auto' }}
             >
             <Table>
                 <TableHead>
@@ -475,12 +477,13 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
                 
                 sx={{
                     width: 'fit-content',
+                    maxWidth: '100%',
                     "& .MuiButtonGroup-grouped": {
                     backgroundColor: grey[200],
                     borderColor: grey[700],
                     
-                    fontSize: '22px',
-                    fontWeight: 'semibold',
+                    fontSize: '0.95rem',
+                    fontWeight: 600,
                     color: "black",
                     "&:hover": {
                         backgroundColor: grey[300],
@@ -605,7 +608,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
                         fontSize='28px'
                         fontWeight='bold'
                     >
-                        Введите код решения:
+                        Код решения
                     </Typography>
 
                     
@@ -614,11 +617,12 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
                         <TextField
                             fullWidth
                             multiline
+                            className="code-field"
                             minRows={10}
                             maxRows={15}
                             error={ !!codeHereError }
                             helperText={ codeHereError }
-                            label={"Введите код"}
+                            slotProps={{ htmlInput: { 'aria-label': 'Введите код' } }}
                             value={textAnswer}
                             onChange={(e) => { 
                                 setTextAnswer(e.target.value)
@@ -640,19 +644,12 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
                 variant='contained'
                 sx={{
                     padding : '10px',
-                    background : colors.green[500],
-                    fontWeight : 'bold',
-                    fontSize : '25px',
-                    border : 'solid',
-                    borderWidth : '2px',
-                    borderRadius : '15px',
-                    borderColor : isSendButtonDisabled() ? colors.grey[600] : colors.green[800],
-                    maxWidth : '30%',
+                    alignSelf: 'flex-start',
                 }}
                 disabled={ isSendButtonDisabled() }
                 onClick={sendAnswer}
             >
-                Отправить
+                Отправить на проверку
             </Button>
 
             <Stack

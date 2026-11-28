@@ -1,8 +1,8 @@
 import { colors, InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
 import Button from "@mui/material/Button"
 import { useState, useEffect } from "react"
-import { useNavigate, useParams, Navigate } from "react-router-dom"
-import Navbar from "../components/navbar"
+import { useParams } from "next/navigation"
+import { useNavigate, Navigate } from "../navigation"
 import { useAuth } from "../context/AuthContext"
 import DeletionDialog from "../components/deletionDialog"
 import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
@@ -42,7 +42,7 @@ interface TaskUpdate {
 export default () => {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const navigate = useNavigate()
-    const { id } = useParams()
+    const { id } = useParams<{ id: string }>()
     const [taskFound, setTaskFound] = useState(false)
 
     const [name, setName, removeName] = useLocalStorage(`tasks:${id}:name`, '')
@@ -227,9 +227,9 @@ export default () => {
     if (!id || !taskFound) {
         return (
             <Stack
-                spacing='150px'
+                className="frame content" spacing={3}
             >
-                <Navbar />
+
 
                 <Typography 
                     variant="h2" 
@@ -249,9 +249,9 @@ export default () => {
     if (!isUserValidTeacher()) {
         return (
             <Stack
-                spacing='150px'
+                className="frame content" spacing={3}
             >
-                <Navbar />
+
 
                 <Typography 
                     variant="h2" 
@@ -418,14 +418,14 @@ export default () => {
 
     return (
         <Stack
-            spacing='150px'
+            className="frame content" spacing={3}
         >
-            <Navbar />
+
 
             <Stack
-                spacing='40px'
+                spacing={3}
                 alignSelf='center'
-                width='75%'
+                className="surface author-form"
             >
                 <Button
                     variant="outlined"

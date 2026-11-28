@@ -1,0 +1,114 @@
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { useServerConnection } from '../context/ServerConnectionContext'
+import type { Contest, Task } from '../types/types'
+
+type CourseState = { course: Contest; steps: Task[]; recent: string | null } | 'missing' | 'forbidden' | 'error'
+
+export default function ContestPage() {
+  const { id } = useParams<{ id: string }>()
+  const { serverIp, contest } = useServerConnection()
+  const { isTokenValid, isUserValidTeacher } = useAuth()
+  const teacher = isUserValidTeacher()
+  const signedIn = isTokenValid()
+  const [state, setState] = useState<CourseState | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const url = `https://${serverIp}/${contest}/api/contests/${id}`
+    async function load(): Promise<CourseState> {
+      const response = await fetch(url, { signal: controller.signal })
+      if (response.status === 404) return 'missing'
+      if (response.status === 401 || response.status === 403) return 'forbidden'
+      if (!response.ok) return 'error'
+      const course: Contest | { error: unknown } = await response.json()
+      if ('error' in course) return 'missing'
+      if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
+
+      const stepsResponse = await fetch(url + '/tasks', { signal: controller.signal })
+      if (!stepsResponse.ok) return 'error'
+      const steps: Task[] = await stepsResponse.json()
+      if (!Array.isArray(steps)) return 'error'
+      steps.sort((a, b) => (a.number_in_contest ?? Infinity) - (b.number_in_contest ?? Infinity))
+      let recent = null
+      try {
+        recent = localStorage.getItem(`riscvcourse:last-step:${id}`)
+      } catch {
+        // A course can be opened even when the browser blocks local storage.
+      }
+      return { course, steps, recent }
+    }
+
+    load().then((value) => {
+      if (!controller.signal.aborted) setState(value)
+    }).catch(() => {
+      if (!controller.signal.aborted) setState('error')
+    })
+    return () => controller.abort()
+  }, [id, serverIp, contest, signedIn, teacher])
+
+  const messages = {
+    missing: 'Курс не найден.',
+    forbidden: 'У вас нет доступа к этому курсу.',
+    error: 'Не удалось загрузить курс.',
+  }
+
+  if (!state || typeof state === 'string') {
+    return <section className="frame content">
+      <Link href="/contests">← Каталог</Link>
+      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем курс…'}</p>
+    </section>
+  }
+
+  const { course, steps, recent } = state
+  if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) {
+    return <section className="frame content">
+      <Link href="/contests">← Каталог</Link>
+      <p role="alert">{messages.forbidden}</p>
+    </section>
+  }
+
+  const lastStep = steps.find((step) => step.id === recent)
+  const nextStep = lastStep ?? steps[0]
+
+  return (
+    <section className="frame content">
+      <Link href="/contests">← Каталог</Link>
+      <div className="page-heading">
+        <div>
+          <h1>{course.number != null && `${course.number}. `}{course.title}</h1>
+          {course.description && <p className="course-description">{course.description}</p>}
+        </div>
+        {teacher && <div className="actions">
+          <Link className="quiet-button" href={`/contests/${id}/edit`}>Редактировать</Link>
+          <Link className="action" href={`/contests/${id}/create-task`}>Добавить шаг</Link>
+        </div>}
+      </div>
+      <div className="workspace">
+        <section className="surface">
+          <h2>Программа</h2>
+          {steps.length ? <ol className="step-list">
+            {steps.map((step, index) => (
+              <li key={step.id}>
+                <Link href={`/tasks/${step.id}`} className={step.id === lastStep?.id ? 'recent' : undefined}>
+                  <span className="step-number">{step.number_in_contest ?? index + 1}</span>
+                  <strong>{step.name}</strong>
+                  <span className="muted">{!step.answer_type || step.answer_type === 'theory' ? 'Теория' : 'Практика'}</span>
+                </Link>
+              </li>
+            ))}
+          </ol> : <p>В курсе пока нет шагов.</p>}
+        </section>
+        <aside className="surface sidebar">
+          <h2>Ваше обучение</h2>
+          <p>{lastStep ? `Последний открытый шаг: ${lastStep.name}` : 'Начните с первого шага программы.'}</p>
+          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать курс'}</Link>}
+          {signedIn && <Link className="quiet-button" href="/report">Посмотреть оценки</Link>}
+          {course.deadline && <p className="muted">Дедлайн <time dateTime={course.deadline}>{new Date(course.deadline).toLocaleString('ru-RU')}</time></p>}
+        </aside>
+      </div>
+    </section>
+  )
+}

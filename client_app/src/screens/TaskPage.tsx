@@ -1,0 +1,119 @@
+import { Button } from '@mui/material'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { ContestNavPanel } from '../components/contestNavPanel'
+import ChoiceTaskView from '../components/choiceTaskView'
+import MultichoiceTaskView from '../components/multichoiceTaskView'
+import TextAnswersTaskView from '../components/textAnswersTaskView'
+import CodeTaskView from '../components/codeTaskView'
+import StudyHints from '../components/StudyHints'
+import UrlText from '../components/urlText'
+import { useAuth } from '../context/AuthContext'
+import { useServerConnection } from '../context/ServerConnectionContext'
+import type { Contest, Task, Test } from '../types/types'
+
+type TaskState = { task: Task; course: Contest; tests: Test[] } | 'missing' | 'forbidden' | 'error'
+
+export default function TaskPage() {
+  const { id } = useParams<{ id: string }>()
+  const { serverIp, contest } = useServerConnection()
+  const { isTokenValid, isUserValidTeacher } = useAuth()
+  const teacher = isUserValidTeacher()
+  const signedIn = isTokenValid()
+  const [state, setState] = useState<TaskState | null>(null)
+  const [showHints, setShowHints] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    const api = `https://${serverIp}/${contest}/api`
+    async function load(): Promise<TaskState> {
+      const response = await fetch(`${api}/tasks/${id}`, options)
+      if (response.status === 404) return 'missing'
+      if (response.status === 401 || response.status === 403) return 'forbidden'
+      if (!response.ok) return 'error'
+      const task: Task | { error: unknown } = await response.json()
+      if ('error' in task) return 'missing'
+
+      const courseResponse = await fetch(`${api}/contests/${task.contest_id}`, options)
+      if (courseResponse.status === 401 || courseResponse.status === 403) return 'forbidden'
+      if (!courseResponse.ok) return 'error'
+      const course: Contest = await courseResponse.json()
+      if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
+
+      const testsResponse = task.answer_type === 'code' ? await fetch(`${api}/tasks/${id}/tests`, options) : null
+      if (testsResponse && !testsResponse.ok) return 'error'
+      const tests: Test[] = testsResponse ? await testsResponse.json() : []
+      if (!Array.isArray(tests)) return 'error'
+      return { task, course, tests }
+    }
+
+    load().then((value) => {
+      if (controller.signal.aborted) return
+      if (typeof value !== 'string') {
+        try {
+          localStorage.setItem('riscvcourse:last-step:' + value.task.contest_id, value.task.id)
+        } catch {
+          // Storage may be unavailable in a restricted browser.
+        }
+      }
+      setState(value)
+    }).catch(() => {
+      if (!controller.signal.aborted) setState('error')
+    })
+    return () => controller.abort()
+  }, [id, serverIp, contest, signedIn, teacher])
+
+  const messages = {
+    missing: 'Задача не найдена.',
+    forbidden: 'У вас нет доступа к этому заданию.',
+    error: 'Не удалось загрузить задание.',
+  }
+
+  if (!state || typeof state === 'string') {
+    return <p className="frame content" role={state ? 'alert' : 'status'}>
+      {state ? messages[state] : 'Загружаем задание…'}
+    </p>
+  }
+
+  const { task, course, tests } = state
+  if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) {
+    return <p className="frame content" role="alert">{messages.forbidden}</p>
+  }
+
+  const { deadline } = course
+  const { name, number_in_contest: number, task_data: data, answer_type: type } = task
+
+  return (
+    <section className="frame content">
+      <div className="lesson-switch" role="group" aria-label="Раздел задания">
+        <button type="button" className="quiet-button" aria-controls="lesson-task" aria-pressed={!showHints}
+          onClick={() => setShowHints(false)}>Задание</button>
+        <button type="button" className="quiet-button" aria-controls="lesson-hints" aria-pressed={showHints}
+          onClick={() => setShowHints(true)}>Подсказки</button>
+      </div>
+      <div className="workspace lesson-workspace" data-show-hints={showHints}>
+        <article id="lesson-task" className="surface lesson-content">
+          <ContestNavPanel curTaskId={id} contestId={task.contest_id} />
+          <h1>{number != null && `${number}. `}{name}</h1>
+          {teacher && (
+            <Button component={Link} href={`/tasks/${id}/edit`} variant="outlined" sx={{ justifySelf: 'start' }}>
+              Редактировать задачу
+            </Button>
+          )}
+          <div><UrlText>{task.text}</UrlText></div>
+          {type === 'choice' && data && 'correct_answer' in data &&
+            <ChoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
+          {type === 'multichoice' && data && 'answers' in data && !('correct_answer' in data) &&
+            <MultichoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
+          {type === 'text' && data && 'correct_answers' in data &&
+            <TextAnswersTaskView taskId={id} taskName={name} taskData={data} />}
+          {type === 'code' && data &&
+            <CodeTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} tests={tests} />}
+        </article>
+        <aside id="lesson-hints"><StudyHints type={type} /></aside>
+      </div>
+    </section>
+  )
+}

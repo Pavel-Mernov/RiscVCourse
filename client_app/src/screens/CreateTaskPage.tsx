@@ -1,7 +1,7 @@
-import { Navigate, useNavigate, useParams } from "react-router-dom"
+import { useParams } from "next/navigation"
+import { Navigate, useNavigate } from "../navigation"
 import { useAuth } from "../context/AuthContext"
 import { Button, colors, InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
-import Navbar from "../components/navbar"
 import { useEffect, useState } from "react"
 import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
 import MultichoiceEditor from "../components/multichoiceEditor"
@@ -22,7 +22,7 @@ const answerTypeNames : AnswerTypeNames = {
 export default () => {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const navigate = useNavigate()
-    const { contestId } = useParams()
+    const { id: contestId } = useParams<{ id: string }>()
     const [contestFound, setContestFound] = useState(false)
     const [isContestForAuthorizedOnly, setContestForAuthorizedOnly] = useState(false)
 
@@ -129,9 +129,9 @@ export default () => {
     if (!contestId || !contestFound) {
         return (
             <Stack
-                spacing='150px'
+                className="frame content" spacing={3}
             >
-                <Navbar />
+
 
                 <Typography 
                     variant="h2" 
@@ -151,9 +151,9 @@ export default () => {
     if (!isUserValidTeacher()) {
         return (
             <Stack
-                spacing='150px'
+                className="frame content" spacing={3}
             >
-                <Navbar />
+
 
                 <Typography 
                     variant="h2" 
@@ -240,14 +240,14 @@ export default () => {
 
     return (
         <Stack
-            spacing='150px'
+            className="frame content" spacing={3}
         >
-            <Navbar />
+
 
             <Stack
-                spacing='40px'
+                spacing={3}
                 alignSelf='center'
-                width='75%'
+                className="surface author-form"
             >
                 <Button
                     variant="outlined"

@@ -39,13 +39,11 @@ export default ({ li, splitParts } : MappedTextProps) => {
     children,
     style : { whiteSpace : 'pre-line' },
     variant : 'body1',
-    fontSize : '24px',
-    textAlign : 'justify',
     ...(li ? {
       component : 'li',
       marginBottom : '5px'
     } : {
-      marginTop : '150px'
+      marginBottom : '12px'
     })
   }
 

@@ -1,0 +1,35 @@
+import type { Metadata } from 'next'
+import localFont from 'next/font/local'
+import type { ReactNode } from 'react'
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter'
+import Providers from './providers'
+import Navbar from '../components/navbar'
+import './styles.css'
+
+const unbounded = localFont({
+  src: './fonts/Unbounded.woff2',
+  weight: '200 900',
+  display: 'swap',
+  variable: '--font-unbounded',
+})
+
+export const metadata: Metadata = {
+  title: { default: 'RiscVCourse', template: '%s | RiscVCourse' },
+  description: 'Практический курс по архитектуре и ассемблеру RISC-V.',
+}
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ru" className={unbounded.variable}>
+      <body>
+        <AppRouterCacheProvider options={{ enableCssLayer: true }}>
+          <a className="skip-link" href="#main">Перейти к содержимому</a>
+          <Providers>
+            <Navbar />
+            <main id="main">{children}</main>
+          </Providers>
+        </AppRouterCacheProvider>
+      </body>
+    </html>
+  )
+}

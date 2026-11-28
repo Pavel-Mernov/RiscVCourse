@@ -5,7 +5,6 @@ import { compile } from '../compilerClient'
 import { useServerConnection } from "../context/ServerConnectionContext"
 import CorrectIcon from "@mui/icons-material/Done"
 import WrongIcon from "@mui/icons-material/Cancel"
-import Navbar from "../components/navbar"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 
 type Verdict = 'OK' | 'WA' | 'RE' | 'TL'
@@ -195,17 +194,12 @@ export default () => {
     const isSendButtonDisabled = () => isLoading
 
     return (
-        <Stack spacing='150px'>
+        <Stack className="frame content">
 
-            <Navbar />
 
             <Stack
-                spacing='80px'
-                width='75%'
-                alignSelf='center'
-                sx={{
-                    paddingBottom : '80px'
-                }}
+                spacing={3}
+                className="surface"
             >
 
 
@@ -215,7 +209,7 @@ export default () => {
                 >
                     <Typography
                         variant="h1"
-                        fontSize='60px'
+                        fontSize='clamp(2rem, 5vw, 3.5rem)'
                         fontWeight='bold'
                     >
                         Песочница
@@ -223,7 +217,7 @@ export default () => {
 
                     <Typography
                         variant="h4"
-                        fontSize='28px'
+                        color='text.secondary'
                     >
                         Компилируйте и тестируйте код на языке ассемблера RISC-V
                     </Typography>
@@ -372,6 +366,7 @@ export default () => {
                         <TextField
                             fullWidth
                             multiline
+                            className="code-field"
                             minRows={10}
                             maxRows={15}
                             error={ !!codeHereError }
