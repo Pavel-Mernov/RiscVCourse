@@ -1,53 +1,53 @@
 # RiscVCourse
 
-**An online platform for learning RISC-V architecture and assembly language.**
+**Онлайн-платформа для изучения архитектуры и ассемблера RISC-V.**
 
-RiscVCourse helps instructors teach RISC-V by bringing course materials, assignments, and automated programming checks into one platform. Instructors can create tasks and group them into contests; students can study theory, solve assignments, submit RISC-V assembly programs, and track their results. Automatic compilation and testing reduce the manual effort involved in checking programming solutions.
+RiscVCourse объединяет учебные материалы, задания и автоматическую проверку программ. Преподаватели создают задания и объединяют их в контесты. Студенты изучают теорию, решают задачи на ассемблере RISC-V и отслеживают результаты. Автоматическая компиляция и запуск тестов сокращают объём ручной проверки.
 
-**Live platform:** [www.riscvcourse.ru](https://www.riscvcourse.ru)
+**Сайт проекта** — [riscvcourse.ru](https://riscvcourse.ru).
 
-## Why RiscVCourse
+## Зачем нужен RiscVCourse
 
-RISC-V assembly is not readily supported by many general-purpose online learning and programming-contest platforms. This makes it harder to provide students with hands-on exercises and can leave instructors checking solutions manually. RiscVCourse addresses this by combining contest-based learning with an automated RISC-V assembly evaluation workflow.
+Многие образовательные платформы и системы проведения олимпиад не поддерживают ассемблер RISC-V. Из-за этого студентам сложнее практиковаться, а преподавателям приходится проверять программы вручную. RiscVCourse объединяет обучение в контестах с автоматической проверкой решений на RISC-V.
 
-## What you can do
+## Возможности
 
-- Browse public contests; authenticated users can access contests available to them and search by title.
-- Create and manage contests with descriptions, visibility settings, deadlines, and ordered tasks.
-- Add theory, multiple-choice, short-answer, and programming tasks.
-- Configure answer options, correct answers, scoring, attempt limits, test cases, and execution limits where applicable.
-- Submit answers and RISC-V assembly solutions, then review programming verdicts and submission history.
-- Use the assembly playground to try code outside a contest.
-- Review learner progress and contest results with teacher reports.
+- Просматривать открытые контесты. После входа доступны контесты с учётом прав пользователя и поиск по названию.
+- Создавать и настраивать контесты с описанием, правилами доступа, сроком сдачи и порядком заданий.
+- Добавлять теорию, задания с выбором ответа, задания с коротким ответом и задачи по программированию.
+- Задавать варианты и правильные ответы, баллы, ограничения числа попыток, тесты и лимиты выполнения в зависимости от типа задания.
+- Отправлять ответы и программы на ассемблере RISC-V, смотреть вердикты проверки и историю посылок.
+- Пробовать ассемблерный код в песочнице вне контеста.
+- Следить за результатами студентов и контестов в отчётах преподавателя.
 
-## How it works
+## Как устроено обучение
 
-Instructors prepare learning materials and assignments as tasks, then organize them into contests. Students work through the available material and submit their answers on the platform. For programming tasks, submissions are sent to a compilation service and tested against instructor-provided cases. The RARS-based execution service runs the assembly program in an isolated container and returns the result for the submission history and scoring workflow.
+Преподаватель готовит материалы и задания и организует их в контесты. Студенты изучают материалы и отправляют ответы через платформу. Решения задач по программированию поступают в сервис компиляции и проверяются на тестах преподавателя. Сервис выполнения запускает ассемблерную программу через RARS в изолированном контейнере и возвращает результат для истории посылок и начисления баллов.
 
-## Architecture and technology
+## Архитектура и технологии
 
-The project consists of a Next.js web client and separate Node.js/TypeScript backend services. PostgreSQL stores contest and submission data; Redis supports the mock authentication service. Traefik routes requests to the services. Compilation and code execution are handled by separate services.
+Проект состоит из веб-клиента на Next.js и отдельных серверных сервисов на Node.js и TypeScript. PostgreSQL хранит данные о контестах и посылках, а Redis используется в сервисе тестовой аутентификации. Traefik направляет запросы к сервисам. Компиляция и выполнение программ вынесены в отдельные сервисы.
 
-| Directory | Responsibility | Main technologies |
+| Каталог или файл | Назначение | Основные технологии |
 | --- | --- | --- |
-| `client_app/` | Web interface, contest pages, task editors, playground, and reports | Next.js, React, TypeScript, Material UI |
-| `contest_service/` | Contests, tasks, task content, and test cases | Node.js, TypeScript, Express, PostgreSQL |
-| `submission_service/` | Submission records, results, and scoring | Node.js, TypeScript, Express, PostgreSQL |
-| `RiscVCourse-Compile-Services` (separate repository) | RARS compilation API | Spring Boot, Kotlin, RARS |
-| `mock_auth_service/` | Mock authentication used by the current Compose stack | Node.js, TypeScript, Express, Redis |
-| `auth_service/`, `keycloak/` | Separate authentication implementation and Keycloak configuration | Node.js, Keycloak |
-| `docker-compose.yml`, `traefik.yml` | Local service orchestration and HTTP routing | Docker Compose, Traefik |
-| `k8s/` | Kubernetes manifests for selected services | Kubernetes |
+| `client_app/` | Веб-интерфейс, страницы контестов, редакторы заданий, песочница и отчёты | Next.js, React, TypeScript, Material UI |
+| `contest_service/` | Контесты, задания, их содержимое и тесты | Node.js, TypeScript, Express, PostgreSQL |
+| `submission_service/` | Посылки, результаты и начисление баллов | Node.js, TypeScript, Express, PostgreSQL |
+| `RiscVCourse-Compile-Services` (отдельный репозиторий) | API компиляции для RARS | Spring Boot, Kotlin, RARS |
+| `mock_auth_service/` | Тестовая аутентификация в текущей конфигурации Compose | Node.js, TypeScript, Express, Redis |
+| `auth_service/`, `keycloak/` | Отдельная реализация аутентификации и конфигурация Keycloak | Node.js, Keycloak |
+| `docker-compose.yml`, `traefik.yml` | Запуск сервисов и маршрутизация HTTP-запросов | Docker Compose, Traefik |
+| `k8s/` | Манифесты Kubernetes для отдельных сервисов | Kubernetes |
 
-API contracts are documented in the root `swagger.yaml` and in service-specific Swagger files.
+Контракты API описаны в корневом файле `swagger.yaml` и в спецификациях отдельных сервисов.
 
-## Requirements
+## Требования
 
-- Node.js 22 and npm for frontend development.
-- Docker with the Docker Compose plugin for the containerized services.
-- Environment-specific service configuration for databases, authentication, API URLs, and routing.
+- Node.js 22 и npm для разработки фронтенда.
+- Docker с плагином Docker Compose для запуска сервисов в контейнерах.
+- Настройки баз данных, аутентификации, адресов API и маршрутизации для вашего окружения.
 
-## Run the frontend
+## Локальный запуск фронтенда
 
 ```bash
 cd client_app
@@ -55,35 +55,56 @@ npm ci
 npm run dev
 ```
 
-The Next.js development server runs at http://localhost:5173. The frontend requires the backend services it uses to be available and configured for the chosen environment.
+Сервер разработки Next.js запускается по адресу [localhost:5173](http://localhost:5173). Фронтенду нужны доступные серверные сервисы с настройками для выбранного окружения.
 
-If npm is configured for offline mode and the dependencies are missing from its cache, run `npm ci --offline=false --prefer-offline` from `client_app/` with network access. You can rerun the same command after an interrupted registry download to reuse the packages npm already cached.
+Если npm работает в автономном режиме и пакетов нет в кеше, выполните `npm ci --offline=false --prefer-offline` из каталога `client_app/` при доступе к интернету. Эту же команду можно повторить после обрыва загрузки, чтобы использовать пакеты, которые npm уже сохранил.
 
-Create a production build from `client_app/` with:
+Для сборки и запуска production-версии выполните из каталога `client_app/`:
 
 ```bash
 npm run build
 npm start
 ```
 
-## Run the services with Docker Compose
+## Запуск сервисов через Docker Compose
 
-Review `docker-compose.yml` and service configuration before starting the stack. The Compose routing rules target `api.riscvcourse.ru`, so adapt the host rules, frontend API URL, and TLS settings for local use. Authentication and Keycloak services are not enabled in the Compose stack as checked into this repository; the active stack includes the mock authentication service. Configure credentials and secrets for your own environment.
+Перед запуском проверьте `docker-compose.yml` и настройки сервисов. Текущие правила маршрутизации рассчитаны на домены проекта, в том числе `api.riscvcourse.ru`. Для локального окружения адаптируйте правила хостов, адрес API во фронтенде и TLS. В текущем Compose используется сервис тестовой аутентификации. Отдельный сервис аутентификации и Keycloak отключены. Укажите учётные данные и секреты для своего окружения.
 
 ```bash
 docker compose up --build
 ```
 
-The Compose stack defines Traefik, the containerized frontend, contest and submission services and databases, Redis, and mock authentication. The compilation service is deployed separately at `riscv.riscvcourse.ru`.
+В состав Compose входят Traefik, фронтенд, сервисы контестов и посылок с базами данных, Redis и сервис тестовой аутентификации. Сервис компиляции развёрнут отдельно по адресу `riscv.riscvcourse.ru`.
 
-## API documentation
+### Сертификат TLS на VM
 
-- [Root API specification](swagger.yaml)
-- Service specifications: `contest_service/swagger.yaml`, `submission_service/swagger.yaml`, `compilation_service/swagger.yaml`, `auth_service/swagger.yaml`, and `mock_auth_service/swagger.yaml`
+Для `riscvcourse.ru` Traefik загружает сертификат REG.RU через файловый провайдер. Роутеры `www.riscvcourse.ru` и `api.riscvcourse.ru` сохраняют автоматическое получение сертификатов через Let’s Encrypt.
 
-## Project information
+На VM подготовьте каталог `/etc/riscvcourse/tls/`. Положите туда `fullchain.pem` с сертификатом сайта и промежуточной цепочкой и соответствующий `privkey.pem` с правами `600`. Храните приватный ключ вне репозитория. Создайте в том же каталоге файл `tls.yml`:
 
-- **Project:** Online Platform for Learning RISC-V Architecture and Assembly Language
-- **Author:** Pavel Mernov
-- **Website:** [www.riscvcourse.ru](https://www.riscvcourse.ru)
-- **Repository:** [Pavel-Mernov/RiscVCourse](https://github.com/Pavel-Mernov/RiscVCourse)
+```yaml
+tls:
+  certificates:
+    - certFile: /etc/traefik/tls/fullchain.pem
+      keyFile: /etc/traefik/tls/privkey.pem
+```
+
+Если образ фронтенда уже собран, примените настройки из каталога проекта:
+
+```bash
+docker compose config -q &&
+  docker compose up -d --no-build --no-deps traefik frontend
+docker compose logs --tail=50 traefik
+```
+
+## Документация API
+
+- [Общая спецификация API](swagger.yaml)
+- Спецификации сервисов: `contest_service/swagger.yaml`, `submission_service/swagger.yaml`, `compilation_service/swagger.yaml`, `auth_service/swagger.yaml` и `mock_auth_service/swagger.yaml`
+
+## О проекте
+
+- **Проект** — онлайн-платформа для изучения архитектуры и ассемблера RISC-V.
+- **Автор** — Павел Мернов.
+- **Сайт** — [riscvcourse.ru](https://riscvcourse.ru).
+- **Репозиторий** — [Pavel-Mernov/RiscVCourse](https://github.com/Pavel-Mernov/RiscVCourse).

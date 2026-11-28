@@ -72,6 +72,7 @@ services:
       command:
         - --providers.docker=true
         - --providers.docker.exposedbydefault=false
+        - --providers.file.filename=/etc/traefik/tls/tls.yml
         - --entrypoints.web.address=:80
         - --entrypoints.websecure.address=:443
         - --certificatesresolvers.myresolver.acme.httpchallenge=true
@@ -84,6 +85,7 @@ services:
       volumes:
         - /var/run/docker.sock:/var/run/docker.sock:ro
         - ./acme.json:/acme.json
+        - /etc/riscvcourse/tls:/etc/traefik/tls:ro
       restart: always
 
     frontend:
@@ -92,9 +94,14 @@ services:
       restart: unless-stopped
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.frontend.rule=Host(`riscvcourse.ru`) || Host(`www.riscvcourse.ru`)"
+        - "traefik.http.routers.frontend.rule=Host(`riscvcourse.ru`)"
         - "traefik.http.routers.frontend.entrypoints=websecure"
-        - "traefik.http.routers.frontend.tls.certresolver=myresolver"
+        - "traefik.http.routers.frontend.tls=true"
+        - "traefik.http.routers.frontend.service=frontend"
+        - "traefik.http.routers.frontend-www.rule=Host(`www.riscvcourse.ru`)"
+        - "traefik.http.routers.frontend-www.entrypoints=websecure"
+        - "traefik.http.routers.frontend-www.tls.certresolver=myresolver"
+        - "traefik.http.routers.frontend-www.service=frontend"
         - "traefik.http.services.frontend.loadbalancer.server.port=3000"
       expose:
         - "3000"
