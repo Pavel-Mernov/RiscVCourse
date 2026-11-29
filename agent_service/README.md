@@ -1,4 +1,4 @@
-# CHIPLAB AI
+# RiscVCourse Agent Service
 
 [Схемы и графики](docs/diagrams.md) · [Аналитика и выгрузка](docs/analytics-evidence.md) · [Критерии хакатона](docs/judging-matrix.md)
 
@@ -20,7 +20,7 @@ docker compose up --build -d --wait
 curl -fsS http://127.0.0.1:8010/readyz
 docker compose exec api python manage.py seed_demo
 docker compose exec api python manage.py shell -c 'from django.contrib.auth import get_user_model; get_user_model().objects.get_or_create(username="student")'
-export CHIPLAB_TOKEN="$(docker compose exec -T api python manage.py issue_api_token student)"
+export RISCVC_AGENT_TOKEN="$(docker compose exec -T api python manage.py issue_api_token student)"
 ```
 
 Для административных метрик заведите отдельного пользователя с `is_staff=True` и получите токен той же командой. Токены действуют один час, подписываются ключом Django и проверяются при каждом запросе. Деактивация локального пользователя отзывает его доступ.
@@ -41,9 +41,9 @@ docker compose exec api python manage.py enable_test_checkout
 ## Сквозной сценарий
 
 ```sh
-export CHIPLAB_API=http://127.0.0.1:8010
-curl -fsS "$CHIPLAB_API/api/v1/signals/" \
-  -H "Authorization: Bearer $CHIPLAB_TOKEN" -H 'Content-Type: application/json' \
+export RISCVC_AGENT_API=http://127.0.0.1:8010
+curl -fsS "$RISCVC_AGENT_API/api/v1/signals/" \
+  -H "Authorization: Bearer $RISCVC_AGENT_TOKEN" -H 'Content-Type: application/json' \
   -d '{"key":"first-riscv-lab","assigned":8,"completed":2,"attempts":18}'
 ```
 

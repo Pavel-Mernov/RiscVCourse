@@ -53,11 +53,12 @@ def render_sales(data):
     stages = data["funnel"]
     counts = [stage["count"] for stage in stages]
     labels = [STAGES[stage["stage"]] for stage in stages]
+    sources = {None: "все", "chiplab": "локальный сигнал", "riscvcourse": "интеграция RiscVCourse"}
     lines = [
-        "# Отчёт CHIPLAB AI",
+        "# Отчёт агента RiscVCourse",
         "",
         period_description(data["period"]),
-        f"Источник сигнала — {data['source'] or 'все'}. "
+        f"Источник сигнала — {sources[data['source']]}. "
         f"Сигналов без полного окна — {data['awaiting_full_followup']}.",
         "Оплаты и лицензии относятся к тестовому контуру.",
         "",

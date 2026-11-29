@@ -1,4 +1,4 @@
-# CHIPLAB AI в схемах
+# Агент RiscVCourse в схемах
 
 Эти схемы показывают границы сервиса и путь одной покупки. Пунктирная линия от RiscVCourse обозначает предусмотренный контракт для будущего подключения. Покупательский и операторский сценарии сейчас доступны через API.
 
@@ -10,7 +10,7 @@ flowchart LR
     Buyer["Покупатель"] -->|"Согласие и статус заказа"| API
     Operator["Оператор"] -->|"Воронка и журнал"| API
 
-    subgraph Chip["CHIPLAB AI · Django"]
+    subgraph Agent["RiscVCourse Agent Service · Django"]
         API["REST API"] -->|"Событие, задача и согласие"| DB[("PostgreSQL")]
         Beat["Celery Beat"] -->|"Периодические задачи"| Redis[("Redis · брокер")]
         Redis --> Worker["Celery Worker"]

@@ -1,4 +1,4 @@
-# Архитектура CHIPLAB AI
+# Архитектура агента RiscVCourse
 
 Сервис продолжает ветку `feature/agent-service` на `d418ae1` и опубликован в `prep/agent-service-p0`. Проверенная основная ветка RiscVCourse на `8c7d7ae` содержит новую интеграцию с Keycloak. Compose агента использует отдельные PostgreSQL и Redis.
 
