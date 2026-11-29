@@ -1,0 +1,137 @@
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from uuid import UUID
+
+import httpx
+from asgiref.sync import async_to_sync
+from django.conf import settings
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+MCP_URL = "https://mcp.yookassa.ru"
+REST_URL = "https://api.yookassa.ru/v3/payments"
+TOOLS = {"create_payment", "get_payment", "get_payments_list"}
+
+
+class ProviderUnavailable(Exception):
+    pass
+
+
+class VerificationError(Exception):
+    pass
+
+
+def payment_id(value):
+    try:
+        return str(UUID(value))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise VerificationError("invalid provider payment ID") from exc
+
+
+def decode(result):
+    if result.isError:
+        raise ProviderUnavailable("MCP tool returned an error")
+    value = result.structuredContent
+    if value is None and len(result.content) == 1 and result.content[0].type == "text":
+        value = json.loads(result.content[0].text)
+    if not isinstance(value, dict):
+        raise ProviderUnavailable("MCP tool result was not an object")
+    return value
+
+
+class YooKassa:
+    @asynccontextmanager
+    async def _session(self):
+        if not settings.YOOKASSA_MCP_TEST_TOKEN:
+            raise ProviderUnavailable("MCP test token missing")
+        async with asyncio.timeout(25):
+            async with httpx.AsyncClient(
+                headers={"Authorization": f"Bearer {settings.YOOKASSA_MCP_TEST_TOKEN}"},
+                follow_redirects=False, timeout=10, trust_env=False,
+            ) as http:
+                async with streamable_http_client(MCP_URL, http_client=http) as (reader, writer, _):
+                    async with ClientSession(reader, writer) as session:
+                        await session.initialize()
+                        yield session
+
+    async def _tools(self):
+        tools = {}
+        async with self._session() as session:
+            cursor = None
+            for _ in range(5):
+                result = await session.list_tools(cursor=cursor)
+                tools.update({tool.name: tool.inputSchema for tool in result.tools})
+                cursor = result.nextCursor
+                if not cursor:
+                    return tools
+        raise ProviderUnavailable("too many tool schema pages")
+
+    async def _call(self, name, arguments):
+        async with self._session() as session:
+            return decode(await session.call_tool(name, arguments))
+
+    def schemas(self):
+        try:
+            return async_to_sync(self._tools)()
+        except Exception as exc:
+            raise ProviderUnavailable("MCP tools/list failed") from exc
+
+    def _invoke(self, name, args):
+        if name not in TOOLS:
+            raise ValueError("tool unavailable")
+        try:
+            return async_to_sync(self._call)(name, args)
+        except Exception as exc:
+            raise ProviderUnavailable(f"MCP {name} failed") from exc
+
+    def read_test_payment(self, identifier):
+        shop, key = settings.YOOKASSA_TEST_SHOP_ID, settings.YOOKASSA_TEST_SECRET_KEY
+        if not shop or not key.startswith("test_"):
+            raise ProviderUnavailable("REST test shop credentials missing")
+        identifier = payment_id(identifier)
+        try:
+            with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as http:
+                response = http.get(f"{REST_URL}/{identifier}", auth=(shop, key))
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ProviderUnavailable("REST test payment lookup failed") from exc
+        if (
+            not isinstance(data, dict) or data.get("test") is not True
+            or data.get("id") != identifier
+            or data.get("recipient", {}).get("account_id") != shop
+        ):
+            raise VerificationError("test shop ownership could not be verified")
+        return data
+
+    def verify_test_shop(self):
+        schemas = self.schemas()
+        if not TOOLS.issubset(schemas) or {"create_invoice", "get_invoice"} & schemas.keys():
+            raise VerificationError("MCP tool catalog does not match the test shop")
+        probe = settings.YOOKASSA_TEST_PROBE_PAYMENT_ID
+        rest, mcp = self.read_test_payment(probe), self.get(probe)
+        if rest["id"] != mcp.get("id") or rest.get("amount") != mcp.get("amount"):
+            raise VerificationError("MCP token does not match the test shop proof")
+
+    def create(self, amount, currency, description):
+        return self._invoke("create_payment", {
+            "amount": {"value": str(amount), "currency": currency},
+            "description": description,
+        })
+
+    def get(self, identifier):
+        return self._invoke("get_payment", {"id": payment_id(identifier)})
+
+    def list(self, start, end):
+        args = {"created_at_gte": start.isoformat(), "created_at_lte": end.isoformat(), "limit": 100}
+        for _ in range(10):
+            page = self._invoke("get_payments_list", args)
+            items = page.get("items")
+            if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+                raise ProviderUnavailable("invalid payment list")
+            yield from items
+            if not page.get("next_cursor"):
+                return
+            args["next_cursor"] = page["next_cursor"]
+        raise ProviderUnavailable("payment list page limit exceeded")

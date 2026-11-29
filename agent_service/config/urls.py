@@ -1,0 +1,161 @@
+from django.db import OperationalError, connection
+from django.http import JsonResponse
+from django.urls import path
+from django.utils import timezone
+from rest_framework import serializers, status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import NotFound
+from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.response import Response
+
+from apps.agents.models import AgentGoal, BusinessPolicy
+from apps.agents.orchestrator import intake
+from apps.analytics.services import metrics
+from apps.commerce.models import Offer, Order
+from apps.commerce.services import consent
+from apps.events.models import BusinessEvent
+from apps.licenses.models import License
+from apps.payments.models import ReconciliationIssue
+
+
+class LearningSignal(serializers.Serializer):
+    key = serializers.SlugField(max_length=96)
+    assigned = serializers.IntegerField(min_value=1, max_value=10000)
+    completed = serializers.IntegerField(min_value=0, max_value=10000)
+    attempts = serializers.IntegerField(min_value=0, max_value=100000)
+
+    def validate(self, data):
+        if data["completed"] > data["assigned"] or data["attempts"] < data["completed"]:
+            raise serializers.ValidationError("Inconsistent learning counts")
+        return data
+
+
+class Consent(serializers.Serializer):
+    accepted = serializers.BooleanField()
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+    currency = serializers.ChoiceField(choices=["RUB"])
+
+    def validate_accepted(self, accepted):
+        if accepted is not True:
+            raise serializers.ValidationError("Explicit buyer consent is required")
+        return accepted
+
+
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def ready(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except OperationalError:
+        return Response({"status": "database_unavailable"}, status=503)
+    return Response({"status": "ready"})
+
+
+@api_view(["POST"])
+def signals(request):
+    serializer = LearningSignal(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = dict(serializer.validated_data)
+    key = data.pop("key")
+    if not BusinessPolicy.objects.filter(pk="default").exists():
+        return Response({"detail": "Business policy is unavailable"}, status=503)
+    try:
+        goal = intake(request.user, key, data)
+    except ValueError:
+        return Response({"detail": "Signal key already used"}, status=status.HTTP_409_CONFLICT)
+    return Response({"goal_id": goal.pk, "status": goal.status}, status=status.HTTP_202_ACCEPTED)
+
+
+@api_view(["GET"])
+def goal_detail(request, pk):
+    goal = AgentGoal.objects.filter(pk=pk, event__user=request.user).first()
+    if not goal:
+        raise NotFound
+    offer = Offer.objects.filter(goal=goal).select_related("tariff").first()
+    return Response({
+        "id": goal.pk, "status": goal.status,
+        "offer": {
+            "id": offer.pk, "tariff": offer.tariff.code, "amount": str(offer.amount),
+            "currency": offer.currency, "days": offer.days,
+            "rationale": offer.rationale, "expires_at": offer.expires_at,
+        } if offer else None,
+        "actions": list(goal.actions.order_by("-id").values("phase", "action", "details", "created_at")[:100]),
+    })
+
+
+@api_view(["POST"])
+def accept_offer(request, pk):
+    serializer = Consent(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    try:
+        order, created = consent(pk, request.user, data["amount"], data["currency"])
+    except Offer.DoesNotExist:
+        raise NotFound from None
+    except (ValueError, BusinessPolicy.DoesNotExist):
+        return Response({"detail": "Offer or consent terms are unavailable"}, status=409)
+    return Response({"order_id": order.pk, "status": order.status}, status=202 if created else 200)
+
+
+@api_view(["GET"])
+def order_detail(request, pk):
+    order = Order.objects.filter(pk=pk, offer__goal__event__user=request.user).select_related(
+        "payment", "license",
+    ).first()
+    if not order:
+        raise NotFound
+    payment = getattr(order, "payment", None)
+    license_ = getattr(order, "license", None)
+    return Response({
+        "id": order.pk, "status": order.status, "amount": str(order.amount), "currency": order.currency,
+        "checkout_url": payment.checkout_url if payment and order.status == "pending" else "",
+        "license_expires_at": license_.expires_at if license_ else None,
+    })
+
+
+@api_view(["GET"])
+def licenses(request):
+    records = License.objects.filter(
+        order__offer__goal__event__user=request.user, expires_at__gt=timezone.now(),
+    ).values("order_id", "issued_at", "expires_at")
+    return Response(list(records[:100]))
+
+
+@api_view(["GET"])
+def reminders(request):
+    events = BusinessEvent.objects.filter(user=request.user, kind="checkout_reminder").order_by("-id")
+    return Response(list(events.values("key", "data", "created_at")[:100]))
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def analytics(request):
+    return Response(metrics())
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def reconciliation_issues(request):
+    issues = ReconciliationIssue.objects.order_by("-last_seen_at").values(
+        "key", "kind", "order_id", "created_at", "last_seen_at",
+    )
+    return Response(list(issues[:100]))
+
+
+urlpatterns = [
+    path("healthz", health),
+    path("readyz", ready),
+    path("api/v1/signals/", signals),
+    path("api/v1/goals/<int:pk>/", goal_detail),
+    path("api/v1/offers/<uuid:pk>/consent/", accept_offer),
+    path("api/v1/orders/<uuid:pk>/", order_detail),
+    path("api/v1/licenses/", licenses),
+    path("api/v1/reminders/", reminders),
+    path("api/v1/analytics/", analytics),
+    path("api/v1/reconciliation/", reconciliation_issues),
+]
