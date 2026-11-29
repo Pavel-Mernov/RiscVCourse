@@ -12,6 +12,7 @@ class BusinessEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        indexes = [models.Index(fields=["kind", "created_at"], name="event_kind_created_at")]
         constraints = [
             models.UniqueConstraint(fields=["source", "key"], condition=models.Q(source="riscvcourse"),
                                     name="event_platform_key"),

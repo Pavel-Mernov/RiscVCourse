@@ -1,6 +1,7 @@
 import os
 from decimal import Decimal
 from pathlib import Path
+from re import fullmatch
 from urllib.parse import unquote, urlsplit
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -105,3 +106,7 @@ KEYCLOAK_JWKS_URL = os.getenv("KEYCLOAK_JWKS_URL", "")
 INTERNAL_SERVICE_TOKEN = os.getenv("INTERNAL_SERVICE_TOKEN", "")
 CONTEST_SERVICE_URL = os.getenv("CONTEST_SERVICE_URL", "http://contest-service:3002").rstrip("/")
 SUBMISSION_SERVICE_URL = os.getenv("SUBMISSION_SERVICE_URL", "http://submission-service:3004").rstrip("/")
+
+RECOVERY_EXPERIMENT = os.getenv("RECOVERY_EXPERIMENT", "").strip()
+if RECOVERY_EXPERIMENT and not fullmatch(r"[A-Za-z0-9_-]{1,48}", RECOVERY_EXPERIMENT):
+    raise ValueError("RECOVERY_EXPERIMENT must be a slug of at most 48 characters")

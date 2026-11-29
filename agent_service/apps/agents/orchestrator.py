@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.analytics.recovery import enroll
 from apps.commerce.models import Offer, Order, Tariff
 from apps.events.models import BusinessEvent
 from apps.memory.context_builder import sales_context
@@ -69,8 +70,15 @@ def plan(task):
         name = f"offer_{len(tariffs)}"
         tariffs[name] = tariff.code
         options[name] = f"Offer {tariff.name}, {tariff.days} days, {tariff.amount} RUB."
-    selected = choose(task.context["observation"], options, task=task) if tariffs else "no_offer"
-    return {"tool": selected, "tariff": tariffs.get(selected)}
+    observation = task.context["observation"]
+    learning = observation["learning"]
+    baseline = next(iter(tariffs.values()), None) if learning["completed"] < learning["assigned"] else None
+    selected = choose(observation, options, task=task) if tariffs else "no_offer"
+    return {
+        "tool": selected, "tariff": tariffs.get(selected),
+        "eligible_tariffs": list(tariffs.values()), "baseline_tariff": baseline, "model_called": bool(tariffs),
+        "model": settings.DEEPSEEK_MODEL if tariffs else None,
+    }
 
 
 def act(task):
@@ -118,9 +126,10 @@ def recovery_plan(task):
         return None
     if BusinessEvent.objects.filter(user=task.goal.event.user, kind="checkout_reminder", key=str(order.pk)).exists():
         return None
-    previous = task.context.get("recovery_decision")
-    if previous:
+    if task.context.get("recovery_decision"):
         return None
+    if enroll(order, task.goal.event.user) == "holdout":
+        return "experiment_holdout"
     return choose({"status": "pending", "minutes_since_consent": int(
         (timezone.now() - order.consent_at).total_seconds() / 60
     )}, {
@@ -173,7 +182,7 @@ def commit_step(snapshot, result, *, duration_ms=None):
         task.phase = "plan"
     elif task.phase == "plan":
         task.context["plan"] = result
-        log(task, "tool_selected", tool=result["tool"], tariff=result["tariff"])
+        log(task, "tool_selected", **result)
         task.phase = "validate"
     elif task.phase == "validate":
         selection = task.context["plan"]

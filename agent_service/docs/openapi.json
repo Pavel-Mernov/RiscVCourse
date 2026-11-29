@@ -632,6 +632,160 @@
           }
         }
       }
+    },
+    "/api/analytics/cohorts/": {
+      "get": {
+        "summary": "Sales funnel and operating metrics for mature learning cohorts",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Inclusive cohort start"
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Exclusive cohort end, at most 90 days from start"
+          },
+          {
+            "in": "query",
+            "name": "followup_hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 48
+            },
+            "required": false,
+            "description": "Observation window per cohort member"
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "enum": [
+                "chiplab",
+                "riscvcourse"
+              ]
+            },
+            "required": false,
+            "description": "Filter by learning signal source"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, filters, or cohort size"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/analytics/recovery/": {
+      "get": {
+        "summary": "Compare assigned groups over an identical follow-up window",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Inclusive cohort start"
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Exclusive cohort end, at most 90 days from start"
+          },
+          {
+            "in": "query",
+            "name": "followup_hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 48
+            },
+            "required": false,
+            "description": "Observation window per cohort member"
+          },
+          {
+            "in": "query",
+            "name": "experiment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,48}$"
+            },
+            "required": true,
+            "description": "Reminder policy experiment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, filters, or cohort size"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1173,6 +1327,333 @@
             "null"
           ]
         }
+      },
+      "AnalyticsPeriod": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_exclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "followup_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          }
+        },
+        "required": [
+          "start",
+          "end_exclusive",
+          "as_of",
+          "followup_hours"
+        ]
+      },
+      "CohortLatency": {
+        "type": "object",
+        "properties": {
+          "sample_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "p50_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "p95_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sample_count",
+          "p50_seconds",
+          "p95_seconds"
+        ]
+      },
+      "CohortReport": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/AnalyticsPeriod"
+          },
+          "source": {
+            "enum": [
+              "chiplab",
+              "riscvcourse",
+              null
+            ]
+          },
+          "mature_by_source": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "awaiting_full_followup": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "funnel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "enum": [
+                    "signals",
+                    "offers",
+                    "consents",
+                    "dispatch_reserved",
+                    "verified_payments",
+                    "licenses"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from_previous": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "from_signal": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "stage",
+                "count",
+                "from_previous",
+                "from_signal"
+              ]
+            }
+          },
+          "latency": {
+            "type": "object",
+            "properties": {
+              "signal_to_offer": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "offer_to_consent": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "consent_to_verified_payment": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "verified_payment_to_license": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "signal_to_license": {
+                "$ref": "#/components/schemas/CohortLatency"
+              }
+            },
+            "required": [
+              "signal_to_offer",
+              "offer_to_consent",
+              "consent_to_verified_payment",
+              "verified_payment_to_license",
+              "signal_to_license"
+            ]
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "estimated_deepseek_usd": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+(\\.[0-9]{1,8})?$"
+              },
+              "goals_with_recorded_usage": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests_reserved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests_with_usage": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "usage_coverage_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "estimated_usd_per_verified_payment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+(\\.[0-9]{1,8})?$"
+              }
+            },
+            "required": [
+              "estimated_deepseek_usd",
+              "goals_with_recorded_usage",
+              "requests_reserved",
+              "requests_with_usage",
+              "usage_coverage_rate",
+              "estimated_usd_per_verified_payment"
+            ]
+          },
+          "operations": {
+            "type": "object",
+            "properties": {
+              "orders_escalated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "consented_orders": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "escalation_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "licenses_without_escalation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "license_without_escalation_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "orders_escalated",
+              "consented_orders",
+              "escalation_rate",
+              "licenses_without_escalation",
+              "license_without_escalation_rate"
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "source",
+          "mature_by_source",
+          "awaiting_full_followup",
+          "funnel",
+          "latency",
+          "cost",
+          "operations"
+        ]
+      },
+      "RecoveryGroup": {
+        "type": "object",
+        "properties": {
+          "buyers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_payments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reminders_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "conversion": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "buyers",
+          "verified_payments",
+          "reminders_created",
+          "conversion"
+        ]
+      },
+      "RecoveryReport": {
+        "type": "object",
+        "properties": {
+          "experiment": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,48}$"
+          },
+          "period": {
+            "$ref": "#/components/schemas/AnalyticsPeriod"
+          },
+          "groups": {
+            "type": "object",
+            "properties": {
+              "holdout": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              },
+              "reminder_policy": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              }
+            },
+            "required": [
+              "holdout",
+              "reminder_policy"
+            ]
+          },
+          "awaiting_full_followup": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observed_difference_pp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -100,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "experiment",
+          "period",
+          "groups",
+          "awaiting_full_followup",
+          "observed_difference_pp"
+        ]
       }
     },
     "securitySchemes": {

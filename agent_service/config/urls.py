@@ -13,6 +13,7 @@ from apps.agents import views as agent_views
 from apps.agents.models import AgentAction, AgentGoal, BusinessPolicy
 from apps.agents.orchestrator import intake
 from apps.agents.policies import CheckoutPolicyRejected
+from apps.analytics import views as analytics_views
 from apps.analytics.services import metrics
 from apps.commerce import views as commerce_views
 from apps.commerce.models import Offer, Order
@@ -181,6 +182,8 @@ urlpatterns = [
     path("api/payments/", commerce_views.payments),
     path("api/licenses/", licenses),
     path("api/analytics/overview/", analytics),
+    path("api/analytics/cohorts/", analytics_views.cohort_report),
+    path("api/analytics/recovery/", analytics_views.recovery_report),
     path("api/internal/events/", platform_event),
     path("readyz", ready),
     path("api/v1/signals/", signals),

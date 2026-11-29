@@ -50,6 +50,9 @@ def economics(inputs):
         "incremental_margin_monthly": margin,
         "operating_cost_monthly": monthly_cost,
         "net_monthly": net,
+        "break_even_conversion_lift": ratio(
+            monthly_cost - savings, values["monthly_orders"] * values["margin_per_extra_order"],
+        ),
         "first_year_roi": ratio(12 * net - values["setup_cost"], first_year_cost),
         "payback_months": ratio(values["setup_cost"], net) if net > 0 else None,
     }

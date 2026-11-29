@@ -60,6 +60,9 @@ class AgentAction(models.Model):
     details = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        indexes = [models.Index(fields=["goal", "action", "created_at"], name="agent_action_goal_kind_time")]
+
 
 class BusinessPolicy(models.Model):
     name = models.CharField(max_length=32, primary_key=True)
