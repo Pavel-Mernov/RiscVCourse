@@ -11,6 +11,7 @@ const allowedOrigins = new Set([
   'https://www.riscvcourse.ru',
   'https://riscvcourse.ru',
   'http://localhost:5173',
+  'http://localhost:3000',
 ]);
 
 app.use((req: Request, res: Response, next: NextFunction) => {

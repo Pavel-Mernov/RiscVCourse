@@ -108,3 +108,26 @@ docker compose logs --tail=50 traefik
 - **Автор** — Павел Мернов.
 - **Сайт** — [riscvcourse.ru](https://riscvcourse.ru).
 - **Репозиторий** — [Pavel-Mernov/RiscVCourse](https://github.com/Pavel-Mernov/RiscVCourse).
+# Авторизация через Keycloak
+
+Auth API доступен по `https://auth.riscvcourse.ru/api`. При первом запуске Keycloak импортирует realm `riscvcourse`, роли `student` и `teacher` и service account для `auth-service`.
+
+Перед production-запуском задайте одинаковый секрет клиента для Keycloak и auth-service:
+
+```env
+AUTH_CLIENT_SECRET=<strong-random-secret>
+```
+
+Запуск:
+
+```bash
+docker compose up -d --build
+```
+
+Realm import выполняется только при отсутствии realm с таким именем. Если `riscvcourse` уже создан вручную, роли и права service account (`manage-users`, `view-users`, `query-users`, `view-realm`) нужно сверить в Keycloak Admin Console.
+
+Для писем подтверждения задайте в окружении Compose `KC_SMTP_HOST`, `KC_SMTP_FROM`, `KC_SMTP_USER` и `KC_SMTP_PASSWORD`. По умолчанию используется порт 587, SMTP-аутентификация и STARTTLS. При необходимости измените `KC_SMTP_PORT`, `KC_SMTP_AUTH`, `KC_SMTP_STARTTLS` и `KC_SMTP_SSL`.
+
+Для уже существующего realm настройте SMTP вручную в Keycloak (Realm settings → Email). Чтобы требовать подтверждения и у существующих аккаунтов с неподтверждённым адресом, включите Verify email в Realm settings → Login. Ссылка из письма действует 24 часа.
+
+В существующем realm добавьте `https://riscvcourse.ru/registration-confirmed` в Valid redirect URIs клиента `riscvcourse-auth-service`. Keycloak использует этот адрес для возврата на сайт после подтверждения.

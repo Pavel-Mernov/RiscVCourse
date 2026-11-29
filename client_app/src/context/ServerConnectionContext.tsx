@@ -5,6 +5,7 @@ interface ServerContextType {
     compilerUrl : string
     contest : string
     auth : string
+    authApiUrl : string
     mockAuth : string
     submission : string
 }
@@ -14,6 +15,7 @@ const serverIp = 'api.riscvcourse.ru'
 const serverContext : ServerContextType = {
     serverIp,
     auth : 'auth',
+    authApiUrl : 'https://auth.riscvcourse.ru/api',
     compilerUrl : 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
     contest : 'contest',
     mockAuth : 'mockauth',

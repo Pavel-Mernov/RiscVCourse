@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerConnection } from "./ServerConnectionContext";
-import { decodeToken, getLogin } from "./decode";
+import { decodeToken, getLogin, hasRealmRole } from "./decode";
 
 interface AuthContextType {
   ready: boolean;
@@ -20,20 +20,14 @@ interface AuthProviderProps {
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [accessToken, setAccessToken] = useState<string>();
   const [ready, setReady] = useState(false);
-  const { serverIp, mockAuth } = useServerConnection()
+  const { authApiUrl } = useServerConnection()
 
   function isUserValidTeacher() {
     if (!accessToken || !isTokenValid()) {
       return false
     }
 
-    const login = getLogin(accessToken)
-
-    if (!login) {
-      return false
-    }
-
-    return login.endsWith('@hse.ru')
+    return hasRealmRole(accessToken, 'teacher')
   }
 
   function isTokenValid(): boolean {
@@ -57,7 +51,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       try {
         token = localStorage.getItem('accessToken') || undefined;
         if (!token || validToken(token)) return;
-        const url = `https://${serverIp}/${mockAuth}/api/refresh`
+        const url = `${authApiUrl}/refresh`
         const response = await fetch(url, {
           method: 'POST',
           credentials: 'include',
@@ -94,7 +88,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [serverIp, mockAuth])
+  }, [authApiUrl])
 
   const context: AuthContextType = {
     ready,

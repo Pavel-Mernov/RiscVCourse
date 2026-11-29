@@ -3,11 +3,16 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '../context/AuthContext'
+import { useServerConnection } from '../context/ServerConnectionContext'
 
 export default function Navbar() {
   const pathname = usePathname()
   const { isTokenValid, isUserValidTeacher, setAccessToken } = useAuth()
   const signedIn = isTokenValid()
+  const { authApiUrl } = useServerConnection()
+  const signOut = async () => {
+    try { await fetch(`${authApiUrl}/logout`, { method: 'POST', credentials: 'include' }) } finally { setAccessToken(undefined) }
+  }
   const links = [
     { href: '/contests', label: 'Каталог' },
     ...(signedIn ? [{
@@ -29,8 +34,11 @@ export default function Navbar() {
           })}
         </nav>
         {signedIn
-          ? <button className="quiet-button" onClick={() => setAccessToken(undefined)}>Выйти</button>
-          : <Link className="quiet-button" href="/login">Войти</Link>}
+          ? <button className="quiet-button" onClick={signOut}>Выйти</button>
+          : <div className="actions">
+              <Link className="quiet-button" href="/login">Войти</Link>
+              <Link className="quiet-button" href="/login?mode=register">Регистрация</Link>
+            </div>}
       </div>
     </header>
   )

@@ -28,7 +28,7 @@ describe("getStudents (unit)", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "Authorization header is required" });
   });
 
-  it("should return only users with @edu.hse.ru email", async () => {
+  it("should return members of the student realm role", async () => {
     mockedAxios.post.mockResolvedValueOnce({
       data: {
         access_token: "service-token",
@@ -38,7 +38,6 @@ describe("getStudents (unit)", () => {
     mockedAxios.get.mockResolvedValueOnce({
       data: [
         { id: "1", email: "student1@edu.hse.ru" },
-        { id: "2", email: "teacher@hse.ru" },
         { id: "3", email: "student2@edu.hse.ru" },
       ],
     });
@@ -59,8 +58,8 @@ describe("getStudents (unit)", () => {
       })
     );
     expect(res.json).toHaveBeenCalledWith([
-      { id: "1", email: "student1@edu.hse.ru" },
-      { id: "3", email: "student2@edu.hse.ru" },
+      { id: "1", email: "student1@edu.hse.ru", firstName: undefined, lastName: undefined },
+      { id: "3", email: "student2@edu.hse.ru", firstName: undefined, lastName: undefined },
     ]);
   });
 

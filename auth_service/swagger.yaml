@@ -7,6 +7,23 @@ tags:
   - name: Auth
   - name: Users
 paths:
+  /api/register:
+    post:
+      tags: [Auth]
+      summary: Register a student or teacher in Keycloak
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created and assigned the requested realm role
+        '400':
+          description: Invalid registration data
+        '409':
+          description: Email already registered
   /api/login:
     post:
       tags:
@@ -97,7 +114,7 @@ paths:
     get:
       tags:
         - Users
-      summary: Return only users whose email ends with @edu.hse.ru
+      summary: Return users assigned the student realm role (teacher only)
       security:
         - bearerAuth: []
       parameters:
@@ -131,6 +148,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/KeycloakErrorResponse'
+    post:
+      tags: [Users]
+      summary: Create a student (teacher only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStudentRequest'
+      responses:
+        '201':
+          description: Student created
+        '403':
+          description: Teacher role is required
 components:
   securitySchemes:
     bearerAuth:
@@ -154,6 +187,23 @@ components:
         password:
           type: string
           example: secret
+    RegisterRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateStudentRequest'
+        - type: object
+          required: [role]
+          properties:
+            role:
+              type: string
+              enum: [student, teacher]
+    CreateStudentRequest:
+      type: object
+      required: [email, password, firstName, lastName]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        firstName: { type: string }
+        lastName: { type: string }
     AccessTokenResponse:
       type: object
       required:
