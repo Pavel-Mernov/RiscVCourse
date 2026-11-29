@@ -1,0 +1,1191 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CHIPLAB Agent Service",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/health/": {
+      "get": {
+        "summary": "Database readiness",
+        "description": "Access: public",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/api/agents/status/": {
+      "get": {
+        "summary": "Agent status",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/goals/": {
+      "post": {
+        "summary": "Create a sales goal for a supplied learning signal",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Signal conflict"
+          },
+          "503": {
+            "description": "Policy unavailable"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/start/": {
+      "post": {
+        "summary": "Start the scheduler",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Switch"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Agent disabled in deployment settings"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/stop/": {
+      "post": {
+        "summary": "Stop the scheduler",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Switch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/tasks/": {
+      "get": {
+        "summary": "List agent tasks",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/actions/": {
+      "get": {
+        "summary": "List agent actions",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Action"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/metrics/": {
+      "get": {
+        "summary": "Measured operational metrics",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/analytics/overview/": {
+      "get": {
+        "summary": "Measured operational metrics",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/tariffs/": {
+      "get": {
+        "summary": "List tariffs",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Tariff"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/offers/": {
+      "get": {
+        "summary": "List offers",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Offer"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/orders/": {
+      "get": {
+        "summary": "List orders",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/payments/": {
+      "get": {
+        "summary": "List payments",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Payment"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/licenses/": {
+      "get": {
+        "summary": "List licenses",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/License"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/": {
+      "get": {
+        "summary": "Get checkout details",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "description": "Resource unavailable to caller"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/offers/{id}/accept/": {
+      "post": {
+        "summary": "Consent to the offered price and currency",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Existing order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Offer or amount unavailable"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "404": {
+            "description": "Resource unavailable to caller"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Consent"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/offers/{id}/decline/": {
+      "post": {
+        "summary": "Decline the offer",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Offer no longer available"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "description": "Resource unavailable to caller"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/internal/events/": {
+      "post": {
+        "summary": "Record a trusted RiscVCourse event",
+        "description": "Access: service",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Event conflict"
+          },
+          "503": {
+            "description": "Policy unavailable"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformEvent"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "assigned",
+          "attempts",
+          "completed",
+          "key"
+        ]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "status"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Switch": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "AgentStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "enabled_in_environment": {
+            "type": "boolean"
+          },
+          "tasks_by_status": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "enabled_in_environment",
+          "tasks_by_status"
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "phase": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "llm_cost_usd": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          }
+        },
+        "required": [
+          "due_at",
+          "failures",
+          "goal_id",
+          "id",
+          "llm_cost_usd",
+          "phase",
+          "status",
+          "steps"
+        ]
+      },
+      "Action": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "agent": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cost_usd": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "action",
+          "agent",
+          "cost_usd",
+          "created_at",
+          "details",
+          "duration_ms",
+          "goal_id",
+          "outcome",
+          "phase",
+          "task_id"
+        ]
+      },
+      "Tariff": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "amount",
+          "code",
+          "currency",
+          "days",
+          "name"
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "goal__status": {
+            "type": "string"
+          },
+          "tariff__code": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "days",
+          "expires_at",
+          "goal__status",
+          "goal_id",
+          "id",
+          "rationale",
+          "tariff__code"
+        ]
+      },
+      "Consent": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "const": true
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "const": "RUB"
+          }
+        },
+        "required": [
+          "accepted",
+          "amount",
+          "currency"
+        ]
+      },
+      "ConsentResult": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "status"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "consent_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "consent_at",
+          "currency",
+          "id",
+          "offer_id",
+          "status"
+        ]
+      },
+      "OrderDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "license_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "checkout_url",
+          "currency",
+          "id",
+          "license_expires_at",
+          "status"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "checked_at",
+          "order_id",
+          "provider_id",
+          "status"
+        ]
+      },
+      "License": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "expires_at",
+          "issued_at",
+          "order_id"
+        ]
+      },
+      "EventData": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "assigned": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "assigned",
+              "attempts",
+              "completed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contest_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "contest_id"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PlatformEvent": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "kind": {
+            "enum": [
+              "student.progress_updated",
+              "submission.completed",
+              "teacher.contest_created",
+              "teacher.limit_reached"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/EventData"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "payload",
+          "subject"
+        ]
+      },
+      "EventResult": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "goal_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "event_id",
+          "goal_id"
+        ]
+      },
+      "Metrics": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "integer",
+            "number",
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "Service": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Service <token>"
+      }
+    }
+  }
+}

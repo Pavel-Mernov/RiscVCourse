@@ -1,29 +1,31 @@
 from datetime import timedelta
+from time import monotonic
 from uuid import uuid4
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from apps.commerce.models import Offer, Order, Tariff
 from apps.events.models import BusinessEvent
+from apps.memory.context_builder import sales_context
 from apps.memory.models import AgentMemory
 from apps.payments.models import Payment
 from apps.payments.services import dispatch, refresh, review
-from integrations.deepseek import PlannerUnavailable, choose
+from integrations.deepseek import BudgetExceeded, PlannerUnavailable, choose
 from integrations.yookassa import ProviderUnavailable, VerificationError, YooKassa
 
-from .models import AgentAction, AgentGoal, AgentTask, BusinessPolicy
-
-MAX_FAILURES = 8
+from .models import RUNNABLE, AgentAction, AgentGoal, AgentTask, BusinessPolicy, TaskStatus
+from .policies import allowed, eligible_tariff
 
 
 @transaction.atomic
-def intake(user, key, data):
+def intake(user, key, data, *, source="chiplab", kind="learning_signal"):
     event, _ = BusinessEvent.objects.get_or_create(
-        user=user, kind="learning_signal", key=key, defaults={"data": data},
+        user=user, kind=kind, key=key, defaults={"data": data, "source": source},
     )
-    if event.data != data:
+    if event.data != data or event.source != source:
         raise ValueError("event key already used for different data")
     goal, _ = AgentGoal.objects.get_or_create(event=event)
     AgentTask.objects.get_or_create(goal=goal)
@@ -33,7 +35,7 @@ def intake(user, key, data):
 @transaction.atomic
 def claim(task_id=None):
     now = timezone.now()
-    ready = AgentTask.objects.filter(status="ready", due_at__lte=now).filter(
+    ready = AgentTask.objects.filter(status__in=RUNNABLE, due_at__lte=now).filter(
         Q(leased_until__isnull=True) | Q(leased_until__lte=now)
     )
     if task_id:
@@ -46,26 +48,28 @@ def claim(task_id=None):
     return task
 
 
-def log(task, action, **details):
-    AgentAction.objects.create(goal=task.goal, phase=task.phase, action=action, details=details)
+def log(task, action, *, outcome="recorded", duration_ms=None, **details):
+    mode = {"observe": "education", "plan": "commerce", "act": "commerce", "recovery": "commerce",
+            "checkout": "finance"}.get(task.phase, "supervisor")
+    AgentAction.objects.create(goal=task.goal, task=task, agent=mode, phase=task.phase, action=action,
+                               outcome=outcome, duration_ms=duration_ms, details=details)
 
 
 def observe(task):
-    event = task.goal.event
-    memory = AgentMemory.objects.filter(user=event.user, key="sales_summary").first()
-    return {"learning": event.data, "previous_outcome": memory.data.get("outcome") if memory else None}
-
+    return sales_context(task.goal.event)
 
 def plan(task):
     options = {"no_offer": "Wait when the learner does not need paid help."}
     tariffs = {}
     policy = BusinessPolicy.objects.get(pk="default")
     for tariff in Tariff.objects.filter(active=True, currency="RUB", amount__gt=0,
-                                        amount__lte=policy.max_amount).order_by("amount", "code")[:20]:
+                                        amount__lte=policy.max_amount).order_by("amount", "code")[:10]:
+        if not eligible_tariff(policy, tariff):
+            continue
         name = f"offer_{len(tariffs)}"
         tariffs[name] = tariff.code
         options[name] = f"Offer {tariff.name}, {tariff.days} days, {tariff.amount} RUB."
-    selected = choose(task.context["observation"], options) if tariffs else "no_offer"
+    selected = choose(task.context["observation"], options, task=task) if tariffs else "no_offer"
     return {"tool": selected, "tariff": tariffs.get(selected)}
 
 
@@ -76,7 +80,7 @@ def act(task):
     policy = BusinessPolicy.objects.get(pk="default")
     tariff = Tariff.objects.filter(code=selected, active=True, currency="RUB",
                                    amount__gt=0, amount__lte=policy.max_amount).first()
-    if tariff is None:
+    if tariff is None or not eligible_tariff(policy, tariff):
         raise ValueError("catalog changed")
     learning = task.context["observation"]["learning"]
     rationale = (
@@ -93,6 +97,8 @@ def settle(task):
     order = Order.objects.get(offer__goal=task.goal)
     existing = Payment.objects.filter(order=order, dispatched_at__isnull=False).exists()
     if not existing and order.status == "consented":
+        if not settings.PAYMENTS_ENABLED:
+            raise VerificationError("Test payments disabled")
         provider = YooKassa()
         provider.verify_test_shop()
         result = dispatch(order.pk, provider)
@@ -107,7 +113,8 @@ def recovery_plan(task):
     if order.status != "pending" or not Payment.objects.filter(order=order).exclude(checkout_url="").exists():
         return None
     policy = BusinessPolicy.objects.get(pk="default")
-    if timezone.now() - order.consent_at < timedelta(minutes=policy.recovery_minutes):
+    if (not allowed(policy, "remind") or not policy.reminder_limit
+            or timezone.now() - order.consent_at < timedelta(minutes=policy.recovery_minutes)):
         return None
     if BusinessEvent.objects.filter(user=task.goal.event.user, kind="checkout_reminder", key=str(order.pk)).exists():
         return None
@@ -119,13 +126,19 @@ def recovery_plan(task):
     )}, {
         "remind": "Offer an in-app reminder for the existing checkout.",
         "wait": "Keep monitoring without a reminder.",
-    })
+    }, task=task)
 
 
 def run_one(task):
     if not AgentTask.objects.filter(pk=task.pk, lease=task.lease, leased_until__gt=timezone.now()).exists():
         return
+    started = monotonic()
     try:
+        if task.phase in {"observe", "plan", "validate", "act", "verify"} and (
+            task.steps >= settings.AGENT_MAX_STEPS
+            or (timezone.now() - task.created_at).total_seconds() >= settings.AGENT_MAX_PLANNING_SECONDS
+        ):
+            raise BudgetExceeded("Agent planning limit")
         result = None
         if task.phase == "observe":
             result = observe(task)
@@ -135,19 +148,24 @@ def run_one(task):
             result = settle(task)
         elif task.phase == "recovery":
             result = recovery_plan(task)
-        commit_step(task, result)
+        commit_step(task, result, duration_ms=int((monotonic() - started) * 1000))
     except (PlannerUnavailable, ProviderUnavailable, VerificationError, BusinessPolicy.DoesNotExist, ValueError) as exc:
-        handle_failure(task, exc)
+        handle_failure(task, exc, duration_ms=int((monotonic() - started) * 1000))
 
 
 @transaction.atomic
-def commit_step(snapshot, result):
-    task = AgentTask.objects.select_for_update().filter(pk=snapshot.pk, lease=snapshot.lease).first()
+def commit_step(snapshot, result, *, duration_ms=None):
+    task = AgentTask.objects.select_for_update().filter(
+        pk=snapshot.pk, lease=snapshot.lease, leased_until__gt=timezone.now(),
+    ).first()
     if not task:
         return
     goal = task.goal
+    log(task, "step_completed", outcome="success", duration_ms=duration_ms)
     now = timezone.now()
     task.failures = 0
+    if task.phase in {"observe", "plan", "validate", "act", "verify"}:
+        task.steps += 1
     task.due_at = now
     if task.phase == "observe":
         task.context["observation"] = result
@@ -156,6 +174,12 @@ def commit_step(snapshot, result):
     elif task.phase == "plan":
         task.context["plan"] = result
         log(task, "tool_selected", tool=result["tool"], tariff=result["tariff"])
+        task.phase = "validate"
+    elif task.phase == "validate":
+        selection = task.context["plan"]
+        if (selection["tool"] == "no_offer") != (selection["tariff"] is None):
+            raise ValueError("Invalid planned tariff")
+        log(task, "plan_validated")
         task.phase = "act"
     elif task.phase == "act":
         offer = act(task)
@@ -201,25 +225,40 @@ def commit_step(snapshot, result):
         outcome = task.context["outcome"]
         AgentMemory.objects.update_or_create(user=goal.event.user, key="sales_summary", defaults={
             "data": {"outcome": outcome, "goal_id": goal.pk},
+            "source_goal": goal, "expires_at": now + timedelta(days=90),
+        })
+        AgentMemory.objects.update_or_create(user=goal.event.user, key=f"episode:{goal.pk}:{outcome}", defaults={
+            "data": {"outcome": outcome}, "source_goal": goal, "expires_at": now + timedelta(days=90),
         })
         goal.status = "awaiting_consent" if outcome == "offer_available" else outcome
         goal.save(update_fields=["status"])
-        task.status = "waiting" if outcome == "offer_available" else "done"
-        if task.status == "waiting":
+        task.status = {
+            "offer_available": TaskStatus.WAITING_APPROVAL, "failed": TaskStatus.FAILED,
+            "canceled": TaskStatus.CANCELLED, "review": TaskStatus.NEEDS_REVIEW,
+        }.get(outcome, TaskStatus.COMPLETED)
+        if task.status == TaskStatus.WAITING_APPROVAL:
             task.due_at = Offer.objects.get(goal=goal).expires_at
         log(task, "memory_saved")
+    if task.phase != "memory" and task.status in RUNNABLE:
+        task.status = {
+            "plan": TaskStatus.PLANNING, "checkout": TaskStatus.WAITING_EXTERNAL_EVENT,
+            "recovery": TaskStatus.WAITING_EXTERNAL_EVENT,
+        }.get(task.phase, TaskStatus.EXECUTING)
     task.lease = task.leased_until = None
     task.save()
 
 
 @transaction.atomic
-def handle_failure(snapshot, error):
-    task = AgentTask.objects.select_for_update().filter(pk=snapshot.pk, lease=snapshot.lease).first()
+def handle_failure(snapshot, error, *, duration_ms=None):
+    task = AgentTask.objects.select_for_update().filter(
+        pk=snapshot.pk, lease=snapshot.lease, leased_until__gt=timezone.now(),
+    ).first()
     if not task:
         return
     task.failures += 1
-    log(task, "replan", cause=type(error).__name__, attempt=task.failures)
-    if task.phase == "checkout" and (isinstance(error, VerificationError) or task.failures >= MAX_FAILURES):
+    task.status = TaskStatus.RETRYING
+    log(task, "replan", outcome="error", duration_ms=duration_ms, cause=type(error).__name__, attempt=task.failures)
+    if task.phase == "checkout" and (isinstance(error, VerificationError) or task.failures >= settings.AGENT_MAX_RETRIES):
         review(Order.objects.get(offer__goal=task.goal).pk)
         task.context["outcome"] = "review"
         task.phase = "reflect"
@@ -227,12 +266,12 @@ def handle_failure(snapshot, error):
     elif task.phase == "recovery":
         task.phase = "checkout"
         task.due_at = timezone.now() + timedelta(seconds=60)
-    elif task.failures >= MAX_FAILURES:
+    elif isinstance(error, BudgetExceeded) or task.failures >= settings.AGENT_MAX_RETRIES:
         task.context["outcome"] = "failed"
         task.phase = "reflect"
         task.due_at = timezone.now()
     else:
-        if task.phase == "act":
+        if task.phase in {"act", "validate"}:
             task.phase = "plan"
         task.due_at = timezone.now() + timedelta(seconds=min(600, 15 * 2 ** task.failures))
     task.lease = task.leased_until = None

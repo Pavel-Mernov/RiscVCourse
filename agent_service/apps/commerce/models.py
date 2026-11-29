@@ -8,6 +8,7 @@ class Tariff(models.Model):
     name = models.CharField(max_length=100)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     currency = models.CharField(max_length=3, default="RUB")
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     days = models.PositiveIntegerField()
     active = models.BooleanField(default=True)
 

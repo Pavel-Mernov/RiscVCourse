@@ -75,7 +75,7 @@ def lifecycle(monkeypatch):
     provider = PaymentResponses()
     monkeypatch.setattr("apps.agents.orchestrator.YooKassa", lambda: provider)
     monkeypatch.setattr("apps.payments.services.YooKassa", lambda: provider)
-    monkeypatch.setattr("apps.agents.orchestrator.choose", lambda context, tools: next(reversed(tools))
+    monkeypatch.setattr("apps.agents.orchestrator.choose", lambda context, tools, **kwargs: next(reversed(tools))
                         if "offer_0" in tools else "remind")
     return client, provider, user, policy
 
@@ -95,7 +95,7 @@ def get_offer(client):
     assert client.post("/api/v1/signals/", signal, format="json").data["goal_id"] == goal_id
     assert client.post("/api/v1/signals/", {**signal, "attempts": 6}, format="json").status_code == 409
     task = AgentTask.objects.get(goal_id=goal_id)
-    advance(task, 6)
+    advance(task, 7)
     offer = Offer.objects.get(goal_id=goal_id)
     assert client.get(f"/api/v1/goals/{goal_id}/").data["status"] == "awaiting_consent"
     return task, offer
@@ -135,7 +135,7 @@ def test_sales_recovery_and_repeat_delivery(lifecycle):
     assert provider.sent == 1
     assert License.objects.filter(order_id=order_id).count() == 1
     assert client.get("/api/v1/licenses/").data[0]["order_id"] == order_id
-    assert AgentMemory.objects.get(user=user).data["outcome"] == "succeeded"
+    assert AgentMemory.objects.get(user=user, key="sales_summary").data["outcome"] == "succeeded"
 
 
 def test_ambiguous_create_is_reconciled_without_resend(lifecycle):
@@ -255,3 +255,124 @@ def test_concurrent_checkout_dispatches_once(lifecycle):
         results = [executor.submit(send) for _ in range(2)]
         assert {result.result(timeout=15) for result in results} == {None, "pending"}
     assert provider.sent == 1
+
+
+def test_explicit_decline_never_dispatches(lifecycle):
+    client, provider, _, _ = lifecycle
+    task, offer = get_offer(client)
+    endpoint = f"/api/offers/{offer.pk}/decline/"
+    assert client.post(endpoint).status_code == 200
+    assert client.post(endpoint).status_code == 200
+    assert accept(client, offer).status_code == 409
+    task.refresh_from_db()
+    assert task.status == "CANCELLED"
+    assert provider.sent == 0
+
+
+@pytest.mark.parametrize("change", ["switch", "allowlist", "margin", "expiry"])
+def test_server_checkout_policy(lifecycle, settings, change):
+    client, provider, _, policy = lifecycle
+    _, offer = get_offer(client)
+    if change == "switch":
+        settings.PAYMENTS_ENABLED = False
+    elif change == "allowlist":
+        policy.operations = ["get_payment"]
+        policy.save()
+    elif change == "margin":
+        policy.min_margin_percent = 20
+        policy.save()
+    else:
+        Offer.objects.filter(pk=offer.pk).update(expires_at=timezone.now())
+    assert accept(client, offer).status_code == 409
+    assert provider.sent == 0
+
+
+def test_external_failure_persists_retry(lifecycle, monkeypatch):
+    from integrations.deepseek import PlannerUnavailable
+
+    client, _, _, _ = lifecycle
+
+    def fail(*args, **kwargs):
+        raise PlannerUnavailable("transport unavailable")
+
+    monkeypatch.setattr("apps.agents.orchestrator.choose", fail)
+    response = client.post("/api/v1/signals/", {
+        "key": "llm-offline", "assigned": 4, "completed": 1, "attempts": 4,
+    }, format="json")
+    task = AgentTask.objects.get(goal_id=response.data["goal_id"])
+    advance(task, 2)
+    assert task.status == "RETRYING"
+    assert task.failures == 1
+    advance(task, 4)
+    assert task.status == "FAILED"
+    assert not Offer.objects.exists()
+
+
+def test_unknown_creation_waits_for_finance(lifecycle):
+    client, provider, _, _ = lifecycle
+    task, offer = get_offer(client)
+    provider.unreachable = True
+    accept(client, offer)
+    advance(task, 5)
+    assert provider.sent == 1
+    assert not License.objects.exists()
+
+
+def test_agent_control_requires_owner(lifecycle):
+    client, _, user, _ = lifecycle
+    assert client.post("/api/agents/stop/").status_code == 403
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
+    assert client.post("/api/agents/stop/").data == {"enabled": False}
+    assert client.get("/api/agents/status/").data["enabled"] is False
+    assert client.post("/api/agents/start/").data == {"enabled": True}
+
+
+def test_budget_reservation_persists_and_blocks_overspend(lifecycle):
+    from asgiref.sync import async_to_sync
+    from django.conf import settings
+
+    from apps.agents.usage import record_usage, reserve_usage
+    from integrations.deepseek import BudgetExceeded
+
+    client, _, _, _ = lifecycle
+    _, offer = get_offer(client)
+    accept(client, offer)
+    task = claim(AgentTask.objects.get(goal=offer.goal).pk)
+    reserve = async_to_sync(reserve_usage(task))
+    amount = settings.DEEPSEEK_BUDGET_USD
+    reserve(amount)
+    with pytest.raises(BudgetExceeded):
+        reserve(amount)
+    async_to_sync(record_usage(task))(amount, 100, 20, 10)
+    task.refresh_from_db()
+    assert 0 < task.llm_cost_usd < amount
+    assert task.llm_committed_usd == task.llm_cost_usd
+
+
+def test_mcp_preflight_failure_never_dispatches(lifecycle, monkeypatch):
+    client, provider, _, _ = lifecycle
+    task, offer = get_offer(client)
+    accept(client, offer)
+
+    def offline():
+        raise ProviderUnavailable("MCP unavailable")
+
+    monkeypatch.setattr(provider, "verify_test_shop", offline)
+    advance(task)
+    assert task.status == "RETRYING"
+    assert provider.sent == 0
+    assert not Payment.objects.exists()
+
+
+def test_no_offer_is_terminal(lifecycle, monkeypatch):
+    client, provider, _, _ = lifecycle
+    monkeypatch.setattr("apps.agents.orchestrator.choose", lambda *args, **kwargs: "no_offer")
+    response = client.post("/api/v1/signals/", {
+        "key": "finished-progress", "assigned": 4, "completed": 4, "attempts": 4,
+    }, format="json")
+    task = AgentTask.objects.get(goal_id=response.data["goal_id"])
+    advance(task, 7)
+    assert task.status == "COMPLETED"
+    assert not Offer.objects.exists()
+    assert provider.sent == 0

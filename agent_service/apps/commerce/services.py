@@ -1,7 +1,8 @@
 from django.db import transaction
 from django.utils import timezone
 
-from apps.agents.models import AgentAction, AgentGoal, AgentTask, BusinessPolicy
+from apps.agents.models import AgentAction, AgentGoal, AgentTask, BusinessPolicy, TaskStatus
+from apps.agents.policies import validate_checkout
 
 from .models import Offer, Order, Tariff
 
@@ -20,18 +21,35 @@ def consent(offer_id, user, amount, currency):
         return existing, False
     policy = BusinessPolicy.objects.get(pk="default")
     tariff = Tariff.objects.get(pk=offer.tariff_id)
-    if (
-        goal.status != "awaiting_consent" or offer.expires_at <= timezone.now()
-        or not policy.checkout_enabled or not tariff.active
-        or offer.currency != "RUB" or not 0 < offer.amount <= policy.max_amount
-        or (tariff.amount, tariff.currency, tariff.days) != (offer.amount, offer.currency, offer.days)
-    ):
-        raise ValueError("offer is unavailable")
+    if goal.status != "awaiting_consent" or offer.expires_at <= timezone.now():
+        raise ValueError("Offer is unavailable")
+    validate_checkout(policy, tariff, offer, amount, currency)
     order = Order.objects.create(offer=offer, amount=offer.amount, currency=offer.currency)
     goal.status = "checkout"
     goal.save(update_fields=["status"])
-    task.phase, task.status = "checkout", "ready"
+    task.phase, task.status = "checkout", TaskStatus.EXECUTING
     task.due_at = timezone.now()
     task.save(update_fields=["phase", "status", "due_at"])
     AgentAction.objects.create(goal=goal, phase="checkout", action="buyer_consented")
+    from apps.events.dispatcher import emit
+    emit(user, "offer.accepted", str(offer.pk), {"order_id": str(order.pk)})
+    emit(user, "order.created", str(order.pk), {"offer_id": str(offer.pk)})
     return order, True
+
+
+@transaction.atomic
+def decline(offer_id, user):
+    offer = Offer.objects.filter(pk=offer_id, goal__event__user=user).first()
+    if not offer:
+        raise Offer.DoesNotExist
+    task = AgentTask.objects.select_for_update().get(goal_id=offer.goal_id)
+    goal = AgentGoal.objects.select_for_update().get(pk=offer.goal_id)
+    if goal.status == "declined":
+        return
+    if goal.status != "awaiting_consent" or offer.expires_at <= timezone.now():
+        raise ValueError("Offer is unavailable")
+    goal.status = "declined"
+    goal.save(update_fields=["status"])
+    task.status = TaskStatus.CANCELLED
+    task.save(update_fields=["status"])
+    AgentAction.objects.create(goal=goal, phase="checkout", action="buyer_declined")

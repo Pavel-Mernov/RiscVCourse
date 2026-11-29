@@ -14,6 +14,8 @@ class SignedTokenAuthentication(BaseAuthentication):
         return "Bearer"
 
     def authenticate(self, request):
+        if not settings.DEMO_AUTH_ENABLED:
+            return None
         header = get_authorization_header(request).split()
         if not header or header[0].lower() != b"bearer":
             return None

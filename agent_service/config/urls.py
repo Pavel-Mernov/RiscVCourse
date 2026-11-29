@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import path
@@ -8,26 +9,22 @@ from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
-from apps.agents.models import AgentGoal, BusinessPolicy
+from apps.agents import views as agent_views
+from apps.agents.models import AgentAction, AgentGoal, BusinessPolicy
 from apps.agents.orchestrator import intake
+from apps.agents.policies import CheckoutPolicyRejected
 from apps.analytics.services import metrics
+from apps.commerce import views as commerce_views
 from apps.commerce.models import Offer, Order
 from apps.commerce.services import consent
 from apps.events.models import BusinessEvent
+from apps.events.views import LearningCounts, platform_event
 from apps.licenses.models import License
 from apps.payments.models import ReconciliationIssue
 
 
-class LearningSignal(serializers.Serializer):
+class LearningSignal(LearningCounts):
     key = serializers.SlugField(max_length=96)
-    assigned = serializers.IntegerField(min_value=1, max_value=10000)
-    completed = serializers.IntegerField(min_value=0, max_value=10000)
-    attempts = serializers.IntegerField(min_value=0, max_value=100000)
-
-    def validate(self, data):
-        if data["completed"] > data["assigned"] or data["attempts"] < data["completed"]:
-            raise serializers.ValidationError("Inconsistent learning counts")
-        return data
 
 
 class Consent(serializers.Serializer):
@@ -36,7 +33,7 @@ class Consent(serializers.Serializer):
     currency = serializers.ChoiceField(choices=["RUB"])
 
     def validate_accepted(self, accepted):
-        if accepted is not True:
+        if accepted is not True or self.initial_data.get("accepted") is not True:
             raise serializers.ValidationError("Explicit buyer consent is required")
         return accepted
 
@@ -58,6 +55,12 @@ def ready(request):
 
 @api_view(["POST"])
 def signals(request):
+    if not request.user.is_staff and not settings.DEMO_AUTH_ENABLED:
+        return Response({"detail": "Use the authenticated course event channel"}, status=403)
+    return create_goal(request)
+
+
+def create_goal(request):
     serializer = LearningSignal(data=request.data)
     serializer.is_valid(raise_exception=True)
     data = dict(serializer.validated_data)
@@ -97,6 +100,12 @@ def accept_offer(request, pk):
         order, created = consent(pk, request.user, data["amount"], data["currency"])
     except Offer.DoesNotExist:
         raise NotFound from None
+    except CheckoutPolicyRejected:
+        offer = Offer.objects.select_related("goal__agenttask").filter(pk=pk, goal__event__user=request.user).first()
+        if offer:
+            AgentAction.objects.create(goal=offer.goal, task=offer.goal.agenttask, agent="finance", phase="checkout",
+                                       action="policy_violation_attempt", outcome="blocked")
+        return Response({"detail": "Offer or consent terms are unavailable"}, status=409)
     except (ValueError, BusinessPolicy.DoesNotExist):
         return Response({"detail": "Offer or consent terms are unavailable"}, status=409)
     return Response({"order_id": order.pk, "status": order.status}, status=202 if created else 200)
@@ -147,8 +156,32 @@ def reconciliation_issues(request):
     return Response(list(issues[:100]))
 
 
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def operator_goal(request):
+    return create_goal(request)
+
+
 urlpatterns = [
     path("healthz", health),
+    path("api/health/", ready),
+    path("api/agents/status/", agent_views.agent_status),
+    path("api/agents/goals/", operator_goal),
+    path("api/agents/start/", agent_views.agent_start),
+    path("api/agents/stop/", agent_views.agent_stop),
+    path("api/agents/tasks/", agent_views.tasks),
+    path("api/agents/actions/", agent_views.actions),
+    path("api/agents/metrics/", analytics),
+    path("api/tariffs/", commerce_views.tariffs),
+    path("api/offers/", commerce_views.offers),
+    path("api/offers/<uuid:pk>/accept/", accept_offer),
+    path("api/offers/<uuid:pk>/decline/", commerce_views.decline_offer),
+    path("api/orders/", commerce_views.orders),
+    path("api/orders/<uuid:pk>/", order_detail),
+    path("api/payments/", commerce_views.payments),
+    path("api/licenses/", licenses),
+    path("api/analytics/overview/", analytics),
+    path("api/internal/events/", platform_event),
     path("readyz", ready),
     path("api/v1/signals/", signals),
     path("api/v1/goals/<int:pk>/", goal_detail),

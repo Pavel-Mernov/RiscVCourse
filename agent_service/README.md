@@ -11,7 +11,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Заполните `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD` случайными строками. Для отдельных локальных секретов можно выполнить `python3.12 -c 'import secrets; print(secrets.token_hex(32))'` дважды. Ключ DeepSeek передаётся как `DEEPSEEK_API_KEY`. Docker Compose поднимает отдельные PostgreSQL, Redis, API, worker и Beat. Миграции применяются перед стартом API и фоновых процессов.
+Для локального демо укажите `AGENT_ENABLED=true` и `DEMO_AUTH_ENABLED=true`. По умолчанию эти флаги выключены. Заполните `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD` случайными строками. Для отдельных локальных секретов можно выполнить `python3.12 -c 'import secrets; print(secrets.token_hex(32))'` дважды. Ключ DeepSeek передаётся как `DEEPSEEK_API_KEY`. Docker Compose поднимает отдельные PostgreSQL, Redis, API, worker и Beat. Миграции применяются перед стартом API и фоновых процессов.
 
 ```sh
 docker compose up --build -d --wait
@@ -25,10 +25,11 @@ export CHIPLAB_TOKEN="$(docker compose exec -T api python manage.py issue_api_to
 
 ## Подключение тестового магазина
 
-В `.env` укажите токен MCP, ID и REST-ключ одного **тестового** магазина. В `YOOKASSA_TEST_PROBE_PAYMENT_ID` укажите ID уже созданного тестового платежа этого магазина, например из официального быстрого старта. Сервис сверит контрольный платёж через MCP и REST и подтвердит `test: true` и ID магазина. Проверка выполняется при включении оплаты и перед каждой попыткой создания. Ссылку и статус конкретного платежа сервис использует после повторной независимой проверки тестового режима через REST.
+В `.env` задайте `PAYMENTS_ENABLED=true`, `YOOKASSA_MCP_TOKEN`, ID и REST-ключ одного **тестового** магазина. В `YOOKASSA_TEST_PROBE_PAYMENT_ID` укажите ID уже созданного тестового платежа этого магазина, например из официального быстрого старта. Сервис сверит контрольный платёж через MCP и REST и подтвердит `test: true` и ID магазина. Проверка выполняется при включении оплаты и перед каждой попыткой создания. Ссылку и статус конкретного платежа сервис использует после повторной независимой проверки тестового режима через REST.
 
 ```sh
 docker compose up -d --wait
+docker compose exec api python manage.py deepseek_check
 docker compose exec api python manage.py yookassa_tools --verify-test-shop
 docker compose exec api python manage.py enable_test_checkout
 ```
@@ -44,7 +45,7 @@ curl -fsS "$CHIPLAB_API/api/v1/signals/" \
   -d '{"key":"first-riscv-lab","assigned":8,"completed":2,"attempts":18}'
 ```
 
-1. Откройте `GET /api/v1/goals/<goal_id>/` с тем же заголовком. Beat опрашивает очередь каждые 10 секунд. Для прохождения всех этапов до предложения обычно требуется около минуты. Агент может вызвать `no_offer` и завершить сценарий без продажи.
+1. Откройте `GET /api/v1/goals/<goal_id>/` с тем же заголовком. Beat опрашивает очередь с интервалом `AGENT_INTERVAL_SECONDS` (30 секунд по умолчанию). До предложения проходит до семи тактов при доступной модели. Агент может вызвать `no_offer` и завершить сценарий без продажи.
 2. При статусе `awaiting_consent` выполните `POST /api/v1/offers/<id>/consent/` с телом `{"accepted":true,"amount":"99.00","currency":"RUB"}`. Подставьте фактические сумму и валюту предложения. Повтор того же запроса возвращает существующий заказ.
 3. Получите `checkout_url` через `GET /api/v1/orders/<order_id>/` и откройте страницу тестовой оплаты. Для демонстрации восстановления подождите около минуты после согласия. Если модель выберет напоминание, оно появится в `GET /api/v1/reminders/` и укажет на тот же заказ.
 4. После тестовой оплаты дождитесь статуса `paid` и проверьте `GET /api/v1/licenses/`. Сверка выполняется каждые пять минут. Операторы могут открыть `GET /api/v1/reconciliation/` и `GET /api/v1/analytics/`.
@@ -68,3 +69,12 @@ docker compose run --rm --no-deps --user root -e TEST_POSTGRES=1 \
 ```
 
 В тестах HTTP-границы подменяются для воспроизведения ошибок. Запуск с действительными ключами, получение живых схем и контрольная тестовая оплата составляют отдельное демонстрационное испытание. План, аудит исходной платформы и материалы для защиты описаны в [документации](docs/implementation.md).
+
+## Интеграция с платформой
+
+Для Keycloak задайте issuer, audience и доверенный HTTPS JWKS URL. Назначьте отдельному оператору `is_staff` локально. Для событий настройте токен сервиса и согласуйте отправку с командой платформы. Команда `course_check` проверяет доступность публичных маршрутов Contest из окружения агента. [Контракт API](docs/api-contract.md) · [OpenAPI](docs/openapi.json) · [Критерии](docs/judging-matrix.md)
+
+```sh
+.venv/bin/ruff check .
+.venv/bin/python -m evaluation.benchmark
+```

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager
 from uuid import UUID
 
@@ -9,8 +10,11 @@ from django.conf import settings
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-MCP_URL = "https://mcp.yookassa.ru"
+from integrations.mcp_registry import InvalidToolSchema, validate_schema
+
 REST_URL = "https://api.yookassa.ru/v3/payments"
+logger = logging.getLogger(__name__)
+
 TOOLS = {"create_payment", "get_payment", "get_payments_list"}
 
 
@@ -50,25 +54,39 @@ class YooKassa:
                 headers={"Authorization": f"Bearer {settings.YOOKASSA_MCP_TEST_TOKEN}"},
                 follow_redirects=False, timeout=10, trust_env=False,
             ) as http:
-                async with streamable_http_client(MCP_URL, http_client=http) as (reader, writer, _):
+                async with streamable_http_client(settings.YOOKASSA_MCP_URL, http_client=http) as (reader, writer, _):
                     async with ClientSession(reader, writer) as session:
                         await session.initialize()
                         yield session
 
-    async def _tools(self):
+    async def _catalog(self, session):
         tools = {}
-        async with self._session() as session:
-            cursor = None
-            for _ in range(5):
-                result = await session.list_tools(cursor=cursor)
-                tools.update({tool.name: tool.inputSchema for tool in result.tools})
-                cursor = result.nextCursor
-                if not cursor:
-                    return tools
+        cursor = None
+        for _ in range(5):
+            result = await session.list_tools(cursor=cursor)
+            for tool in result.tools:
+                if tool.name in tools:
+                    raise InvalidToolSchema("Duplicate MCP tool name")
+                tools[tool.name] = tool.inputSchema
+            cursor = result.nextCursor
+            if not cursor:
+                for name in TOOLS.intersection(tools):
+                    validate_schema(tools[name])
+                return tools
         raise ProviderUnavailable("too many tool schema pages")
+
+    async def _tools(self):
+        async with self._session() as session:
+            return await self._catalog(session)
 
     async def _call(self, name, arguments):
         async with self._session() as session:
+            schemas = await self._catalog(session)
+            if not TOOLS.issubset(schemas):
+                raise InvalidToolSchema("Required MCP tools unavailable")
+            if name == "create_payment" and {"create_invoice", "get_invoice"} & schemas.keys():
+                raise InvalidToolSchema("Create requires the test store tool catalog")
+            validate_schema(schemas[name], arguments)
             return decode(await session.call_tool(name, arguments))
 
     def schemas(self):
@@ -81,9 +99,12 @@ class YooKassa:
         if name not in TOOLS:
             raise ValueError("tool unavailable")
         try:
-            return async_to_sync(self._call)(name, args)
+            result = async_to_sync(self._call)(name, args)
         except Exception as exc:
+            logger.warning("MCP tool failed: %s", name)
             raise ProviderUnavailable(f"MCP {name} failed") from exc
+        logger.info("MCP tool succeeded: %s", name)
+        return result
 
     def read_test_payment(self, identifier):
         shop, key = settings.YOOKASSA_TEST_SHOP_ID, settings.YOOKASSA_TEST_SECRET_KEY
@@ -115,6 +136,8 @@ class YooKassa:
             raise VerificationError("MCP token does not match the test shop proof")
 
     def create(self, amount, currency, description):
+        if not settings.PAYMENTS_ENABLED or settings.PAYMENTS_MODE != "test":
+            raise VerificationError("Test checkout disabled")
         return self._invoke("create_payment", {
             "amount": {"value": str(amount), "currency": currency},
             "description": description,

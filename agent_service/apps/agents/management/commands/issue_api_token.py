@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
@@ -11,6 +12,8 @@ class Command(BaseCommand):
         parser.add_argument("username")
 
     def handle(self, *args, **options):
+        if not settings.DEMO_AUTH_ENABLED:
+            raise CommandError("Demo authentication is disabled.")
         user_model = get_user_model()
         try:
             user = user_model.objects.get(username=options["username"], is_active=True)

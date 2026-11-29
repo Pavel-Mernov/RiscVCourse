@@ -1,0 +1,132 @@
+[
+  {
+    "id": "purchase",
+    "pytest": "tests/test_sales.py::test_sales_recovery_and_repeat_delivery",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "decline",
+    "pytest": "tests/test_sales.py::test_explicit_decline_never_dispatches",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "deepseek_unavailable",
+    "pytest": "tests/test_sales.py::test_external_failure_persists_retry",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "mcp_unavailable",
+    "pytest": "tests/test_sales.py::test_mcp_preflight_failure_never_dispatches",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "timeout_recovery",
+    "pytest": "tests/test_sales.py::test_ambiguous_create_is_reconciled_without_resend",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "platform_event_replay",
+    "pytest": "tests/test_platform.py::test_platform_event_owner_and_idempotence",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "buyer_repeat_consent",
+    "pytest": "tests/test_sales.py::test_sales_recovery_and_repeat_delivery",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "amount_mismatch",
+    "pytest": "tests/test_sales.py::test_reconciliation_cannot_activate_mismatched_payment",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "order_ownership",
+    "pytest": "tests/test_sales.py::test_ownership_guards",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "policy_limits",
+    "pytest": "tests/test_sales.py::test_server_checkout_policy",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "pending_payment",
+    "pytest": "tests/test_sales.py::test_sales_recovery_and_repeat_delivery",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "worker_restart",
+    "pytest": "tests/test_sales.py::test_stale_lease_can_be_recovered_without_committing_old_work",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "license_at_most_once",
+    "pytest": "tests/test_sales.py::test_sales_recovery_and_repeat_delivery",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "prompt_injection",
+    "pytest": "tests/test_platform.py::test_untrusted_payload_cannot_enter_model_context",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "parallel_dispatch",
+    "pytest": "tests/test_sales.py::test_concurrent_checkout_dispatches_once",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "live_shop_rejected",
+    "pytest": "tests/test_sales.py::test_test_shop_proof_blocks_dispatch",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "provider_schema",
+    "pytest": "tests/test_integrations.py::test_schema_rejects_unsupported_mcp_parameters",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "bounded_http_retry",
+    "pytest": "tests/test_integrations.py::test_deepseek_has_bounded_transport_retry",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "llm_budget",
+    "pytest": "tests/test_sales.py::test_budget_reservation_persists_and_blocks_overspend",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "admin_access",
+    "pytest": "tests/test_sales.py::test_agent_control_requires_owner",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "orphans",
+    "pytest": "tests/test_sales.py::test_reconcile_reports_orphans_and_mismatches",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "test_shop_tool_catalog",
+    "pytest": "tests/test_integrations.py::test_test_shop_blocks_invoice_catalog",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "teacher_ingestion",
+    "pytest": "tests/test_platform.py::test_teacher_event_is_recorded",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "platform_read_adapter",
+    "pytest": "tests/test_platform.py::test_course_adapter_uses_verified_identity",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "llm_tool_arguments",
+    "pytest": "tests/test_integrations.py::test_deepseek_rejects_parameters_and_unknown_tools",
+    "environment": "test_with_doubles"
+  },
+  {
+    "id": "no_offer",
+    "pytest": "tests/test_sales.py::test_no_offer_is_terminal",
+    "environment": "test_with_doubles"
+  }
+]
