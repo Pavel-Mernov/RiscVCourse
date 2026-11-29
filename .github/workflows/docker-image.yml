@@ -26,6 +26,7 @@ jobs:
       #     password: ${{ secrets.GHCP_TOKEN }}
 
       - name: Build compilation-service
+        if: ${{ hashFiles('compilation_service/Dockerfile') != '' }}
         uses: docker/build-push-action@v5
         with:
           context: ./compilation_service
