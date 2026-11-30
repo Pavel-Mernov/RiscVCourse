@@ -1,212 +1,87 @@
-
-openapi: 3.0.3
+openapi: "3.0.3"
 info:
-  title: Submission Service API
-  version: 1.0.0
+  title: "Submission Service API"
+  version: "1.1.0"
+servers: [{"url":"https://api.riscvcourse.ru/submission"}]
 paths:
   /metrics:
-    get:
-      summary: Получить метрики Prometheus
-      description: Возвращает метрики в формате Prometheus.
-      responses:
-        '200':
-          description: Метрики в формате Prometheus
-          content:
-            text/plain; version=0.0.4; charset=utf-8:
-              schema:
-                type: string
-                example: '# HELP http_requests_total The total number of HTTP requests.\n# TYPE http_requests_total counter\nhttp_requests_total{method="get",code="200"} 1027 1395066363000\n'
-
+    get: {"summary":"Метрики Prometheus","responses":{"200":{"description":"Метрики","content":{"text/plain":{"schema":{"type":"string"}}}}}}
   /api/submissions:
     get:
-      summary: Получить список посылок студента для одной задачи 
-      parameters:
-        - in: query
-          name: taskId
-          required: true
-          schema:
-            type: string
-            format: uuid
-          description: Идентификатор задачи
-        - in: query
-          name: userId
-          required: true
-          schema:
-            type: string
-            
-          description: Идентификатор пользователя
+      summary: "Список посылок пользователя по задаче"
       responses:
-        '200':
-          description: Список посылок
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Submission'
-
-  /api/submission:
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Submission"}}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      parameters: [{"name":"taskId","in":"query","required":true,"schema":{"type":"string"}},{"name":"userId","in":"query","required":true,"schema":{"type":"string"}}]
     post:
-      summary: Создать новую посылку
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubmissionCreate'
+      summary: "Создать посылку"
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SubmissionCreate"}}}}
       responses:
-        '201':
-          description: Посылка создана
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Submission'
-
-        '401':
-          description: Неавторизованный доступ
-
-  /submission/{id}:
+        "201": {"description":"Создано","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /api/points:
     get:
-      summary: Получить посылку по ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Максимальный балл пользователя по задаче"
+      description: "Если ни одна посылка не содержит балл, возвращается пустой объект."
       responses:
-        '200':
-          description: Данные посылки
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Submission'
-        
-        '401':
-          description: Неавторизованный доступ
-
-        '404':
-          description: Не найдено
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"object","properties":{"points":{"type":"number","minimum":0}}}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      parameters: [{"name":"taskId","in":"query","required":true,"schema":{"type":"string"}},{"name":"userId","in":"query","required":true,"schema":{"type":"string"}}]
+  /api/submissions/{id}:
+    parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]
+    get:
+      summary: "Получить посылку"
+      responses:
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     delete:
-      summary: Удалить посылку
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Удалить посылку"
+      security: [{"bearerAuth":[]}]
       responses:
-        '401':
-          description: Неавторизованный доступ
-          
-        '204':
-          description: Удалено успешно
-
+        "204": {"description":"Удалено"}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/submissions/{id}/verdict:
+    parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]
     put:
-      summary: Обновить вердикт конкретного Submission
-      parameters:
-        - name: id
-          in: path
-          description: ID Submission для обновления
-          required: true
-          schema:
-            type: string
-      requestBody:
-        description: Новый вердикт в формате JSON
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - verdict
-              properties:
-                verdict:
-                  type: string
-                  enum:
-                    - OK
-                    - WA
-                    - RE
-                    - TL
-                    - IG
-                    - PS
+      summary: "Обновить вердикт и баллы"
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VerdictUpdate"}}}}
       responses:
-        '200':
-          description: Вердикт успешно обновлен
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-        '400':
-          description: Ошибка валидации входных данных
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-        '404':
-          description: Submission не найден
-          content:
-            application/json:
-              schema:
-                type: object
-        properties:
-                  error:
-                    type: string
-        '500':
-          description: Внутренняя ошибка сервера
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"object","required":["message"],"properties":{"message":{"type":"string"}}}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
 components:
+  securitySchemes:
+    bearerAuth: {"type":"http","scheme":"bearer","bearerFormat":"JWT"}
   schemas:
     Submission:
-      type: object
+      type: "object"
+      required: ["submission_id","timestamp","task_id","student_id","text"]
       properties:
-        submission_id:
-          type: string
-          format: uuid
-        task_id:
-          type: string
-          format: uuid
-        student_id:
-          type: string
-          format: uuid
-        timestamp:
-          type: string
-          format: date-time
-        text:
-          type: string
-        verdict:
-          type: string
-          enum: [OK, WA, RE, TL, IG]
-
+        submission_id: {"type":"string"}
+        timestamp: {"type":"string","format":"date-time"}
+        task_id: {"type":"string"}
+        student_id: {"type":"string"}
+        text: {"oneOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]}
+        verdict: {"type":"string","enum":["OK","WA","RE","TL","IG","PS"],"nullable":true}
+        points: {"type":"number","minimum":0,"nullable":true}
     SubmissionCreate:
-      type: object
-      required: [task_id, student_id, text]
+      type: "object"
+      required: ["task_id","student_id","text"]
       properties:
-        task_id:
-          type: string
-          format: uuid
-        student_id:
-          type: string
-          format: uuid
-        text:
-          type: string
-        verdict:
-          type: string
-          enum: [OK, WA, RE, TL, IG]
+        task_id: {"type":"string"}
+        student_id: {"type":"string"}
+        text: {"oneOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]}
+        verdict: {"type":"string","enum":["OK","WA","RE","TL","IG"]}
+        points: {"oneOf":[{"type":"number","minimum":0},{"type":"string"}],"description":"Число или его строковое представление."}
+    VerdictUpdate:
+      type: "object"
+      required: ["verdict"]
+      properties:
+        verdict: {"type":"string","enum":["OK","WA","RE","TL","IG","PS"]}
+        points: {"oneOf":[{"type":"number","minimum":0},{"type":"string"}],"description":"Число или его строковое представление."}
+    Error: {"type":"object","required":["error"],"properties":{"error":{"type":"string"}}}

@@ -19,7 +19,7 @@ export interface TaskDict {
 export default function ReportPage() {
   
     const { getLogin, isUserValidTeacher, isTokenValid, accessToken } = useAuth()
-    const { serverIp, contest, submission, authApiUrl } = useServerConnection()
+    const { serverIp, contestApiUrl, submission, authApiUrl } = useServerConnection()
 
 
     const [pointsForAllTasks, setPointsForAllTasks] = useState<TaskDict | undefined | 'user not found'>(undefined)
@@ -53,7 +53,7 @@ export default function ReportPage() {
         }
 
         const fetchContests = async () => {
-            const url = `https://${serverIp}/${contest}/api/contests`
+            const url = `${contestApiUrl}/contests`
 
             const contestList = await fetch(url, {
                 method : 'GET',
@@ -73,7 +73,7 @@ export default function ReportPage() {
         }
 
         const fetchTaskNames = async (contestId : string) => {
-            const url = `https://${serverIp}/${contest}/api/contests/${contestId}/tasks`    
+            const url = `${contestApiUrl}/contests/${contestId}/tasks`
 
             const taskList = await fetch(url, {
                     method : 'GET',

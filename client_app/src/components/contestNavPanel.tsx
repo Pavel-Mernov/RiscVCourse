@@ -4,12 +4,12 @@ import { useServerConnection } from '../context/ServerConnectionContext'
 import type { Task } from '../types/types'
 
 export function ContestNavPanel({ contestId, curTaskId }: { contestId: string; curTaskId: string }) {
-  const { serverIp, contest } = useServerConnection()
+  const { contestApiUrl } = useServerConnection()
   const [steps, setSteps] = useState<Task[]>([])
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`https://${serverIp}/${contest}/api/contests/${contestId}/tasks`, { signal: controller.signal })
+    fetch(`${contestApiUrl}/contests/${contestId}/tasks`, { signal: controller.signal })
       .then((response) => response.ok ? response.json() : [])
       .then((tasks) => {
         if (Array.isArray(tasks) && !controller.signal.aborted) {
@@ -18,7 +18,7 @@ export function ContestNavPanel({ contestId, curTaskId }: { contestId: string; c
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [contestId, serverIp, contest])
+  }, [contestId, contestApiUrl])
 
   return (
     <nav className="lesson-nav" aria-label="Шаги курса">

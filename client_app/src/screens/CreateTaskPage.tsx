@@ -41,7 +41,7 @@ export default () => {
 
     const [tests, setTests, removeTests] = useLocalStorage<Test[]>('newTask:tests', [])
 
-    const { serverIp, contest } = useServerConnection()
+    const { contestApiUrl } = useServerConnection()
 
     const setChoiceAnswers = (answer : ChoiceAnswers) => {
         
@@ -94,7 +94,7 @@ export default () => {
                 return
             }
 
-            const url = `https://${serverIp}/${contest}/api/contests/${contestId}`    
+            const url = `${contestApiUrl}/contests/${contestId}`
             const method = 'GET'
 
             const response = await fetch(url, {
@@ -188,7 +188,7 @@ export default () => {
                             task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
                         }
 
-                        const url = `https://${serverIp}/${contest}/api/contests/${contestId}/tasks`
+                        const url = `${contestApiUrl}/contests/${contestId}/tasks`
 
                         const addedTask = await fetch(url, {
                             method: 'POST',
@@ -218,7 +218,7 @@ export default () => {
                         if (answer_type == 'code') {
                             tests.forEach(async test => {
 
-                                const url = `https://${serverIp}/${contest}/api/tasks/${taskId}/tests`
+                                const url = `${contestApiUrl}/tasks/${taskId}/tests`
 
                                 await fetch(url, {
                                     method: 'POST',

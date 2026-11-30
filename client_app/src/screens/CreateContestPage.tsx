@@ -80,7 +80,7 @@ export default () => {
 
     const { accessToken } = useAuth()
 
-    const { serverIp, contest } = useServerConnection()
+    const { contestApiUrl } = useServerConnection()
 
     const navigate = useNavigate()
 
@@ -180,7 +180,7 @@ export default () => {
                         removeActive()
                         removeNumber()
 
-                        const url = `https://${serverIp}/${contest}/api/contests`
+                        const url = `${contestApiUrl}/contests`
 
                         const response = await fetch(url, {
                             method: 'POST',

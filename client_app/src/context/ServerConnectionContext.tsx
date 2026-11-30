@@ -3,7 +3,7 @@ import {  createContext, useContext, type ReactNode } from "react"
 interface ServerContextType {
     serverIp : string
     compilerUrl : string
-    contest : string
+    contestApiUrl : string
     auth : string
     authApiUrl : string
     mockAuth : string
@@ -17,7 +17,7 @@ const serverContext : ServerContextType = {
     auth : 'auth',
     authApiUrl : 'https://auth.riscvcourse.ru/api',
     compilerUrl : 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
-    contest : 'contest',
+    contestApiUrl : 'https://contests.riscvcourse.ru/api',
     mockAuth : 'mockauth',
     submission : 'submission',
 }

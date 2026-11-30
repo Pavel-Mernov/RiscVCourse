@@ -19,12 +19,22 @@ interface MultichoiceAnswers {
   attempts?: number
 }
 
+export interface Test {
+  id: string
+  input: string
+  expected_output: string
+}
+
+export type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'php' | 'go' | 'rust'
+
 export interface CodeData {
   time_limit_ms?: number
   memory_limit_kb?: number
   points?: number
   attempts?: number
   tests_shown?: number
+  tests ?: Test[]
+  languages ?: Language[]
   input_data_format ?: string
   output_data_format ?: string
 }
@@ -43,7 +53,7 @@ export interface Task {
   text: string
   answer_type: AnswerType
   
-  task_data ?: ChoiceAnswers | MultichoiceAnswers | CodeData | TextAnswer // в SQL это должно быть поле типа JSONB
+  task_data ?: ChoiceAnswers | MultichoiceAnswers | CodeData | TextAnswer
 }
 
 export interface TaskCreate extends Omit<Task, 'id' | 'contest_id'> {}

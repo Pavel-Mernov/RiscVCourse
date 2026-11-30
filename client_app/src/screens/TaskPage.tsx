@@ -17,7 +17,7 @@ type TaskState = { task: Task; course: Contest; tests: Test[] } | 'missing' | 'f
 
 export default function TaskPage() {
   const { id } = useParams<{ id: string }>()
-  const { serverIp, contest } = useServerConnection()
+  const { contestApiUrl } = useServerConnection()
   const { isTokenValid, isUserValidTeacher } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
@@ -27,7 +27,7 @@ export default function TaskPage() {
   useEffect(() => {
     const controller = new AbortController()
     const options = { signal: controller.signal }
-    const api = `https://${serverIp}/${contest}/api`
+    const api = contestApiUrl
     async function load(): Promise<TaskState> {
       const response = await fetch(`${api}/tasks/${id}`, options)
       if (response.status === 404) return 'missing'
@@ -63,7 +63,7 @@ export default function TaskPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, serverIp, contest, signedIn, teacher])
+  }, [id, contestApiUrl, signedIn, teacher])
 
   const messages = {
     missing: 'Задача не найдена.',

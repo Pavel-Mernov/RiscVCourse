@@ -113,12 +113,12 @@ export default () => {
 
     const navigate = useNavigate()
 
-    const { serverIp, contest } = useServerConnection()
+    const { contestApiUrl } = useServerConnection()
 
     useEffect(() => { 
         const fetchContest = async () => {
 
-            const url = `https://${serverIp}/${contest}/api/contests/${id}`
+            const url = `${contestApiUrl}/contests/${id}`
 
             const response = await fetch(url, {
                 method: 'GET',
@@ -249,7 +249,7 @@ export default () => {
                             deadline : deadlineTimestampTz
                         }
 
-                        const url = `https://${serverIp}/${contest}/api/contests/${id}`
+                        const url = `${contestApiUrl}/contests/${id}`
 
                         // const response = 
                         await fetch(url, {
@@ -276,7 +276,7 @@ export default () => {
     const fetchDeleteContest = async () => {
 
                     try {
-                        const url = `https://${serverIp}/${contest}/api/contests/${id}`
+                        const url = `${contestApiUrl}/contests/${id}`
 
                         // const response = 
                         await fetch(url, {

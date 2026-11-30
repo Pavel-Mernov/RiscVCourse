@@ -1,464 +1,259 @@
-
-openapi: 3.0.3
+openapi: "3.0.3"
 info:
-  title: Contest Service API
-  version: 1.1.0
-
+  title: "Contest Service API"
+  version: "1.1.0"
+servers: [{"url":"https://contests.riscvcourse.ru"}]
 paths:
   /metrics:
-    get:
-      summary: Получить метрики Prometheus
-      description: Возвращает метрики в формате Prometheus.
-      responses:
-        '200':
-          description: Метрики в формате Prometheus
-          content:
-            text/plain; version=0.0.4; charset=utf-8:
-              schema:
-                type: string
-                example: '# HELP http_requests_total The total number of HTTP requests.\n# TYPE http_requests_total counter\nhttp_requests_total{method="get",code="200"} 1027 1395066363000\n'
-
+    get: {"summary":"Метрики Prometheus","responses":{"200":{"description":"Метрики","content":{"text/plain":{"schema":{"type":"string"}}}}}}
   /api/contests:
     get:
-      summary: Получить список контестов
+      summary: "Список контестов"
       responses:
-        '200':
-          description: Список контестов
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Contest'
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Contest"}}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     post:
-      summary: Создать контест
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ContestCreate'
+      summary: "Создать контест"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContestCreate"}}}}
       responses:
-        '400':
-          description: Ошибка в запросе
-        '201':
-          description: Контест создан
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Contest'
-
-
+        "201": {"description":"Создано","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Contest"}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/contests/{contestId}:
+    parameters: [{"name":"contestId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: Получить контест по ID
-      parameters:
-        - name: contestId
-          in: path
-          required: true
-          schema:
-            type: string
+      summary: "Получить контест"
       responses:
-        '200':
-          description: Данные контеста
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Contest'
-        '404':
-          description: Контест не найден
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Contest"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     put:
-      summary: Обновить контест по ID
-      parameters:
-        - name: contestId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Contest'
+      summary: "Обновить контест"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContestUpdate"}}}}
       responses:
-        '200':
-          description: Контест успешно обновлён
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Contest'
-        '404':
-          description: Контест не найден
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Contest"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     delete:
-      summary: Удалить контест по ID
-      parameters:
-        - name: contestId
-          in: path
-          required: true
-          schema:
-            type: string
+      summary: "Удалить контест вместе с задачами"
+      security: [{"bearerAuth":[]}]
       responses:
-        '204':
-          description: Контест удалён
-        '404':
-          description: Контест не найден
-
-
+        "204": {"description":"Удалено"}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/contests/{contestId}/tasks:
+    parameters: [{"name":"contestId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: Получить все задачи урока
-      parameters:
-        - name: contestId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Список задач контеста"
+      description: "Чтение из MongoDB исключает поле task_data.tests."
       responses:
-        '200':
-          description: Список задач урока
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Task'
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Task"}}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     post:
-      summary: Добавить задачу в урок
-      parameters:
-        - name: contestId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskCreate'
+      summary: "Создать задачу"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TaskCreate"}}}}
       responses:
-        '201':
-          description: Задача создана
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Task'
-        '400':
-          description: Ошибка в запросе
-
+        "201": {"description":"Создано","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/tasks/{taskId}:
+    parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: Получить задачу по ID
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Получить задачу с ролью teacher"
+      description: "Чтение из MongoDB исключает поле task_data.tests."
+      security: [{"bearerAuth":[]}]
       responses:
-        '200':
-          description: Данные задачи
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Task'
-        '401':
-          description: Неавторизованный доступ
-        '404':
-          description: Задача не найдена
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     put:
-      summary: Обновить задачу
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskUpdate'
+      summary: "Обновить задачу"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TaskUpdate"}}}}
       responses:
-        '200':
-          description: Задача обновлена
-        '401':
-          description: Неавторизованный доступ
-        '404':
-          description: Задача не найдена
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}
+        "400": {"description":"Некорректные данные","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     delete:
-      summary: Удалить задачу
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Удалить задачу вместе с вложенными тестами"
+      security: [{"bearerAuth":[]}]
       responses:
-        '204':
-          description: Задача удалена
-        '401':
-          description: Неавторизованный доступ
-        '404':
-          description: Задача не найдена
-
+        "204": {"description":"Удалено"}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /api/tasks/{taskId}/teacher:
+    parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]
+    get:
+      summary: "Получить задачу по публичному маршруту"
+      description: "Маршрут доступен без токена. Текущая проекция MongoDB исключает task_data.tests до формирования ответа."
+      responses:
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/tasks/{taskId}/tests:
-    get:
-      summary: Получить тесты задачи
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        '200':
-          description: Список тестов
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Test'
-        '401':
-          description: Неавторизованный доступ        
-
+    parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]
     post:
-      summary: Добавить тест к задаче
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TestCreate'
+      summary: "Добавить вложенный тест задачи"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestCreate"}}}}
       responses:
-        '201':
-          description: Тест добавлен
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Test'
-        '401':
-          description: Неавторизованный доступ
-
-        '400':
-          description: Ошибка в запросе
-
+        "201": {"description":"Создано","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestResponse"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/tests/{idTest}:
+    parameters: [{"name":"idTest","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: Получить Test по id
-      parameters:
-        - name: idTest
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Получить вложенный тест"
+      security: [{"bearerAuth":[]}]
       responses:
-        '200':
-          description: Найденный объект Test
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Test'
-        '404':
-          description: Объект не найден
-        '401':
-          description: Неавторизованный доступ
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestResponse"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     put:
-      summary: Обновить Test по id
-      parameters:
-        - name: idTest
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Test'
+      summary: "Обновить вложенный тест"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestUpdate"}}}}
       responses:
-        '200':
-          description: Обновленный объект Test
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Test'
-        '404':
-          description: Объект не найден
-        '401':
-          description: Неавторизованный доступ
-
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestResponse"}}}}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     delete:
-      summary: Удалить Test по id
-      parameters:
-        - name: idTest
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: "Удалить вложенный тест"
+      security: [{"bearerAuth":[]}]
       responses:
-        '204':
-          description: Успешное удаление
-        '404':
-          description: Объект не найден
-        '401':
-          description: Неавторизованный доступ
-
+        "204": {"description":"Удалено"}
+        "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "403": {"description":"Доступ запрещён","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
 components:
+  securitySchemes:
+    bearerAuth: {"type":"http","scheme":"bearer","bearerFormat":"JWT"}
   schemas:
     Contest:
-      type: object
+      type: "object"
+      required: ["id","title","is_active","forTeachers"]
       properties:
-        id:
-          type: string
-          format: uuid
-        title:
-          type: string
-        deadline:
-          type: string
-          format: date-time
-        description:
-          type: string
-      required: [id, title]
-
+        id: {"type":"string"}
+        deadline: {"type":"string"}
+        authorized_only: {"type":"boolean"}
+        forStudents: {"type":"array","items":{"type":"string","format":"email"}}
+        forTeachers: {"type":"array","items":{"type":"string","format":"email"}}
+        title: {"type":"string"}
+        description: {"type":"string"}
+        number: {"type":"number","minimum":0}
+        is_active: {"type":"boolean"}
     ContestCreate:
-      type: object
+      type: "object"
+      required: ["title","is_active"]
       properties:
-        title:
-          type: string
-        description:
-          type: string
-        deadline:
-          type: string
-          format: date-time
-      required: [title]
-
+        deadline: {"type":"string"}
+        authorized_only: {"type":"boolean"}
+        forStudents: {"type":"array","items":{"type":"string","format":"email"}}
+        forTeachers: {"type":"array","items":{"type":"string","format":"email"}}
+        title: {"type":"string"}
+        description: {"type":"string"}
+        number: {"type":"number","minimum":0}
+        is_active: {"type":"boolean"}
+    ContestUpdate:
+      type: "object"
+      properties:
+        deadline: {"type":"string"}
+        authorized_only: {"type":"boolean"}
+        forStudents: {"type":"array","items":{"type":"string","format":"email"}}
+        forTeachers: {"type":"array","items":{"type":"string","format":"email"}}
+        title: {"type":"string"}
+        description: {"type":"string"}
+        number: {"type":"number","minimum":0}
+        is_active: {"type":"boolean"}
     Task:
-      type: object
+      type: "object"
+      required: ["id","contest_id","name","text","answer_type"]
       properties:
-        id:
-          type: string
-          format: uuid
-        contestId:
-          type: string
-          format: uuid
-        name:
-          type: string
-        numberInContest:
-          type: integer
-        text:
-          type: string
-        answerType:
-          type: string
-          enum: [выбор, текст, код]
-        timeLimitMs:
-          type: integer
-        memoryLimitKb:
-          type: integer
-        points:
-          type: integer
-        attempts:
-          type: integer
-      required: [id, contestId, name, text, answerType]
-
+        id: {"type":"string"}
+        contest_id: {"type":"string"}
+        name: {"type":"string"}
+        number_in_contest: {"type":"number","minimum":0}
+        text: {"type":"string"}
+        answer_type: {"type":"string","enum":["theory","choice","multichoice","text","code"]}
+        task_data:
+          anyOf: [{"$ref":"#/components/schemas/ChoiceData"},{"$ref":"#/components/schemas/MultichoiceData"},{"$ref":"#/components/schemas/TextData"},{"$ref":"#/components/schemas/CodeData"}]
     TaskCreate:
-      type: object
+      type: "object"
+      required: ["name","text","answer_type"]
       properties:
-        name:
-          type: string
-        numberInContest:
-          type: integer
-        text:
-          type: string
-        deadline:
-          type: string
-          format: date-time
-        answerType:
-          type: string
-          enum: [выбор, текст, код]
-        timeLimitMs:
-          type: integer
-        memoryLimitKb:
-          type: integer
-        points:
-          type: integer
-        attempts:
-          type: integer
-      required: [name, text, answerType]
-
+        name: {"type":"string"}
+        number_in_contest: {"type":"number","minimum":0}
+        text: {"type":"string"}
+        answer_type: {"type":"string","enum":["theory","choice","multichoice","text","code"]}
+        task_data:
+          anyOf: [{"$ref":"#/components/schemas/ChoiceData"},{"$ref":"#/components/schemas/MultichoiceData"},{"$ref":"#/components/schemas/TextData"},{"$ref":"#/components/schemas/CodeData"}]
     TaskUpdate:
-      type: object
+      type: "object"
       properties:
-        name:
-          type: string
-        numberInContest:
-          type: integer
-        text:
-          type: string
-        deadline:
-          type: string
-          format: date-time
-        answerType:
-          type: string
-          enum: [выбор, текст, код]
-        timeLimitMs:
-          type: integer
-        memoryLimitKb:
-          type: integer
-        points:
-          type: integer
-        attempts:
-          type: integer
-
-    Test:
-      type: object
+        name: {"type":"string"}
+        number_in_contest: {"type":"number","minimum":0}
+        text: {"type":"string"}
+        answer_type: {"type":"string","enum":["theory","choice","multichoice","text","code"]}
+        task_data:
+          anyOf: [{"$ref":"#/components/schemas/ChoiceData"},{"$ref":"#/components/schemas/MultichoiceData"},{"$ref":"#/components/schemas/TextData"},{"$ref":"#/components/schemas/CodeData"}]
+    ChoiceData:
+      type: "object"
+      required: ["correct_answer","answers"]
+      properties: {"points":{"type":"number"},"attempts":{"type":"number"},"correct_answer":{"type":"integer"},"answers":{"type":"array","items":{"type":"string"}}}
+    MultichoiceData:
+      type: "object"
+      required: ["answers"]
       properties:
-        idTest:
-          type: string
-          format: uuid
-        taskId:
-          type: string
-          format: uuid
-        inputData:
-          type: string
-        outputData:
-          type: string
-      required: [idTest, taskId, inputData, outputData]
-
-    TestCreate:
-      type: object
+        points: {"type":"number"}
+        attempts: {"type":"number"}
+        answers: {"type":"array","items":{"type":"object","required":["answer","is_correct"],"properties":{"answer":{"type":"string"},"is_correct":{"type":"boolean"}}}}
+    TextData:
+      type: "object"
+      required: ["correct_answers"]
+      properties: {"points":{"type":"number"},"attempts":{"type":"number"},"correct_answers":{"type":"array","items":{"type":"string"}}}
+    CodeData:
+      type: "object"
       properties:
-        inputData:
-          type: string
-        outputData:
-          type: string
-      required: [inputData, outputData]
-
-
+        points: {"type":"number"}
+        attempts: {"type":"number"}
+        time_limit_ms: {"type":"number"}
+        memory_limit_kb: {"type":"number"}
+        tests_shown: {"type":"integer"}
+        tests: {"type":"array","items":{"$ref":"#/components/schemas/EmbeddedTest"}}
+        languages: {"type":"array","items":{"type":"string","enum":["riscv","asm","python3","js","ts","jn","java","kotlin","c","c++","php","go","rust"]}}
+        input_data_format: {"type":"string"}
+        output_data_format: {"type":"string"}
+    EmbeddedTest:
+      type: "object"
+      required: ["id","input","expected_output"]
+      properties: {"id":{"type":"string"},"input":{"type":"string"},"expected_output":{"type":"string"}}
+    TestResponse:
+      type: "object"
+      required: ["id","task_id","input","expected_output"]
+      properties: {"id":{"type":"string"},"task_id":{"type":"string"},"input":{"type":"string"},"expected_output":{"type":"string"}}
+    TestCreate: {"type":"object","required":["input","expected_output"],"properties":{"input":{"type":"string"},"expected_output":{"type":"string"}}}
+    TestUpdate: {"type":"object","properties":{"input":{"type":"string"},"expected_output":{"type":"string"}}}
+    Error: {"type":"object","required":["error"],"properties":{"error":{"type":"string"}}}

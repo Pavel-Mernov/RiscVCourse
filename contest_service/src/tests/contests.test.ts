@@ -1,40 +1,33 @@
 
 import request from 'supertest'
 import express, { Router } from 'express'
-import router from '../routes/contests'
-import { getContests } from '../sql/scripts/contests/getContests'
-import { createContest } from '../sql/scripts/contests/createContest'
-import { updateContest } from '../sql/scripts/contests/updateContest'
-import { deleteContest } from '../sql/scripts/contests/deleteContest'
+import contestsRouter from '../routes/contests/contests'
+import tasksRouter from '../routes/contests/tasks'
+import testsRouter from '../routes/contests/tests'
+import { getContests } from '../mongo/contests'
+import { createContest } from '../mongo/contests'
+import { updateContest } from '../mongo/contests'
+import { deleteContest } from '../mongo/contests'
 import { authenticateTeacher } from '../routes/authenticate'
 
-import { getTasks } from '../sql/scripts/tasks/getTasks'
+import { getTasks } from '../mongo/tasks'
 
-import { getTests } from '../sql/scripts/tests/getTests'
-import { deleteTask } from '../sql/scripts/tasks/deleteTask'
-import { deleteTest } from '../sql/scripts/tests/deleteTest'
-import { createTask } from '../sql/scripts/tasks/createTask'
+import { getTests } from '../mongo/tests'
+import { deleteTask } from '../mongo/tasks'
+import { deleteTest } from '../mongo/tests'
+import { createTask } from '../mongo/tasks'
 
 import logger from '../logger/logger'
 
-import { updateTask } from '../sql/scripts/tasks/updateTask'
-import { createTest } from '../sql/scripts/tests/createTest'
-import { updateTest } from '../sql/scripts/tests/updateTest'
+import { updateTask } from '../mongo/tasks'
+import { createTest } from '../mongo/tests'
+import { updateTest } from '../mongo/tests'
 
-jest.mock('../sql/scripts/contests/getContests')
-jest.mock('../sql/scripts/contests/createContest')
-jest.mock('../sql/scripts/contests/updateContest')
-jest.mock('../sql/scripts/contests/deleteContest')
+jest.mock('../mongo/contests')
 
-jest.mock('../sql/scripts/tasks/getTasks')
-jest.mock('../sql/scripts/tasks/createTask')
-jest.mock('../sql/scripts/tasks/updateTask')
-jest.mock('../sql/scripts/tasks/deleteTask')
+jest.mock('../mongo/tasks')
 
-jest.mock('../sql/scripts/tests/getTests')
-jest.mock('../sql/scripts/tests/updateTest')
-jest.mock('../sql/scripts/tests/createTest')
-jest.mock('../sql/scripts/tests/deleteTest')
+jest.mock('../mongo/tests')
 
 jest.spyOn(logger, 'info').mockImplementation(undefined)
 jest.spyOn(logger, 'error').mockImplementation(undefined)
@@ -62,7 +55,7 @@ const mockedDeleteTest = deleteTest as jest.MockedFunction<typeof deleteTest>
 
 const app = express()
 app.use(express.json())
-app.use(router)
+app.use(contestsRouter, tasksRouter, testsRouter)
 
 describe('Contest API', () => {
   
@@ -73,16 +66,16 @@ describe('Contest API', () => {
 
     
 
-    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Test', is_active : true }])
+    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Test', forTeachers: [], is_active : true }])
 
     const res = await request(app).get('/contests')
 
     expect(res.status).toBe(200)
-    expect(res.body).toEqual([{ id: '1', title: 'Test', is_active : true }])
+    expect(res.body).toEqual([{ id: '1', title: 'Test', forTeachers: [], is_active : true }])
   })
 
   test('GET /contests returns contest number', async () => {
-    const contests = [{ id: '1', title: 'Test', number: 2, is_active : true }]
+    const contests = [{ id: '1', title: 'Test', number: 2, forTeachers: [], is_active : true }]
     mockedGetContests.mockResolvedValue(contests)
 
     const res = await request(app).get('/contests')
@@ -126,7 +119,7 @@ describe('Contest API', () => {
     expect(res.body.title).toBe('New Contest')
     expect(res.body.number).toBe(7)
     expect(res.body.id).toBeDefined()
-    expect(mockedCreateContest).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    expect(mockedCreateContest).toHaveBeenCalledWith(expect.objectContaining({
       title: 'New Contest',
       number: 7,
       is_active : true
@@ -202,7 +195,7 @@ describe('Contest API', () => {
   // GET /contests/:id
   // ------------------------------
   test('GET /contests/:id returns a contest', async () => {
-    mockedGetContests.mockResolvedValue([{ id: '123', title: 'Contest', is_active : true }])
+    mockedGetContests.mockResolvedValue([{ id: '123', title: 'Contest', forTeachers: [], is_active : true }])
 
     const res = await request(app).get('/contests/123')
 
@@ -212,7 +205,7 @@ describe('Contest API', () => {
   })
 
   test('GET /contests/:id returns contest number', async () => {
-    mockedGetContests.mockResolvedValue([{ id: '123', title: 'Contest', number: 4, is_active : true }])
+    mockedGetContests.mockResolvedValue([{ id: '123', title: 'Contest', number: 4, forTeachers: [], is_active : true }])
 
     const res = await request(app).get('/contests/123')
 
@@ -242,7 +235,7 @@ describe('Contest API', () => {
   // PUT /contests/:id
   // ------------------------------
   test('PUT /contests/:id updates contest', async () => {
-    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Old', is_active : true }])
+    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Old', forTeachers: [], is_active : true }])
     mockedUpdateContest.mockResolvedValue(undefined)
 
     const res = await request(app)
@@ -254,7 +247,7 @@ describe('Contest API', () => {
   })
 
   test('PUT /contests/:id updates contest number', async () => {
-    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Old', number: 1, is_active : true }])
+    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Old', number: 1, forTeachers: [], is_active : true }])
     mockedUpdateContest.mockResolvedValue(undefined)
 
     const res = await request(app)
@@ -267,7 +260,7 @@ describe('Contest API', () => {
       id: '1',
       title: 'Old',
       number: 5,
-      is_active : true
+      forTeachers: [], is_active : true
     })
   })
 
@@ -283,7 +276,7 @@ describe('Contest API', () => {
   })
 
   test('PUT /contests/:id handles DB error', async () => {
-    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Old', is_active : true }])
+    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Old', forTeachers: [], is_active : true }])
     mockedUpdateContest.mockRejectedValue(new Error('DB error'))
 
     const res = await request(app)
@@ -316,7 +309,7 @@ describe('DELETE /contests/:contestId', () => {
 
   test('Успешное удаление контеста вместе с задачами и тестами', async () => {
     mockedGetContests.mockResolvedValue([
-      { id: '10', title: 'Contest', is_active : true }
+      { id: '10', title: 'Contest', forTeachers: [], is_active : true }
     ])
 
     mockedGetTasks.mockResolvedValue([
@@ -372,9 +365,7 @@ describe('DELETE /contests/:contestId', () => {
 
     expect(res.status).toBe(204)
 
-    expect(mockedDeleteTest).toHaveBeenCalledTimes(2)
-    expect(mockedDeleteTest).toHaveBeenCalledWith('x1')
-    expect(mockedDeleteTest).toHaveBeenCalledWith('x2')
+    expect(mockedDeleteTest).not.toHaveBeenCalled()
 
     expect(mockedDeleteTask).toHaveBeenCalledTimes(2)
     expect(mockedDeleteTask).toHaveBeenCalledWith('t1')
@@ -387,7 +378,7 @@ describe('DELETE /contests/:contestId', () => {
     mockedGetContests.mockResolvedValue([{
       id: '10',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     mockedGetTasks.mockResolvedValue([])
@@ -407,7 +398,7 @@ describe('DELETE /contests/:contestId', () => {
 
   test('GET /contests/:contestId/tasks возвращает список задач контеста', async () => {
     mockedGetContests.mockResolvedValue([
-      { id: '10', title: 'Contest 10', is_active : true }
+      { id: '10', title: 'Contest 10', forTeachers: [], is_active : true }
     ])
 
     const tasks = [
@@ -444,7 +435,7 @@ describe('DELETE /contests/:contestId', () => {
 
   test('GET /contests/:contestId/tasks возвращает 404 если контест не найден', async () => {
     mockedGetContests.mockResolvedValue([
-      { id: '1', title: 'Other contest', is_active : true }
+      { id: '1', title: 'Other contest', forTeachers: [], is_active : true }
     ])
 
     const res = await request(app).get('/contests/10/tasks')
@@ -464,7 +455,7 @@ describe('DELETE /contests/:contestId', () => {
 
   test('GET /contests/:contestId/tasks возвращает 500 если getTasks выбросил ошибку', async () => {
     mockedGetContests.mockResolvedValue([
-      { id: '10', title: 'Contest 10', is_active : true }
+      { id: '10', title: 'Contest 10', forTeachers: [], is_active : true }
     ])
 
     mockedGetTasks.mockRejectedValue(new Error('DB error in getTasks'))
@@ -488,7 +479,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
     mockedCreateTask.mockResolvedValue()
 
@@ -520,7 +511,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
     mockedCreateTask.mockResolvedValue()
 
@@ -561,7 +552,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -580,7 +571,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -600,7 +591,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -620,7 +611,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -640,7 +631,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -659,7 +650,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -680,7 +671,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }])
 
     const res = await request(app)
@@ -718,7 +709,7 @@ describe('POST contests/:id/tasks', () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
-      is_active : true
+      forTeachers: [], is_active : true
     }]) 
 
       const mockTasks = [
@@ -908,7 +899,7 @@ describe('DELETE /tasks/:taskId', () => {
     expect(mockedDeleteTask).toHaveBeenCalledTimes(1)
     expect(mockedDeleteTask).toHaveBeenCalledWith('1')
     
-    expect(mockedDeleteTest).toHaveBeenCalledTimes(2)
+    expect(mockedDeleteTest).not.toHaveBeenCalled()
     expect(logger.info).toHaveBeenCalled()
   })
 
@@ -1114,7 +1105,7 @@ describe('GET /tests/:idTest', () => {
     });
     const appReloaded = express()
     app.use(express.json())
-    app.use(router)
+    appReloaded.use(contestsRouter, tasksRouter, testsRouter)
 
     const res = await request(appReloaded).get('/tests/123');
 

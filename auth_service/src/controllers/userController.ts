@@ -5,8 +5,14 @@ import { getAdminAccessToken, keycloakAdminHeaders, type CourseRole } from "../k
 
 interface KeycloakUser {
   email?: string | null;
+  attributes?: Record<string, string[] | string | undefined>;
   [key: string]: unknown;
 }
+
+const getStringAttribute = (user: KeycloakUser, name: string): string | undefined => {
+  const value = user.attributes?.[name];
+  return Array.isArray(value) ? value[0] : value;
+};
 
 const getStudents: RequestHandler = async (req, res) => {
   if (!req.headers.authorization?.trim()) {
@@ -20,7 +26,16 @@ const getStudents: RequestHandler = async (req, res) => {
       { ...keycloakAdminHeaders(adminAccessToken), params: { first: 0, max: 1000 } },
     );
     const users = Array.isArray(response.data) ? (response.data as KeycloakUser[]) : [];
-    const students = users.map((user: any) => ({ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }));
+    const students = users.map((user: any) => {
+      const addedBy = getStringAttribute(user, "added_by");
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        ...(addedBy ? { added_by: addedBy } : {}),
+      };
+    });
 
     res.json(students);
   } catch (error) {
@@ -90,7 +105,7 @@ interface CreateUserBody {
   role?: CourseRole;
 }
 
-const createUser = async (body: CreateUserBody, forcedRole?: CourseRole) => {
+const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy?: string) => {
   const email = body.email?.trim().toLowerCase();
   const password = body.password;
   const role = forcedRole ?? body.role;
@@ -111,6 +126,7 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole) => {
       emailVerified: false,
       requiredActions: ["VERIFY_EMAIL"],
       credentials: [{ type: "password", value: password, temporary: forcedRole === "student" }],
+      ...(addedBy ? { attributes: { added_by: [addedBy] } } : {}),
     },
     headers,
   );
@@ -149,7 +165,17 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole) => {
     }
     throw error;
   }
-  return { status: 201, user: { id: userId, email, firstName: body.firstName?.trim(), lastName: body.lastName?.trim(), role } };
+  return {
+    status: 201,
+    user: {
+      id: userId,
+      email,
+      firstName: body.firstName?.trim(),
+      lastName: body.lastName?.trim(),
+      role,
+      ...(addedBy ? { added_by: addedBy } : {}),
+    },
+  };
 };
 
 const respondWithCreatedUser: RequestHandler = async (req, res) => {
@@ -165,7 +191,9 @@ const respondWithCreatedUser: RequestHandler = async (req, res) => {
 
 const addStudent: RequestHandler = async (req, res) => {
   try {
-    const result = await createUser(req.body, "student");
+    const teacherEmail = req.authenticatedUser?.email?.trim().toLowerCase();
+    if (!teacherEmail) return void res.status(400).json({ error: "Authenticated teacher email is required" });
+    const result = await createUser(req.body, "student", teacherEmail);
     if ("error" in result) return void res.status(result.status).json({ error: result.error });
     res.status(201).json(result.user);
   } catch (error) {

@@ -12,13 +12,13 @@ export default function ContestsPage() {
   const params = useSearchParams()
   const query = params.get('q') ?? ''
   const { isTokenValid, isUserValidTeacher } = useAuth()
-  const { serverIp, contest } = useServerConnection()
+  const { contestApiUrl } = useServerConnection()
   const [result, setResult] = useState<Contest[] | 'error' | null>(null)
   const [request, retry] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`https://${serverIp}/${contest}/api/contests`, { signal: controller.signal })
+    fetch(`${contestApiUrl}/contests`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Catalog unavailable')
         const data = await response.json()
@@ -29,7 +29,7 @@ export default function ContestsPage() {
         if (!controller.signal.aborted) setResult('error')
       })
     return () => controller.abort()
-  }, [serverIp, contest, request])
+  }, [contestApiUrl, request])
 
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()

@@ -71,7 +71,7 @@ export default () => {
 
     const [deletedTests, setDeletedTests, removeDeletedTests] = useLocalStorage<Test[]>(`tasks:${id}:deletedTests`, [])
 
-    const { serverIp, contest } = useServerConnection()
+    const { contestApiUrl } = useServerConnection()
 
     const setChoiceAnswers = (answer : ChoiceAnswers) => {
         
@@ -121,7 +121,7 @@ export default () => {
                 return
             }
 
-            const url = `https://${serverIp}/${contest}/api/contests/${contest_id}`    
+            const url = `${contestApiUrl}/contests/${contest_id}`
             const method = 'GET'
 
             const response = await fetch(url, {
@@ -158,7 +158,7 @@ export default () => {
                 return
             }
 
-            const url = `https://${serverIp}/${contest}/api/tasks/${id}`    
+            const url = `${contestApiUrl}/tasks/${id}`
             const method = 'GET'
 
             const response = await fetch(url, {
@@ -193,7 +193,7 @@ export default () => {
 
                 setTaskAnswers({ ...taskAnswers, [response.answer_type] : response.task_data })
 
-                const testsUrl = `https://${serverIp}/${contest}/api/tasks/${id}/tests`
+                const testsUrl = `${contestApiUrl}/tasks/${id}/tests`
 
                 const fetchedTests = await fetch(testsUrl, {
                 method,
@@ -286,7 +286,7 @@ export default () => {
                             task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
                         }
 
-                        const url = `https://${serverIp}/${contest}/api/tasks/${id}`
+                        const url = `${contestApiUrl}/tasks/${id}`
 
                         await fetch(url, {
                             method: 'PUT',
@@ -302,7 +302,7 @@ export default () => {
                         tests.filter(test => !test.id).forEach(async (test) => {
                             
 
-                            const postUrl = `https://${serverIp}/${contest}/api/tasks/${id}/tests`
+                            const postUrl = `${contestApiUrl}/tasks/${id}/tests`
 
                             await fetch(postUrl, {
                                 method: 'POST',
@@ -318,7 +318,7 @@ export default () => {
                             
                             const { id } = test
 
-                            const putUrl = `https://${serverIp}/${contest}/api/tests/${id}`
+                            const putUrl = `${contestApiUrl}/tests/${id}`
 
                             await fetch(putUrl, {
                                 method: 'PUT',
@@ -335,7 +335,7 @@ export default () => {
                                 return
                             }
 
-                            const deleteUrl = `https://${serverIp}/${contest}/api/tests/${id}`
+                            const deleteUrl = `${contestApiUrl}/tests/${id}`
 
                             await fetch(deleteUrl, {
                                 method: 'DELETE',
@@ -361,7 +361,7 @@ export default () => {
 
     const fetchDeleteTask = async () => {
 
-                        const url = `https://${serverIp}/${contest}/api/tasks/${id}`
+                        const url = `${contestApiUrl}/tasks/${id}`
 
                         await fetch(url, {
                             method: 'DELETE',
@@ -375,7 +375,7 @@ export default () => {
                         
 
                         deletedTests.forEach(async ({ id }) => {
-                            const url = `https://${serverIp}/${contest}/api/tests/${id}`
+                            const url = `${contestApiUrl}/tests/${id}`
 
                             await fetch(url, {
                                 method: 'DELETE',
@@ -392,7 +392,7 @@ export default () => {
 
 
                         tests.forEach(async ({ id }) => {
-                            const url = `https://${serverIp}/${contest}/api/tests/${id}`
+                            const url = `${contestApiUrl}/tests/${id}`
 
                             await fetch(url, {
                                 method: 'DELETE',

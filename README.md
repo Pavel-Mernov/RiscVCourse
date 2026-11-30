@@ -26,12 +26,12 @@ RiscVCourse объединяет учебные материалы, задани
 
 ## Архитектура и технологии
 
-Проект состоит из веб-клиента на Next.js и отдельных серверных сервисов на Node.js и TypeScript. PostgreSQL хранит данные о контестах и посылках, а Redis используется в сервисе тестовой аутентификации. Traefik направляет запросы к сервисам. Компиляция и выполнение программ вынесены в отдельные сервисы.
+Проект состоит из веб-клиента на Next.js и отдельных серверных сервисов на Node.js и TypeScript. MongoDB хранит контесты и задачи, PostgreSQL хранит посылки, а Redis используется в сервисе тестовой аутентификации. Traefik направляет запросы к сервисам. Компиляция и выполнение программ вынесены в отдельные сервисы.
 
 | Каталог или файл | Назначение | Основные технологии |
 | --- | --- | --- |
 | `client_app/` | Веб-интерфейс, страницы контестов, редакторы заданий, песочница и отчёты | Next.js, React, TypeScript, Material UI |
-| `contest_service/` | Контесты, задания, их содержимое и тесты | Node.js, TypeScript, Express, PostgreSQL |
+| `contest_service/` | Контесты, задания и вложенные тесты | Node.js, TypeScript, Express, MongoDB |
 | `submission_service/` | Посылки, результаты и начисление баллов | Node.js, TypeScript, Express, PostgreSQL |
 | `RiscVCourse-Compile-Services` (отдельный репозиторий) | API компиляции для RARS | Spring Boot, Kotlin, RARS |
 | `mock_auth_service/` | Тестовая аутентификация в текущей конфигурации Compose | Node.js, TypeScript, Express, Redis |

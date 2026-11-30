@@ -120,13 +120,13 @@ services:
       build: ./contest_service
       container_name: contest-service
       depends_on:
-        - contest-db
+        - contest-mongo
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.contest.rule=Host(`api.riscvcourse.ru`) && PathPrefix(`/contest`)"
+        - "traefik.http.routers.contest.rule=Host(`contests.riscvcourse.ru`)"
         - "traefik.http.routers.contest.entrypoints=websecure"
         - "traefik.http.routers.contest.tls.certresolver=myresolver"
-        - "traefik.http.middlewares.contest-stripprefix.stripprefix.prefixes=/contest"
+        - "traefik.http.services.contest.loadbalancer.server.port=3002"
 
         # CORS middleware
         - "traefik.http.middlewares.contest-cors.headers.accesscontrolalloworiginlist=https://www.riscvcourse.ru,https://riscvcourse.ru,http://localhost:5173"
@@ -134,11 +134,12 @@ services:
         - "traefik.http.middlewares.contest-cors.headers.accesscontrolallowheaders=Content-Type,Authorization"
         - "traefik.http.middlewares.contest-cors.headers.accesscontrolallowcredentials=true"
 
-        - "traefik.http.routers.contest.middlewares=contest-stripprefix,contest-cors"
+        - "traefik.http.routers.contest.middlewares=contest-cors"
       expose:
         - "3002"
       environment:
         NODE_ENV: production
+        MONGODB_URI: mongodb://contest-mongo:27017
         KEYCLOAK_URL: http://keycloak:8080
         KEYCLOAK_REALM: riscvcourse
         KEYCLOAK_ISSUER: https://auth.riscvcourse.ru/realms/riscvcourse
@@ -176,15 +177,10 @@ services:
         - ./submission_service/src/logs:/combined.logs
         - ./submission_service/src/logs:/error.log
 
-  contest-db:
-      image: postgres:18
-      container_name: contest-db
-      environment:
-        POSTGRES_USER: pavel_mernov
-        POSTGRES_PASSWORD: 0867
-        POSTGRES_DB: contest_database
+  contest-mongo:
+      image: mongo:8.0
       volumes:
-        - contest_volumes:/var/lib/postgresql
+        - contest_mongo_data:/data/db
 
   submission-db:
       image: postgres:18
@@ -211,7 +207,7 @@ services:
 
 volumes:
   submission_volumes:
-  contest_volumes:
+  contest_mongo_data:
   keycloak_db_data:
 
 networks:

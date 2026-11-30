@@ -9,7 +9,7 @@ type CourseState = { course: Contest; steps: Task[]; recent: string | null } | '
 
 export default function ContestPage() {
   const { id } = useParams<{ id: string }>()
-  const { serverIp, contest } = useServerConnection()
+  const { contestApiUrl } = useServerConnection()
   const { isTokenValid, isUserValidTeacher } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
@@ -17,7 +17,7 @@ export default function ContestPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    const url = `https://${serverIp}/${contest}/api/contests/${id}`
+    const url = `${contestApiUrl}/contests/${id}`
     async function load(): Promise<CourseState> {
       const response = await fetch(url, { signal: controller.signal })
       if (response.status === 404) return 'missing'
@@ -47,7 +47,7 @@ export default function ContestPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, serverIp, contest, signedIn, teacher])
+  }, [id, contestApiUrl, signedIn, teacher])
 
   const messages = {
     missing: 'Курс не найден.',
