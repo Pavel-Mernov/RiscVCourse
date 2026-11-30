@@ -10,7 +10,7 @@ from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
 from apps.agents import views as agent_views
-from apps.agents.insights import goal_insight
+from apps.agents.insights import goal_insight, pending_insights
 from apps.agents.models import AgentAction, AgentGoal, BusinessPolicy
 from apps.agents.orchestrator import intake
 from apps.agents.policies import CheckoutPolicyRejected
@@ -196,6 +196,7 @@ urlpatterns = [
     path("api/analytics/cohorts/", analytics_views.cohort_report),
     path("api/analytics/recovery/", analytics_views.recovery_report),
     path("api/internal/events/", platform_event),
+    path("api/internal/analytics/goals/", pending_insights),
     path("api/internal/analytics/goals/<int:pk>/", goal_insight),
     path("api/internal/licenses/entitlements/", license_views.entitlements),
     path("api/internal/licenses/<uuid:order_id>/seats/", license_views.change_seat),

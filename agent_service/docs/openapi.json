@@ -1206,6 +1206,9 @@
           },
           "404": {
             "description": "Resource not available"
+          },
+          "409": {
+            "description": "Planning has already started for this step or the goal has left planning"
           }
         },
         "parameters": [
@@ -1259,6 +1262,57 @@
           },
           "403": {
             "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/internal/analytics/goals/": {
+      "get": {
+        "summary": "Find goals available for the next analytical hint",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordered goals without a fresh hint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DeltaFeatures"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid limit"
+          },
+          "401": {
+            "description": "Delta token required"
           }
         }
       }
@@ -2707,12 +2761,24 @@
               }
             },
             "required": []
+          },
+          "accepting_insight": {
+            "type": "boolean"
+          },
+          "planning_due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
           "goal_id",
           "mode",
-          "features"
+          "features",
+          "accepting_insight",
+          "planning_due_at"
         ]
       },
       "DeltaInsight": {

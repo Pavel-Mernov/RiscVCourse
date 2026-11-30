@@ -150,3 +150,69 @@ def test_university_event_routes_and_seat_grants_are_scoped(platform):
     result = client.post(access_url, {"subject": "student-1", "contest_id": "other"}, format="json", **auth)
     assert result.data["active"] is False
     assert client.post(seat_url, {**grant, "action": "revoke"}, format="json", **auth).data["used"] == 1
+
+
+def test_delta_can_discover_goal_and_release_planning_wait(platform, monkeypatch):
+    from apps.agents.orchestrator import claim, run_one
+    from apps.commerce.models import Tariff
+
+    settings, payload, _ = platform
+    settings.DELTA_SERVICE_TOKEN = "d" * 32
+    client = APIClient()
+    alpha = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    delta = {"HTTP_AUTHORIZATION": f"Delta {settings.DELTA_SERVICE_TOKEN}"}
+    queue = "/api/internal/analytics/goals/"
+    result = client.post("/api/internal/events/", payload, format="json", **alpha)
+    goal_id = result.data["goal_id"]
+    assert client.get(queue, **alpha).status_code == 401
+    item, = client.get(queue, **delta).data["items"]
+    assert item["goal_id"] == goal_id and item["accepting_insight"]
+    assert set(item["features"]) == {"assigned", "completed", "attempts"}
+
+    task = AgentTask.objects.get(goal_id=goal_id)
+    run_one(claim(task.pk))
+    assert claim(task.pk) is None
+
+    Tariff.objects.create(code="ml-option", name="Option", amount=99, days=30)
+    captured = {}
+    def choose(context, *args, **kwargs):
+        captured.update(context["analytical_hint"])
+        return "offer_0"
+
+    monkeypatch.setattr("apps.agents.orchestrator.choose", choose)
+    detail = f"{queue}{goal_id}/"
+    assert client.put(detail, {"cohort": "active", "recommended_tariff": "ml-option"},
+                      format="json", **delta).status_code == 200
+    assert client.get(queue, **delta).data["items"] == []
+    leased = claim(task.pk)
+    assert client.put(detail, {"cohort": "active"}, format="json", **delta).status_code == 409
+    run_one(leased)
+    assert captured == {"cohort": "active", "recommended_tariff": "ml-option"}
+
+
+def test_planning_continues_when_delta_misses_deadline(platform, monkeypatch):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.agents.orchestrator import claim, run_one
+    from apps.commerce.models import Tariff
+
+    settings, payload, _ = platform
+    settings.DELTA_SERVICE_TOKEN = "d" * 32
+    alpha = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    goal_id = APIClient().post("/api/internal/events/", payload, format="json", **alpha).data["goal_id"]
+    task = AgentTask.objects.get(goal_id=goal_id)
+    Tariff.objects.create(code="fallback", name="Fallback", amount=99, days=30)
+    run_one(claim(task.pk))
+
+    def choose(context, *args, **kwargs):
+        assert "analytical_hint" not in context
+        return "offer_0"
+
+    monkeypatch.setattr("apps.agents.orchestrator.choose", choose)
+    AgentTask.objects.filter(pk=task.pk).update(due_at=timezone.now() - timedelta(seconds=1))
+    run_one(claim(task.pk))
+    task.refresh_from_db()
+    assert task.context["plan"]["tariff"] == "fallback"
+    assert not task.context["plan"]["delta_hint_used"]

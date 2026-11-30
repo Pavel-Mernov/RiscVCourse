@@ -1,6 +1,7 @@
 from datetime import timedelta
 
-from django.conf import settings
+from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -12,7 +13,7 @@ from apps.commerce.models import Tariff
 from apps.memory.models import AgentMemory
 from integrations.riscvcourse.auth import ServiceAuthentication
 
-from .models import AgentGoal
+from .models import RUNNABLE, AgentTask
 from .tool_registry import SEGMENTS
 
 
@@ -45,27 +46,76 @@ def insight_for(goal):
             if field in insight.data}
 
 
+def accepting_insight(task, now):
+    return (
+        task.goal.status == "open" and task.status in RUNNABLE
+        and (task.phase == "observe" or (
+            task.phase == "plan" and (task.leased_until is None or task.leased_until <= now)
+        ))
+    )
+
+
+def goal_features(task, now):
+    goal = task.goal
+    fields = ("assigned", "completed", "attempts", "requested_seats")
+    features = {name: goal.event.data[name] for name in fields if type(goal.event.data.get(name)) is int}
+    return {
+        "goal_id": goal.pk, "mode": goal.mode, "features": features,
+        "accepting_insight": accepting_insight(task, now),
+        "planning_due_at": task.due_at if task.phase == "plan" else None,
+    }
+
+
+class QueueQuery(serializers.Serializer):
+    limit = serializers.IntegerField(min_value=1, max_value=100, default=25)
+
+
+@api_view(["GET"])
+@authentication_classes([DeltaAuthentication])
+@permission_classes([AllowAny])
+def pending_insights(request):
+    query = QueueQuery(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    now = timezone.now()
+    fresh = AgentMemory.objects.filter(
+        source_goal_id=OuterRef("goal_id"), user_id=OuterRef("goal__event__user_id"),
+        key__startswith="delta:", expires_at__gt=now,
+    )
+    tasks = AgentTask.objects.filter(goal__status="open", status__in=RUNNABLE).filter(
+        Q(phase="observe") | Q(phase="plan", leased_until__isnull=True) | Q(phase="plan", leased_until__lte=now),
+        ~Exists(fresh),
+    ).select_related("goal__event").order_by("due_at", "goal_id")
+    return Response({"items": [goal_features(task, now) for task in tasks[:query.validated_data["limit"]]]})
+
+
 @api_view(["GET", "PUT"])
 @authentication_classes([DeltaAuthentication])
 @permission_classes([AllowAny])
+@transaction.atomic
 def goal_insight(request, pk):
-    if not settings.DELTA_SERVICE_TOKEN:
+    tasks = AgentTask.objects.select_related("goal__event")
+    if request.method == "PUT":
+        tasks = tasks.select_for_update(of=("self",))
+    task = tasks.filter(goal_id=pk).first()
+    if task is None:
         raise NotFound
-    goal = AgentGoal.objects.filter(pk=pk).select_related("event").first()
-    if goal is None:
-        raise NotFound
+    now = timezone.now()
     if request.method == "GET":
-        fields = ("assigned", "completed", "attempts", "requested_seats")
-        features = {name: goal.event.data[name] for name in fields if type(goal.event.data.get(name)) is int}
-        return Response({"goal_id": goal.pk, "mode": goal.mode, "features": features})
+        return Response(goal_features(task, now))
+    if not accepting_insight(task, now):
+        return Response({"detail": "The goal is no longer accepting insights for this planning step"}, status=409)
+    goal = task.goal
     serializer = InsightSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     payload = dict(serializer.validated_data)
     if recommended := payload.get("recommended_tariff"):
         if not Tariff.objects.filter(code=recommended, segment=SEGMENTS.get(goal.mode), active=True).exists():
             raise serializers.ValidationError({"recommended_tariff": "Active tariff in the goal segment required"})
-    expires_at = timezone.now() + timedelta(hours=payload.pop("ttl_hours"))
+    expires_at = now + timedelta(hours=payload.pop("ttl_hours"))
     AgentMemory.objects.update_or_create(user_id=goal.event.user_id, key=f"delta:{goal.pk}", defaults={
         "kind": "semantic", "scope": "user", "data": payload, "source_goal": goal, "expires_at": expires_at,
     })
+    if task.context.pop("awaiting_delta", None):
+        task.due_at = now
+        task.save(update_fields=["context", "due_at"])
     return Response({"goal_id": goal.pk, "expires_at": expires_at})

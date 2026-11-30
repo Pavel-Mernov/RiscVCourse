@@ -51,7 +51,10 @@ def claim(task_id=None):
     if task:
         task.lease = uuid4()
         task.leased_until = now + timedelta(minutes=12)
-        task.save(update_fields=["lease", "leased_until"])
+        fields = ["lease", "leased_until"]
+        if task.phase == "plan" and task.context.pop("awaiting_delta", None):
+            fields.append("context")
+        task.save(update_fields=fields)
     return task
 
 
@@ -292,6 +295,12 @@ def commit_step(snapshot, result, *, duration_ms=None):
         task.context["observation"] = result
         log(task, "learning_signal_observed")
         task.phase = "plan"
+        if (
+            len(settings.DELTA_SERVICE_TOKEN) >= 32 and settings.DELTA_WAIT_SECONDS
+            and not insight_for(goal)
+        ):
+            task.context["awaiting_delta"] = True
+            task.due_at = now + timedelta(seconds=settings.DELTA_WAIT_SECONDS)
     elif task.phase == "plan":
         task.context["plan"] = result
         if result["tool"] == "defer_offer":
