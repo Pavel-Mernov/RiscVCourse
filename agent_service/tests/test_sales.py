@@ -376,3 +376,99 @@ def test_no_offer_is_terminal(lifecycle, monkeypatch):
     assert task.status == "COMPLETED"
     assert not Offer.objects.exists()
     assert provider.sent == 0
+
+
+def test_pricing_preview_is_exact_and_respects_owner_policy(lifecycle):
+    client, _, user, policy = lifecycle
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
+    policy.max_amount = Decimal("490")
+    policy.max_discount_percent = Decimal("10")
+    policy.min_margin_percent = Decimal("50")
+    policy.save()
+    Tariff.objects.create(code="student-pro", name="Student Pro", amount=Decimal("490"), days=30,
+                          unit_cost=Decimal("120"), max_discount_percent=Decimal("10"))
+
+    endpoint = "/api/agents/pricing/preview/"
+    approved = client.post(endpoint, {"tariff": "student-pro", "discount_percent": "10"}, format="json")
+    assert approved.status_code == 200
+    assert Decimal(approved.data["amount"]) == Decimal("441.00")
+    assert Decimal(approved.data["margin_amount"]) == Decimal("321.00")
+    assert Decimal(approved.data["margin_percent"]) == Decimal("72.79")
+    assert client.post(endpoint, {"tariff": "student-pro", "discount_percent": "11"}, format="json").status_code == 422
+    policy.min_margin_percent = Decimal("74")
+    policy.save()
+    assert client.post(endpoint, {"tariff": "student-pro", "discount_percent": "10"}, format="json").status_code == 422
+
+
+def test_recovery_offer_waits_for_verified_cancellation_and_requires_new_consent(lifecycle, monkeypatch):
+    client, provider, _, policy = lifecycle
+    policy.allow_recovery_discount = True
+    policy.max_discount_percent = Decimal("10")
+    policy.save()
+    Tariff.objects.filter(code="week").update(unit_cost=Decimal("50"), max_discount_percent=Decimal("10"))
+
+    def model(context, tools, **kwargs):
+        if "offer_0" in tools:
+            return "offer_0"
+        assert "discount_after_cancel" in tools
+        return "discount_after_cancel"
+
+    monkeypatch.setattr("apps.agents.orchestrator.choose", model)
+    task, offer = get_offer(client)
+    order_id = accept(client, offer).data["order_id"]
+    Order.objects.filter(pk=order_id).update(consent_at=timezone.now() - timedelta(minutes=2))
+    advance(task, 2)
+    assert AgentGoal.objects.count() == 1
+    assert Order.objects.get(pk=order_id).amount == Decimal("99.00")
+
+    provider.status = "canceled"
+    advance(task)
+    replacement = AgentTask.objects.get(goal__event__kind="checkout.retry_discount")
+    advance(replacement, 7)
+    discounted = Offer.objects.get(goal=replacement.goal)
+    assert discounted.amount == Decimal("89.10")
+    assert discounted.discount_percent == Decimal("10")
+    assert not Order.objects.filter(offer=discounted).exists()
+    assert provider.sent == 1
+
+
+def test_pricing_suppresses_offer_after_recent_refusal(lifecycle):
+    client, _, _, _ = lifecycle
+    _, offer = get_offer(client)
+    assert client.post(f"/api/offers/{offer.pk}/decline/").status_code == 200
+    signal = client.post("/api/v1/signals/", {
+        "key": "second-lesson", "completed": 1, "assigned": 8, "attempts": 6,
+    }, format="json")
+    next_task = AgentTask.objects.get(goal_id=signal.data["goal_id"])
+    advance(next_task, 7)
+    assert not Offer.objects.filter(goal=next_task.goal).exists()
+    assert next_task.context["plan"]["reason"] == "refusal_cooldown"
+
+
+def test_second_goal_does_not_create_a_second_open_offer(lifecycle):
+    client, _, _, _ = lifecycle
+    _, offer = get_offer(client)
+    signal = client.post("/api/v1/signals/", {
+        "key": "further-progress", "completed": 2, "assigned": 10, "attempts": 8,
+    }, format="json")
+    task = AgentTask.objects.get(goal_id=signal.data["goal_id"])
+    advance(task, 7)
+    assert list(Offer.objects.values_list("pk", flat=True)) == [offer.pk]
+    assert task.context["plan"]["reason"] == "existing_offer_or_checkout"
+
+
+def test_offer_replans_when_server_price_changes_after_model_choice(lifecycle):
+    client, _, _, _ = lifecycle
+    signal = client.post("/api/v1/signals/", {
+        "key": "new-pricing", "assigned": 8, "completed": 2, "attempts": 10,
+    }, format="json")
+    task = AgentTask.objects.get(goal_id=signal.data["goal_id"])
+    advance(task, 3)
+    Tariff.objects.filter(code="week").update(amount=Decimal("109.00"))
+    advance(task)
+    assert task.status == "RETRYING"
+    assert task.phase == "plan"
+    assert not Offer.objects.filter(goal=task.goal).exists()
+    advance(task, 6)
+    assert Offer.objects.get(goal=task.goal).amount == Decimal("109.00")

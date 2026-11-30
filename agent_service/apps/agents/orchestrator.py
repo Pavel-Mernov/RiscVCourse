@@ -1,34 +1,40 @@
 from datetime import timedelta
+from decimal import Decimal
 from time import monotonic
 from uuid import uuid4
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from apps.analytics.recovery import enroll
 from apps.commerce.models import Offer, Order, Tariff
+from apps.commerce.pricing import quote_tariff
 from apps.events.models import BusinessEvent
-from apps.memory.context_builder import sales_context
+from apps.licenses.models import License
+from apps.memory.context_builder import purchase_context, sales_context
 from apps.memory.models import AgentMemory
 from apps.payments.models import Payment
 from apps.payments.services import dispatch, refresh, review
 from integrations.deepseek import BudgetExceeded, PlannerUnavailable, choose
 from integrations.yookassa import ProviderUnavailable, VerificationError, YooKassa
 
+from .insights import insight_for
 from .models import RUNNABLE, AgentAction, AgentGoal, AgentTask, BusinessPolicy, TaskStatus
-from .policies import allowed, eligible_tariff
+from .policies import allowed
+from .tool_registry import SEGMENTS, offer_tools
 
 
 @transaction.atomic
-def intake(user, key, data, *, source="chiplab", kind="learning_signal"):
+def intake(user, key, data, *, source="chiplab", kind="learning_signal", mode="sales"):
     event, _ = BusinessEvent.objects.get_or_create(
         user=user, kind=kind, key=key, defaults={"data": data, "source": source},
     )
     if event.data != data or event.source != source:
         raise ValueError("event key already used for different data")
-    goal, _ = AgentGoal.objects.get_or_create(event=event)
+    goal, _ = AgentGoal.objects.get_or_create(event=event, defaults={"mode": mode})
     AgentTask.objects.get_or_create(goal=goal)
     return goal
 
@@ -50,53 +56,127 @@ def claim(task_id=None):
 
 
 def log(task, action, *, outcome="recorded", duration_ms=None, **details):
-    mode = {"observe": "education", "plan": "commerce", "act": "commerce", "recovery": "commerce",
+    mode = {"observe": "education", "plan": "commerce", "act": "commerce", "recovery": "retention",
             "checkout": "finance"}.get(task.phase, "supervisor")
     AgentAction.objects.create(goal=task.goal, task=task, agent=mode, phase=task.phase, action=action,
                                outcome=outcome, duration_ms=duration_ms, details=details)
 
 
 def observe(task):
-    return sales_context(task.goal.event)
+    return sales_context(task.goal.event, task.goal.mode)
+
+
+def suppression_reason(goal, context, policy):
+    if goal.mode == "sales" and context["learning"]["attempts"] == 0:
+        return "no_learning_activity"
+    active = License.objects.filter(
+        order__offer__goal__event__user_id=goal.event.user_id,
+        order__offer__segment=SEGMENTS[goal.mode], order__status="paid", expires_at__gt=timezone.now(),
+    )
+    if goal.mode == "team_sales":
+        active = active.filter(order__offer__contest_id=goal.event.data["contest_id"],
+                               order__offer__seat_capacity__gte=context["requested_seats"])
+    if active.exists():
+        return "active_entitlement"
+    existing_offers = Offer.objects.filter(
+        goal__event__user_id=goal.event.user_id, goal__mode=goal.mode,
+    ).exclude(goal_id=goal.pk).filter(
+        Q(order__isnull=True, goal__status__in=["open", "awaiting_consent"], expires_at__gt=timezone.now())
+        | Q(order__status__in=["consented", "confirming", "pending"]),
+    )
+    if goal.mode == "team_sales":
+        existing_offers = existing_offers.filter(contest_id=goal.event.data["contest_id"],
+                                                seat_capacity__gte=context["requested_seats"])
+    if existing_offers.exists():
+        return "existing_offer_or_checkout"
+    if policy.refusal_cooldown_hours and AgentAction.objects.filter(
+        goal__event__user_id=goal.event.user_id, goal__mode=goal.mode, action="buyer_declined",
+        created_at__gte=timezone.now() - timedelta(hours=policy.refusal_cooldown_hours),
+    ).exists():
+        return "refusal_cooldown"
+    return None
+
 
 def plan(task):
-    options = {"no_offer": "Wait when the learner does not need paid help."}
-    tariffs = {}
+    goal = task.goal
     policy = BusinessPolicy.objects.get(pk="default")
-    for tariff in Tariff.objects.filter(active=True, currency="RUB", amount__gt=0,
-                                        amount__lte=policy.max_amount).order_by("amount", "code")[:10]:
-        if not eligible_tariff(policy, tariff):
-            continue
-        name = f"offer_{len(tariffs)}"
-        tariffs[name] = tariff.code
-        options[name] = f"Offer {tariff.name}, {tariff.days} days, {tariff.amount} RUB."
     observation = task.context["observation"]
-    learning = observation["learning"]
-    baseline = next(iter(tariffs.values()), None) if learning["completed"] < learning["assigned"] else None
-    selected = choose(observation, options, task=task) if tariffs else "no_offer"
+    blocked = suppression_reason(goal, observation, policy)
+    if blocked:
+        return {"tool": "no_offer", "tariff": None, "model_called": False, "reason": blocked}
+    insight = insight_for(goal)
+    tools = offer_tools(
+        policy, mode=goal.mode, requested_seats=observation.get("requested_seats", 1),
+        recommended_tariff=insight.get("recommended_tariff"),
+        recovery_tariff=goal.constraints.get("recovery_tariff"),
+        previous_discount=Decimal(goal.constraints["previous_discount"]) if "previous_discount" in goal.constraints
+        else None,
+    )
+    options = {"no_offer": "Do not offer a paid product when unnecessary."}
+    if not task.context.get("offer_deferred"):
+        options["defer_offer"] = "Reconsider once after a short delay."
+    options.update({name: tool.description for name, tool in tools.items()})
+    eligible = sorted({(tool.tariff.amount, tool.tariff.code) for tool in tools.values()})
+    completed = goal.mode == "sales" and observation["learning"]["completed"] == observation["learning"]["assigned"]
+    baseline = eligible[0][1] if eligible and not completed else None
+    context = {**observation, **purchase_context(goal), "product_segment": SEGMENTS[goal.mode]}
+    if insight:
+        context["analytical_hint"] = insight
+    selected = choose(context, options, task=task) if tools else "no_offer"
+    tool = tools.get(selected)
     return {
-        "tool": selected, "tariff": tariffs.get(selected),
-        "eligible_tariffs": list(tariffs.values()), "baseline_tariff": baseline, "model_called": bool(tariffs),
-        "model": settings.DEEPSEEK_MODEL if tariffs else None,
+        "tool": selected, "tariff": tool.tariff.code if tool else None,
+        "discount_percent": str(tool.quote.discount_percent) if tool else "0",
+        "selected_quote": {
+            "base_amount": str(tool.quote.base_amount), "amount": str(tool.quote.amount),
+            "days": tool.tariff.days, "seat_capacity": tool.tariff.seat_capacity,
+        } if tool else None,
+        "eligible_tariffs": [code for _, code in eligible], "baseline_tariff": baseline,
+        "model_called": bool(tools), "model": settings.DEEPSEEK_MODEL if tools else None,
+        "delta_hint_used": bool(insight),
     }
 
 
 def act(task):
-    selected = task.context["plan"]["tariff"]
-    if not selected:
+    plan = task.context["plan"]
+    if not plan["tariff"]:
         return None
+    goal = task.goal
     policy = BusinessPolicy.objects.get(pk="default")
-    tariff = Tariff.objects.filter(code=selected, active=True, currency="RUB",
-                                   amount__gt=0, amount__lte=policy.max_amount).first()
-    if tariff is None or not eligible_tariff(policy, tariff):
-        raise ValueError("catalog changed")
-    learning = task.context["observation"]["learning"]
-    rationale = (
-        f"Тариф «{tariff.name}»: {tariff.days} дн. доступа. "
-        f"Выполнено задач: {learning['completed']} из {learning['assigned']}."
-    )
-    return Offer.objects.get_or_create(goal=task.goal, defaults={
-        "tariff": tariff, "amount": tariff.amount, "currency": tariff.currency, "days": tariff.days,
+    tariff = Tariff.objects.filter(code=plan["tariff"], segment=SEGMENTS[goal.mode]).first()
+    observation = task.context["observation"]
+    if tariff is None or tariff.seat_capacity < observation.get("requested_seats", 1):
+        raise ValueError("Catalog changed")
+    # Serialize offers across different goals for the same buyer.
+    get_user_model().objects.select_for_update().get(pk=goal.event.user_id)
+    if suppression_reason(goal, observation, policy):
+        return None
+    discount = Decimal(plan.get("discount_percent", "0"))
+    if previous_discount := goal.constraints.get("previous_discount"):
+        if (not policy.allow_recovery_discount or tariff.code != goal.constraints["recovery_tariff"]
+                or discount <= Decimal(previous_discount)):
+            raise ValueError("Recovery pricing changed")
+    quote = quote_tariff(policy, tariff, discount)
+    selected_quote = plan.get("selected_quote")
+    if selected_quote and (
+        (quote.base_amount, quote.amount, tariff.days, tariff.seat_capacity) != (
+            Decimal(selected_quote["base_amount"]), Decimal(selected_quote["amount"]),
+            selected_quote["days"], selected_quote["seat_capacity"],
+        )
+    ):
+        raise ValueError("Catalog quote changed since planning")
+    rationale = f"Тариф «{tariff.name}»: {tariff.days} дн. доступа."
+    if goal.mode == "sales":
+        learning = observation["learning"]
+        rationale += f" Выполнено задач: {learning['completed']} из {learning['assigned']}."
+    if goal.mode == "team_sales":
+        rationale += f" Пакет на {tariff.seat_capacity} мест."
+    return Offer.objects.get_or_create(goal=goal, defaults={
+        "tariff": tariff, "amount": quote.amount, "base_amount": quote.base_amount,
+        "discount_percent": quote.discount_percent, "seat_capacity": tariff.seat_capacity,
+        "segment": tariff.segment,
+        "contest_id": goal.event.data["contest_id"] if goal.mode == "team_sales" else "",
+        "currency": tariff.currency, "days": tariff.days,
         "rationale": rationale, "expires_at": timezone.now() + timedelta(minutes=policy.offer_minutes),
     })[0]
 
@@ -130,12 +210,44 @@ def recovery_plan(task):
         return None
     if enroll(order, task.goal.event.user) == "holdout":
         return "experiment_holdout"
-    return choose({"status": "pending", "minutes_since_consent": int(
-        (timezone.now() - order.consent_at).total_seconds() / 60
-    )}, {
+    options = {
         "remind": "Offer an in-app reminder for the existing checkout.",
         "wait": "Keep monitoring without a reminder.",
-    }, task=task)
+    }
+    if policy.allow_recovery_discount and not task.goal.constraints.get("recovery_tariff") and offer_tools(
+        policy, mode=task.goal.mode, requested_seats=order.offer.seat_capacity,
+        recovery_tariff=order.offer.tariff.code, previous_discount=order.offer.discount_percent,
+    ):
+        options["discount_after_cancel"] = (
+            "Wait for confirmed cancellation before creating a new offer eligible for a larger discount."
+        )
+    return choose({
+        "status": "pending",
+        "minutes_since_consent": int((timezone.now() - order.consent_at).total_seconds() / 60),
+    }, options, task=task)
+
+
+def schedule_recovery_offer(task):
+    if task.context.get("recovery_decision") != "discount_after_cancel":
+        return
+    policy = BusinessPolicy.objects.get(pk="default")
+    if not policy.allow_recovery_discount:
+        return
+    order = Order.objects.select_for_update().select_related("offer__tariff").get(offer__goal=task.goal)
+    if order.status != "canceled" or not Payment.objects.filter(order=order, status="canceled").exists():
+        return
+    event, _ = BusinessEvent.objects.get_or_create(
+        user=task.goal.event.user, kind="checkout.retry_discount", key=str(order.pk),
+        defaults={"data": task.goal.event.data},
+    )
+    goal, _ = AgentGoal.objects.get_or_create(event=event, defaults={
+        "mode": task.goal.mode,
+        "constraints": {
+            "recovery_tariff": order.offer.tariff.code, "previous_discount": str(order.offer.discount_percent),
+        },
+    })
+    AgentTask.objects.get_or_create(goal=goal)
+    log(task, "discount_recovery_scheduled", goal_id=goal.pk)
 
 
 def run_one(task):
@@ -182,8 +294,13 @@ def commit_step(snapshot, result, *, duration_ms=None):
         task.phase = "plan"
     elif task.phase == "plan":
         task.context["plan"] = result
-        log(task, "tool_selected", **result)
-        task.phase = "validate"
+        if result["tool"] == "defer_offer":
+            task.context["offer_deferred"] = True
+            task.due_at = now + timedelta(minutes=15)
+            log(task, "offer_deferred", **result)
+        else:
+            log(task, "tool_selected", **result)
+            task.phase = "validate"
     elif task.phase == "validate":
         selection = task.context["plan"]
         if (selection["tool"] == "no_offer") != (selection["tariff"] is None):
@@ -203,6 +320,8 @@ def commit_step(snapshot, result, *, duration_ms=None):
     elif task.phase == "checkout":
         log(task, "payment_checked", status=result)
         if result in {"succeeded", "canceled", "review"}:
+            if result == "canceled":
+                schedule_recovery_offer(task)
             task.context["outcome"] = result
             task.phase = "reflect"
         else:
@@ -232,7 +351,8 @@ def commit_step(snapshot, result, *, duration_ms=None):
         task.phase = "memory"
     elif task.phase == "memory":
         outcome = task.context["outcome"]
-        AgentMemory.objects.update_or_create(user=goal.event.user, key="sales_summary", defaults={
+        summary_key = "sales_summary" if goal.mode == "sales" else f"{goal.mode}_summary"
+        AgentMemory.objects.update_or_create(user=goal.event.user, key=summary_key, defaults={
             "data": {"outcome": outcome, "goal_id": goal.pk},
             "source_goal": goal, "expires_at": now + timedelta(days=90),
         })

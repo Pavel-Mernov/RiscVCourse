@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RiscVCourse Agent Service",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/api/health/": {
@@ -786,6 +786,482 @@
           }
         }
       }
+    },
+    "/api/goals/{id}/": {
+      "get": {
+        "summary": "Read an owned agent goal",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/agents/pricing/preview/": {
+      "post": {
+        "summary": "Calculate an approved catalog price",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "422": {
+            "description": "Pricing policy blocked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingDenied"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingPreviewInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/pricing/policy/": {
+      "get": {
+        "summary": "Read pricing policy",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Configure permitted pricing",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingPolicyPatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/pricing/catalog/{code}/": {
+      "get": {
+        "summary": "Read catalog item",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Save catalog item",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/licenses/entitlements/": {
+      "post": {
+        "summary": "Check a verified platform subject's entitlements",
+        "description": "Access: platform service",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/licenses/{order_id}/seats/": {
+      "post": {
+        "summary": "Grant or revoke an owned team seat",
+        "description": "Access: platform service",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatAllocation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "404": {
+            "description": "Resource not available"
+          },
+          "409": {
+            "description": "No seats available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/analytics/goals/{id}/": {
+      "get": {
+        "summary": "Read permitted goal features",
+        "description": "Access: analytics service",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeltaFeatures"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Publish a bounded analytical hint",
+        "description": "Access: analytics service",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeltaInsightSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeltaInsight"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/pricing/catalog/": {
+      "get": {
+        "summary": "List catalog items including inactive proposals",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1003,6 +1479,22 @@
           "days": {
             "type": "integer",
             "minimum": 0
+          },
+          "description": {
+            "type": "string"
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
           }
         },
         "required": [
@@ -1010,7 +1502,10 @@
           "code",
           "currency",
           "days",
-          "name"
+          "name",
+          "description",
+          "segment",
+          "seat_capacity"
         ]
       },
       "Offer": {
@@ -1048,6 +1543,30 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "base_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "contest_id": {
+            "type": "string"
           }
         },
         "required": [
@@ -1059,7 +1578,12 @@
           "goal_id",
           "id",
           "rationale",
-          "tariff__code"
+          "tariff__code",
+          "segment",
+          "base_amount",
+          "discount_percent",
+          "seat_capacity",
+          "contest_id"
         ]
       },
       "Consent": {
@@ -1218,12 +1742,31 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "order__offer__seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "order__offer__contest_id": {
+            "type": "string"
+          },
+          "order__offer__segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
           }
         },
         "required": [
           "expires_at",
           "issued_at",
-          "order_id"
+          "order_id",
+          "order__offer__seat_capacity",
+          "order__offer__contest_id",
+          "order__offer__segment"
         ]
       },
       "EventData": {
@@ -1259,6 +1802,11 @@
             "properties": {
               "contest_id": {
                 "type": "string"
+              },
+              "requested_seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
               }
             },
             "required": [
@@ -1654,6 +2202,570 @@
           "awaiting_full_followup",
           "observed_difference_pp"
         ]
+      },
+      "GoalDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "sales",
+              "teacher_sales",
+              "team_sales"
+            ]
+          },
+          "offer": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tariff": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "base_amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "discount_percent": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "seat_capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "segment": {
+                    "enum": [
+                      "free",
+                      "student",
+                      "teacher",
+                      "university"
+                    ]
+                  },
+                  "rationale": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "tariff",
+                  "amount",
+                  "base_amount",
+                  "discount_percent",
+                  "currency",
+                  "days",
+                  "seat_capacity",
+                  "segment",
+                  "rationale",
+                  "expires_at"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "phase": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "phase",
+                "action",
+                "details",
+                "created_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "mode",
+          "offer",
+          "actions"
+        ]
+      },
+      "PricingPreviewInput": {
+        "type": "object",
+        "properties": {
+          "tariff": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          }
+        },
+        "required": [
+          "tariff",
+          "discount_percent"
+        ]
+      },
+      "PricingPreview": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "const": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "base_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "margin_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "margin_percent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          }
+        },
+        "required": [
+          "allowed",
+          "currency",
+          "base_amount",
+          "amount",
+          "discount_percent",
+          "margin_amount",
+          "margin_percent"
+        ]
+      },
+      "PricingDenied": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "const": false
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowed",
+          "reason"
+        ]
+      },
+      "PricingPolicy": {
+        "type": "object",
+        "properties": {
+          "max_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "min_margin_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "refusal_cooldown_hours": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allow_recovery_discount": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "max_amount",
+          "min_margin_percent",
+          "max_discount_percent",
+          "refusal_cooldown_hours",
+          "allow_recovery_discount"
+        ]
+      },
+      "PricingPolicyPatch": {
+        "type": "object",
+        "properties": {
+          "max_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "min_margin_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "refusal_cooldown_hours": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allow_recovery_discount": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CatalogItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "currency": {
+            "const": "RUB"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "unit_cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "amount",
+          "currency",
+          "days",
+          "segment",
+          "seat_capacity",
+          "unit_cost",
+          "max_discount_percent",
+          "active"
+        ]
+      },
+      "CatalogInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "currency": {
+            "const": "RUB"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "unit_cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "amount",
+          "days"
+        ]
+      },
+      "EntitlementRequest": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contest_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
+      "EntitlementResult": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "free",
+                "student",
+                "teacher",
+                "university"
+              ]
+            }
+          }
+        },
+        "required": [
+          "active",
+          "segments"
+        ]
+      },
+      "SeatRequest": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contest_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "action": {
+            "enum": [
+              "grant",
+              "revoke"
+            ]
+          }
+        },
+        "required": [
+          "actor",
+          "subject",
+          "contest_id",
+          "action"
+        ]
+      },
+      "SeatAllocation": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "capacity",
+          "used"
+        ]
+      },
+      "DeltaFeatures": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "enum": [
+              "sales",
+              "teacher_sales",
+              "team_sales"
+            ]
+          },
+          "features": {
+            "type": "object",
+            "properties": {
+              "assigned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requested_seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "goal_id",
+          "mode",
+          "features"
+        ]
+      },
+      "DeltaInsight": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "enum": [
+              "new",
+              "active",
+              "returning",
+              "educator",
+              "institution"
+            ]
+          },
+          "conversion_band": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ]
+          },
+          "recommended_tariff": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "ttl_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "default": 24
+          }
+        },
+        "required": [
+          "cohort"
+        ]
+      },
+      "DeltaInsightSaved": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "goal_id",
+          "expires_at"
+        ]
       }
     },
     "securitySchemes": {
@@ -1666,6 +2778,12 @@
         "in": "header",
         "name": "Authorization",
         "description": "Service <token>"
+      },
+      "Delta": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Delta <token>"
       }
     }
   }

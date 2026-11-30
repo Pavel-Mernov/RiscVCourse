@@ -27,6 +27,7 @@ class LearningCounts(serializers.Serializer):
 
 class TeacherContext(serializers.Serializer):
     contest_id = serializers.SlugField(max_length=96)
+    requested_seats = serializers.IntegerField(min_value=1, max_value=500, required=False)
 
 
 class PlatformEvent(serializers.Serializer):
@@ -51,13 +52,16 @@ def platform_event(request):
     parser = PlatformEvent(data=request.data)
     parser.is_valid(raise_exception=True)
     data = parser.validated_data
-    if data["kind"] in LEARNING_KINDS and not BusinessPolicy.objects.filter(pk="default").exists():
+    mode = "sales" if data["kind"] in LEARNING_KINDS else None
+    if data["kind"] == "teacher.limit_reached":
+        mode = "team_sales" if data["payload"].get("requested_seats", 1) > 1 else "teacher_sales"
+    if mode and not BusinessPolicy.objects.filter(pk="default").exists():
         return Response({"detail": "Business policy unavailable"}, status=503)
     try:
         with transaction.atomic():
             buyer = course_user(data["subject"])
-            if data["kind"] in LEARNING_KINDS:
-                goal = intake(buyer, data["key"], data["payload"], source="riscvcourse", kind=data["kind"])
+            if mode:
+                goal = intake(buyer, data["key"], data["payload"], source="riscvcourse", kind=data["kind"], mode=mode)
                 return Response({"event_id": goal.event_id, "goal_id": goal.pk}, status=202)
             event, _ = BusinessEvent.objects.get_or_create(
                 source="riscvcourse", key=data["key"], defaults={

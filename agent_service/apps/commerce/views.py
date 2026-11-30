@@ -10,13 +10,20 @@ from .services import decline
 
 
 def price_rows(queryset):
-    return [{**row, "amount": str(row["amount"])} for row in queryset[:100]]
+    result = []
+    for row in queryset[:100]:
+        if "base_amount" in row:
+            row["base_amount"] = str(row["base_amount"] if row["base_amount"] is not None else row["amount"])
+            row["discount_percent"] = str(row["discount_percent"])
+        row["amount"] = str(row["amount"])
+        result.append(row)
+    return result
 
 
 @api_view(["GET"])
 def tariffs(request):
     result = Tariff.objects.filter(active=True).order_by("amount", "id").values(
-        "code", "name", "amount", "currency", "days",
+        "code", "name", "description", "amount", "currency", "days", "segment", "seat_capacity",
     )
     return Response(price_rows(result))
 
@@ -25,6 +32,7 @@ def tariffs(request):
 def offers(request):
     result = Offer.objects.filter(goal__event__user=request.user).order_by("-created_at").values(
         "id", "goal_id", "goal__status", "tariff__code", "amount", "currency", "days", "rationale", "expires_at",
+        "segment", "base_amount", "discount_percent", "seat_capacity", "contest_id",
     )
     return Response(price_rows(result))
 

@@ -67,7 +67,10 @@ class AgentAction(models.Model):
 class BusinessPolicy(models.Model):
     name = models.CharField(max_length=32, primary_key=True)
     operations = models.JSONField(default=allowed_operations)
+    max_discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    refusal_cooldown_hours = models.PositiveSmallIntegerField(default=168)
     min_margin_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    allow_recovery_discount = models.BooleanField(default=False)
     reminder_limit = models.PositiveSmallIntegerField(default=1)
     checkout_enabled = models.BooleanField(default=False)
     max_amount = models.DecimalField(max_digits=10, decimal_places=2)

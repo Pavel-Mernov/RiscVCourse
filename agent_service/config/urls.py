@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
 from apps.agents import views as agent_views
+from apps.agents.insights import goal_insight
 from apps.agents.models import AgentAction, AgentGoal, BusinessPolicy
 from apps.agents.orchestrator import intake
 from apps.agents.policies import CheckoutPolicyRejected
@@ -17,9 +18,11 @@ from apps.analytics import views as analytics_views
 from apps.analytics.services import metrics
 from apps.commerce import views as commerce_views
 from apps.commerce.models import Offer, Order
+from apps.commerce.pricing_views import catalog, catalog_item, preview, pricing_policy
 from apps.commerce.services import consent
 from apps.events.models import BusinessEvent
 from apps.events.views import LearningCounts, platform_event
+from apps.licenses import views as license_views
 from apps.licenses.models import License
 from apps.payments.models import ReconciliationIssue
 
@@ -82,10 +85,12 @@ def goal_detail(request, pk):
         raise NotFound
     offer = Offer.objects.filter(goal=goal).select_related("tariff").first()
     return Response({
-        "id": goal.pk, "status": goal.status,
+        "id": goal.pk, "status": goal.status, "mode": goal.mode,
         "offer": {
             "id": offer.pk, "tariff": offer.tariff.code, "amount": str(offer.amount),
-            "currency": offer.currency, "days": offer.days,
+            "currency": offer.currency, "days": offer.days, "base_amount": str(offer.base_amount or offer.amount),
+            "discount_percent": str(offer.discount_percent), "seat_capacity": offer.seat_capacity,
+            "segment": offer.segment,
             "rationale": offer.rationale, "expires_at": offer.expires_at,
         } if offer else None,
         "actions": list(goal.actions.order_by("-id").values("phase", "action", "details", "created_at")[:100]),
@@ -132,7 +137,8 @@ def order_detail(request, pk):
 def licenses(request):
     records = License.objects.filter(
         order__offer__goal__event__user=request.user, expires_at__gt=timezone.now(),
-    ).values("order_id", "issued_at", "expires_at")
+    ).values("order_id", "issued_at", "expires_at", "order__offer__seat_capacity",
+             "order__offer__contest_id", "order__offer__segment")
     return Response(list(records[:100]))
 
 
@@ -173,6 +179,11 @@ urlpatterns = [
     path("api/agents/tasks/", agent_views.tasks),
     path("api/agents/actions/", agent_views.actions),
     path("api/agents/metrics/", analytics),
+    path("api/agents/pricing/preview/", preview),
+    path("api/agents/pricing/policy/", pricing_policy),
+    path("api/agents/pricing/catalog/", catalog),
+    path("api/agents/pricing/catalog/<slug:code>/", catalog_item),
+    path("api/goals/<int:pk>/", goal_detail),
     path("api/tariffs/", commerce_views.tariffs),
     path("api/offers/", commerce_views.offers),
     path("api/offers/<uuid:pk>/accept/", accept_offer),
@@ -185,6 +196,9 @@ urlpatterns = [
     path("api/analytics/cohorts/", analytics_views.cohort_report),
     path("api/analytics/recovery/", analytics_views.recovery_report),
     path("api/internal/events/", platform_event),
+    path("api/internal/analytics/goals/<int:pk>/", goal_insight),
+    path("api/internal/licenses/entitlements/", license_views.entitlements),
+    path("api/internal/licenses/<uuid:order_id>/seats/", license_views.change_seat),
     path("readyz", ready),
     path("api/v1/signals/", signals),
     path("api/v1/goals/<int:pk>/", goal_detail),

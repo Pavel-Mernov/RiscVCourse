@@ -103,7 +103,10 @@ YOOKASSA_TEST_PROBE_PAYMENT_ID = os.getenv("YOOKASSA_TEST_PROBE_PAYMENT_ID", "")
 KEYCLOAK_ISSUER = os.getenv("KEYCLOAK_ISSUER", "")
 KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE", "")
 KEYCLOAK_JWKS_URL = os.getenv("KEYCLOAK_JWKS_URL", "")
+DELTA_SERVICE_TOKEN = os.getenv("DELTA_SERVICE_TOKEN", "")
 INTERNAL_SERVICE_TOKEN = os.getenv("INTERNAL_SERVICE_TOKEN", "")
+if DELTA_SERVICE_TOKEN and DELTA_SERVICE_TOKEN == INTERNAL_SERVICE_TOKEN:
+    raise ValueError("Delta and platform integrations require distinct tokens")
 CONTEST_SERVICE_URL = os.getenv("CONTEST_SERVICE_URL", "http://contest-service:3002").rstrip("/")
 SUBMISSION_SERVICE_URL = os.getenv("SUBMISSION_SERVICE_URL", "http://submission-service:3004").rstrip("/")
 

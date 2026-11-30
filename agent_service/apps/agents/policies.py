@@ -1,6 +1,9 @@
 from django.conf import settings
 
+from apps.commerce.pricing import PricingRejected, quote_tariff
+
 from .models import AgentControl, BusinessPolicy
+from .tool_registry import SEGMENTS
 
 
 class CheckoutPolicyRejected(ValueError):
@@ -22,25 +25,20 @@ def require_finance_tool(tool):
         raise VerificationError("Financial operation denied by business policy")
 
 
-def eligible_tariff(policy, tariff):
-    if (not tariff.active or tariff.currency != "RUB" or not 0 < tariff.amount <= policy.max_amount):
-        return False
-    if policy.min_margin_percent <= 0:
-        return True
-    return (
-        tariff.unit_cost is not None and tariff.unit_cost >= 0
-        and (tariff.amount - tariff.unit_cost) * 100 >= tariff.amount * policy.min_margin_percent
-    )
-
-
 def validate_checkout(policy, tariff, offer, amount, currency):
     if (
         not settings.PAYMENTS_ENABLED or settings.PAYMENTS_MODE != "test"
         or not policy.checkout_enabled
         or not all(allowed(policy, tool) for tool in ("create_payment", "get_payment", "get_payments_list"))
-        or not eligible_tariff(policy, tariff) or currency != "RUB"
-        or not 0 < amount <= policy.max_amount
         or (amount, currency) != (offer.amount, offer.currency)
-        or (tariff.amount, tariff.currency, tariff.days) != (amount, currency, offer.days)
+        or currency != "RUB"
+        or tariff.segment != offer.segment or offer.segment != SEGMENTS.get(offer.goal.mode)
+        or (tariff.days, tariff.seat_capacity) != (offer.days, offer.seat_capacity)
     ):
         raise CheckoutPolicyRejected("Checkout policy rejected")
+    try:
+        quote = quote_tariff(policy, tariff, offer.discount_percent)
+    except PricingRejected as exc:
+        raise CheckoutPolicyRejected("Checkout pricing rejected") from exc
+    if (quote.base_amount, quote.amount) != (offer.base_amount or offer.amount, amount):
+        raise CheckoutPolicyRejected("Catalog price changed")

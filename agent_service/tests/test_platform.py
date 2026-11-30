@@ -88,3 +88,65 @@ def test_course_adapter_uses_verified_identity(platform):
     with RiscVCourseClient(httpx.Client(transport=httpx.MockTransport(respond))) as course:
         assert course.contest_tasks("lab") == [{"id": "task-id"}]
         assert course.points("task-id", "trusted-id") == {"points": 12}
+
+
+def test_delta_handoff_is_scoped_and_rejects_unrecognized_fields(platform):
+    from apps.agents.insights import insight_for
+    from apps.agents.models import AgentGoal
+
+    settings, payload, _ = platform
+    settings.DELTA_SERVICE_TOKEN = "y" * 32
+    client = APIClient()
+    alpha = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    delta = {"HTTP_AUTHORIZATION": f"Delta {settings.DELTA_SERVICE_TOKEN}"}
+    goal_id = client.post("/api/internal/events/", payload, format="json", **alpha).data["goal_id"]
+    url = f"/api/internal/analytics/goals/{goal_id}/"
+    assert client.get(url, **alpha).status_code == 401
+    assert client.post("/api/internal/events/", payload, format="json", **delta).status_code == 401
+    assert client.get(url, **delta).data["features"] == payload["payload"]
+    assert client.put(url, {"cohort": "active", "price": 1}, format="json", **delta).status_code == 400
+    assert client.put(url, {"cohort": "active", "conversion_band": "medium"}, format="json", **delta).status_code == 200
+    assert insight_for(AgentGoal.objects.get(pk=goal_id)) == {"cohort": "active", "conversion_band": "medium"}
+
+
+def test_university_event_routes_and_seat_grants_are_scoped(platform):
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from apps.agents.models import AgentGoal
+    from apps.commerce.models import Offer, Order, Tariff
+    from apps.licenses.models import License
+
+    settings, payload, _ = platform
+    data = {**payload, "kind": "teacher.limit_reached",
+            "payload": {"contest_id": "lab", "requested_seats": 2}}
+    client = APIClient()
+    auth = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    result = client.post("/api/internal/events/", data, format="json", **auth)
+    assert result.status_code == 202
+    goal = AgentGoal.objects.get(pk=result.data["goal_id"])
+    assert goal.mode == "team_sales"
+    tariff = Tariff.objects.create(code="university", name="University", amount=Decimal("15000"), days=30,
+                                   segment=Tariff.Segment.UNIVERSITY, seat_capacity=2)
+    expiration = timezone.now() + timedelta(days=1)
+    offer = Offer.objects.create(goal=goal, tariff=tariff, amount=tariff.amount, currency="RUB", days=30,
+                                 seat_capacity=2, contest_id="lab", segment=tariff.segment, expires_at=expiration)
+    order = Order.objects.create(offer=offer, amount=offer.amount, currency="RUB", status="paid")
+    License.objects.create(order=order, expires_at=expiration)
+
+    seat_url = f"/api/internal/licenses/{order.pk}/seats/"
+    grant = {"actor": payload["subject"], "subject": "student-1", "action": "grant", "contest_id": "lab"}
+    assert client.post(seat_url, {**grant, "contest_id": "other"}, format="json", **auth).status_code == 404
+    assert client.post(seat_url, grant, format="json", **auth).data == {"capacity": 2, "used": 1}
+    assert client.post(seat_url, grant, format="json", **auth).data == {"capacity": 2, "used": 1}
+    assert client.post(seat_url, {**grant, "subject": "student-2"}, format="json", **auth).status_code == 200
+    assert client.post(seat_url, {**grant, "subject": "student-3"}, format="json", **auth).status_code == 409
+
+    access_url = "/api/internal/licenses/entitlements/"
+    result = client.post(access_url, {"subject": "student-1", "contest_id": "lab"}, format="json", **auth)
+    assert result.data == {"active": True, "segments": ["university"]}
+    result = client.post(access_url, {"subject": "student-1", "contest_id": "other"}, format="json", **auth)
+    assert result.data["active"] is False
+    assert client.post(seat_url, {**grant, "action": "revoke"}, format="json", **auth).data["used"] == 1

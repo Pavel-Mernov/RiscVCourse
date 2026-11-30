@@ -10,15 +10,23 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 
 
-def course_user(subject):
+def course_username(subject):
     issuer = settings.KEYCLOAK_ISSUER
     if not issuer or not isinstance(subject, str) or not 1 <= len(subject) <= 128:
         raise AuthenticationFailed("Invalid platform identity")
     identifier = sha256(f"{issuer}\n{subject}".encode()).hexdigest()
-    user, _ = get_user_model().objects.get_or_create(username=f"course-{identifier}")
+    return f"course-{identifier}"
+
+
+def course_user(subject):
+    user, _ = get_user_model().objects.get_or_create(username=course_username(subject))
     if not user.is_active:
         raise AuthenticationFailed("Inactive platform identity")
     return user
+
+
+def existing_course_user(subject):
+    return get_user_model().objects.filter(username=course_username(subject), is_active=True).first()
 
 
 @lru_cache(maxsize=4)
@@ -49,14 +57,18 @@ class CourseAuthentication(BaseAuthentication):
 
 
 class ServiceAuthentication(BaseAuthentication):
+    scheme = "Service"
+    setting = "INTERNAL_SERVICE_TOKEN"
+    source = "riscvcourse"
+
     def authenticate_header(self, request):
-        return "Service"
+        return self.scheme
 
     def authenticate(self, request):
         parts = get_authorization_header(request).split()
-        expected = settings.INTERNAL_SERVICE_TOKEN.encode()
-        if len(expected) < 32 or len(parts) != 2 or parts[0].lower() != b"service":
+        expected = getattr(settings, self.setting).encode()
+        if len(expected) < 32 or len(parts) != 2 or parts[0].lower() != self.scheme.lower().encode():
             raise AuthenticationFailed("Service authentication required")
         if not compare_digest(parts[1], expected):
             raise AuthenticationFailed("Service authentication required")
-        return None, "riscvcourse"
+        return None, self.source
