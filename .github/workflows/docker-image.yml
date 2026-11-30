@@ -1,4 +1,3 @@
-
 name: RiscVCourse. Build services
 
 on:
@@ -8,52 +7,33 @@ on:
 
 jobs:
   build:
+    name: Build ${{ matrix.service }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: auth-service
+            context: ./auth_service
+          - service: contest-service
+            context: ./contest_service
+          - service: submission-service
+            context: ./submission_service
+          - service: check-service
+            context: ./check_service
+          - service: frontend
+            context: ./client_app
 
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # - name: Login to GitHub Container Registry
-      #   uses: docker/login-action@v3
-      #   with:
-      #     registry: ghcp.io
-      #     username: Pavel-Mernov
-      #     password: ${{ secrets.GHCP_TOKEN }}
-
-      - name: Build compilation-service
+      - name: Build Docker image
         uses: docker/build-push-action@v5
         with:
-          context: ./compilation_service
-          file: ./compilation_service/Dockerfile
+          context: ${{ matrix.context }}
           push: false
-          # tags: ghcr.io/${{ github.repository_owner }}/compilation-service:latest
-
-      # - name: Build Mock auth service
-      #   uses: docker/build-push-action@v5
-      #   with:
-      #     context: ./mock_auth_service
-      #     file: ./mock_auth_service/Dockerfile
-      #     push: false
-      #     # tags: ghcr.io/${{ github.repository_owner }}/service-b:latest
-
-      - name: Build Auth service
-        uses: docker/build-push-action@v5
-        with:
-          context: ./auth_service
-          file: ./auth_service/Dockerfile
-          push: false
-          # tags: ghcr.io/${{ github.repository_owner }}/service-b:latest
-
-      - name: Build and push Contest service
-        uses: docker/build-push-action@v5
-        with:
-          context: ./contest_service
-          file: ./contest_service/Dockerfile
-          push: false
-          # tags: ghcr.io/${{ github.repository_owner }}/service-b:latest
 
