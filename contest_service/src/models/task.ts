@@ -25,7 +25,7 @@ export interface Test {
   expected_output: string
 }
 
-export type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'php' | 'go' | 'rust'
+export type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'c#' | 'php' | 'go' | 'rust'
 
 export interface CodeData {
   time_limit_ms?: number

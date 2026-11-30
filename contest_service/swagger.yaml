@@ -243,7 +243,7 @@ components:
         memory_limit_kb: {"type":"number"}
         tests_shown: {"type":"integer"}
         tests: {"type":"array","items":{"$ref":"#/components/schemas/EmbeddedTest"}}
-        languages: {"type":"array","items":{"type":"string","enum":["riscv","asm","python3","js","ts","jn","java","kotlin","c","c++","php","go","rust"]}}
+        languages: {"type":"array","items":{"type":"string","enum":["riscv","asm","python3","js","ts","jn","java","kotlin","c","c++","c#","php","go","rust"]}}
         input_data_format: {"type":"string"}
         output_data_format: {"type":"string"}
     EmbeddedTest:
