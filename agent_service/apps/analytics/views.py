@@ -2,12 +2,16 @@ from datetime import UTC, timedelta
 
 from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
+from apps.agents.insights import DeltaAuthentication
+
 from . import cohorts, recovery
+from .models import RecoveryStrategy
+from .strategy import recommendation, set_strategy
 
 
 class ReportParams(serializers.Serializer):
@@ -49,4 +53,45 @@ def cohort_report(request):
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def recovery_report(request):
+    return generate(request.query_params, RecoveryParams, recovery.report)
+
+
+class StrategyParams(RecoveryParams):
+    apply = serializers.BooleanField(default=False)
+
+    def validate(self, data):
+        if data["apply"] is True and self.initial_data.get("apply") is not True:
+            raise serializers.ValidationError("Use explicit JSON true to apply a strategy")
+        return super().validate(data)
+
+
+@api_view(["GET", "POST", "DELETE"])
+@permission_classes([IsAdminUser])
+def recovery_strategy(request):
+    if request.method == "GET":
+        saved = RecoveryStrategy.objects.filter(pk="default").first()
+        return Response({"mode": saved.mode if saved else RecoveryStrategy.Mode.REMINDER,
+                         "evidence": saved.evidence if saved else {}})
+    if request.method == "DELETE":
+        saved = set_strategy(request.user, RecoveryStrategy.Mode.REMINDER, {})
+        return Response({"mode": saved.mode, "evidence": saved.evidence})
+    serializer = StrategyParams(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    params = dict(serializer.validated_data)
+    apply = params.pop("apply")
+    try:
+        evidence = recommendation(**params)
+    except cohorts.CohortTooLarge as exc:
+        raise ValidationError(str(exc)) from exc
+    if apply and not evidence["recommended_mode"]:
+        return Response({**evidence, "applied": False}, status=409)
+    if apply:
+        set_strategy(request.user, evidence["recommended_mode"], evidence)
+    return Response({**evidence, "applied": apply})
+
+
+@api_view(["GET"])
+@authentication_classes([DeltaAuthentication])
+@permission_classes([AllowAny])
+def delta_recovery_report(request):
     return generate(request.query_params, RecoveryParams, recovery.report)

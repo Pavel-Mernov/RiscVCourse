@@ -1,3 +1,4 @@
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -32,6 +33,8 @@ class AgentTask(models.Model):
     status = models.CharField(max_length=24, choices=TaskStatus.choices, default=TaskStatus.PENDING)
     created_at = models.DateTimeField(default=timezone.now)
     steps = models.PositiveIntegerField(default=0)
+    priority = models.PositiveSmallIntegerField(default=50, validators=[MaxValueValidator(100)])
+    paused = models.BooleanField(default=False)
     llm_committed_usd = models.DecimalField(max_digits=14, decimal_places=8, default=0)
     llm_cost_usd = models.DecimalField(max_digits=14, decimal_places=8, default=0)
     context = models.JSONField(default=dict)

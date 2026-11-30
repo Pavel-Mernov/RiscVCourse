@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from apps.agents.models import AgentAction, AgentGoal, AgentTask, BusinessPolicy, TaskStatus
 from apps.agents.policies import validate_checkout
+from apps.memory.services import remember_outcome
 
 from .models import Offer, Order, Tariff
 
@@ -21,7 +22,7 @@ def consent(offer_id, user, amount, currency):
         return existing, False
     policy = BusinessPolicy.objects.get(pk="default")
     tariff = Tariff.objects.get(pk=offer.tariff_id)
-    if goal.status != "awaiting_consent" or offer.expires_at <= timezone.now():
+    if task.paused or goal.status != "awaiting_consent" or offer.expires_at <= timezone.now():
         raise ValueError("Offer is unavailable")
     validate_checkout(policy, tariff, offer, amount, currency)
     order = Order.objects.create(offer=offer, amount=offer.amount, currency=offer.currency)
@@ -53,3 +54,4 @@ def decline(offer_id, user):
     task.status = TaskStatus.CANCELLED
     task.save(update_fields=["status"])
     AgentAction.objects.create(goal=goal, phase="checkout", action="buyer_declined")
+    remember_outcome(goal, "declined")

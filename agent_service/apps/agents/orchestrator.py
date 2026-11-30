@@ -6,16 +6,18 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Case, Q, Value, When
 from django.utils import timezone
 
+from apps.analytics.models import RecoveryStrategy
 from apps.analytics.recovery import enroll
+from apps.analytics.strategy import active_mode
 from apps.commerce.models import Offer, Order, Tariff
 from apps.commerce.pricing import quote_tariff
 from apps.events.models import BusinessEvent
 from apps.licenses.models import License
 from apps.memory.context_builder import purchase_context, sales_context
-from apps.memory.models import AgentMemory
+from apps.memory.services import remember_outcome
 from apps.payments.models import Payment
 from apps.payments.services import dispatch, refresh, review
 from integrations.deepseek import BudgetExceeded, PlannerUnavailable, choose
@@ -39,15 +41,20 @@ def intake(user, key, data, *, source="chiplab", kind="learning_signal", mode="s
     return goal
 
 
+def runnable_tasks(now):
+    return AgentTask.objects.filter(status__in=RUNNABLE, paused=False, due_at__lte=now).filter(
+        Q(leased_until__isnull=True) | Q(leased_until__lte=now)
+    ).order_by(Case(When(phase__in=["checkout", "recovery"], then=Value(0)), default=Value(1)),
+               "-priority", "due_at", "pk")
+
+
 @transaction.atomic
 def claim(task_id=None):
     now = timezone.now()
-    ready = AgentTask.objects.filter(status__in=RUNNABLE, due_at__lte=now).filter(
-        Q(leased_until__isnull=True) | Q(leased_until__lte=now)
-    )
+    ready = runnable_tasks(now)
     if task_id:
         ready = ready.filter(pk=task_id)
-    task = ready.select_for_update(skip_locked=True).order_by("due_at", "pk").first()
+    task = ready.select_for_update(skip_locked=True).first()
     if task:
         task.lease = uuid4()
         task.leased_until = now + timedelta(minutes=12)
@@ -211,8 +218,11 @@ def recovery_plan(task):
         return None
     if task.context.get("recovery_decision"):
         return None
-    if enroll(order, task.goal.event.user) == "holdout":
+    arm = enroll(order, task.goal.event.user)
+    if arm == "holdout":
         return "experiment_holdout"
+    if arm is None and active_mode() == RecoveryStrategy.Mode.HOLDOUT:
+        return "approved_experiment_holdout"
     options = {
         "remind": "Offer an in-app reminder for the existing checkout.",
         "wait": "Keep monitoring without a reminder.",
@@ -360,14 +370,7 @@ def commit_step(snapshot, result, *, duration_ms=None):
         task.phase = "memory"
     elif task.phase == "memory":
         outcome = task.context["outcome"]
-        summary_key = "sales_summary" if goal.mode == "sales" else f"{goal.mode}_summary"
-        AgentMemory.objects.update_or_create(user=goal.event.user, key=summary_key, defaults={
-            "data": {"outcome": outcome, "goal_id": goal.pk},
-            "source_goal": goal, "expires_at": now + timedelta(days=90),
-        })
-        AgentMemory.objects.update_or_create(user=goal.event.user, key=f"episode:{goal.pk}:{outcome}", defaults={
-            "data": {"outcome": outcome}, "source_goal": goal, "expires_at": now + timedelta(days=90),
-        })
+        remember_outcome(goal, outcome, now=now)
         goal.status = "awaiting_consent" if outcome == "offer_available" else outcome
         goal.save(update_fields=["status"])
         task.status = {

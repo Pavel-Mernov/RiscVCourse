@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RiscVCourse Agent Service",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "paths": {
     "/api/health/": {
@@ -102,6 +102,88 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "List business goals and their scheduling state",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OperatorGoal"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "enum": [
+                "sales",
+                "teacher_sales",
+                "team_sales"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "PENDING",
+                "PLANNING",
+                "EXECUTING",
+                "WAITING_APPROVAL",
+                "WAITING_EXTERNAL_EVENT",
+                "RETRYING",
+                "COMPLETED",
+                "FAILED",
+                "CANCELLED",
+                "NEEDS_REVIEW"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          }
+        ]
       }
     },
     "/api/agents/start/": {
@@ -1316,6 +1398,284 @@
           }
         }
       }
+    },
+    "/api/agents/goals/{id}/": {
+      "patch": {
+        "summary": "Prioritize, pause, resume, or cancel a pre-checkout goal",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorGoal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Goal not found or not accessible"
+          },
+          "409": {
+            "description": "The goal is busy, terminal, or already has a protected order"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalPatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/goals/{id}/explanation/": {
+      "get": {
+        "summary": "Explain the recorded agent decision",
+        "description": "Access: buyer or operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalExplanation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Goal not found or not accessible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/agents/strategy/recovery/": {
+      "get": {
+        "summary": "Inspect active recovery strategy and evidence",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Evaluate and optionally apply a recovery experiment result",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "409": {
+            "description": "Evidence does not support a switch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyResult"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryStrategyInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Restore the standard recovery strategy",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/internal/analytics/experiments/recovery/": {
+      "get": {
+        "summary": "Compare assigned groups over an identical follow-up window",
+        "description": "Access: analytics service",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Inclusive cohort start"
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Exclusive cohort end, at most 90 days from start"
+          },
+          {
+            "in": "query",
+            "name": "followup_hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 48
+            },
+            "required": false,
+            "description": "Observation window per cohort member"
+          },
+          {
+            "in": "query",
+            "name": "experiment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,48}$"
+            },
+            "required": true,
+            "description": "Reminder policy experiment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, filters, or cohort size"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1621,6 +1981,9 @@
           },
           "contest_id": {
             "type": "string"
+          },
+          "goal__agenttask__paused": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1637,7 +2000,8 @@
           "base_amount",
           "discount_percent",
           "seat_capacity",
-          "contest_id"
+          "contest_id",
+          "goal__agenttask__paused"
         ]
       },
       "Consent": {
@@ -2372,6 +2736,9 @@
                 "created_at"
               ]
             }
+          },
+          "paused": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2379,7 +2746,8 @@
           "status",
           "mode",
           "offer",
-          "actions"
+          "actions",
+          "paused"
         ]
       },
       "PricingPreviewInput": {
@@ -2810,6 +3178,16 @@
             "minimum": 1,
             "maximum": 168,
             "default": 24
+          },
+          "purchase_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "churn_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           }
         },
         "required": [
@@ -2831,6 +3209,298 @@
         "required": [
           "goal_id",
           "expires_at"
+        ]
+      },
+      "OperatorGoal": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "sales",
+              "teacher_sales",
+              "team_sales"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_status": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "goal_id",
+          "mode",
+          "status",
+          "task_status",
+          "phase",
+          "priority",
+          "paused",
+          "due_at"
+        ]
+      },
+      "GoalPatch": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "action": {
+            "enum": [
+              "pause",
+              "resume",
+              "cancel"
+            ]
+          }
+        },
+        "required": []
+      },
+      "GoalExplanation": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tariff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_hint_used": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "phase": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "phase",
+                "action",
+                "outcome",
+                "created_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "goal_id",
+          "status",
+          "reason_code",
+          "reason",
+          "tool",
+          "tariff",
+          "discount_percent",
+          "delta_hint_used",
+          "evidence"
+        ]
+      },
+      "RecoveryStrategyInput": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "experiment": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "followup_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "default": 48
+          },
+          "apply": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "experiment"
+        ]
+      },
+      "RecoveryStrategyResult": {
+        "type": "object",
+        "properties": {
+          "experiment": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_exclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "followup_hours": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "object",
+            "properties": {
+              "holdout": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              },
+              "reminder_policy": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              }
+            },
+            "required": [
+              "holdout",
+              "reminder_policy"
+            ]
+          },
+          "observed_difference_pp": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence_interval_pp": {
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum_buyers_per_arm": {
+            "type": "integer"
+          },
+          "recommended_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reminder_policy",
+                  "holdout"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "applied": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "experiment",
+          "start",
+          "end_exclusive",
+          "followup_hours",
+          "groups",
+          "observed_difference_pp",
+          "confidence_interval_pp",
+          "minimum_buyers_per_arm",
+          "recommended_mode",
+          "reason",
+          "applied"
+        ]
+      },
+      "RecoveryStrategyState": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "reminder_policy",
+              "holdout"
+            ]
+          },
+          "evidence": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "mode",
+          "evidence"
         ]
       }
     },

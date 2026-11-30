@@ -9,6 +9,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
+from apps.agents import goals as goal_views
 from apps.agents import views as agent_views
 from apps.agents.insights import goal_insight, pending_insights
 from apps.agents.models import AgentAction, AgentGoal, BusinessPolicy
@@ -85,7 +86,7 @@ def goal_detail(request, pk):
         raise NotFound
     offer = Offer.objects.filter(goal=goal).select_related("tariff").first()
     return Response({
-        "id": goal.pk, "status": goal.status, "mode": goal.mode,
+        "id": goal.pk, "status": goal.status, "mode": goal.mode, "paused": goal.agenttask.paused,
         "offer": {
             "id": offer.pk, "tariff": offer.tariff.code, "amount": str(offer.amount),
             "currency": offer.currency, "days": offer.days, "base_amount": str(offer.base_amount or offer.amount),
@@ -163,10 +164,10 @@ def reconciliation_issues(request):
     return Response(list(issues[:100]))
 
 
-@api_view(["POST"])
+@api_view(["GET", "POST"])
 @permission_classes([IsAdminUser])
 def operator_goal(request):
-    return create_goal(request)
+    return goal_views.list_goals(request) if request.method == "GET" else create_goal(request)
 
 
 urlpatterns = [
@@ -174,6 +175,7 @@ urlpatterns = [
     path("api/health/", ready),
     path("api/agents/status/", agent_views.agent_status),
     path("api/agents/goals/", operator_goal),
+    path("api/agents/goals/<int:pk>/", goal_views.configure_goal),
     path("api/agents/start/", agent_views.agent_start),
     path("api/agents/stop/", agent_views.agent_stop),
     path("api/agents/tasks/", agent_views.tasks),
@@ -184,6 +186,7 @@ urlpatterns = [
     path("api/agents/pricing/catalog/", catalog),
     path("api/agents/pricing/catalog/<slug:code>/", catalog_item),
     path("api/goals/<int:pk>/", goal_detail),
+    path("api/goals/<int:pk>/explanation/", goal_views.explain_goal),
     path("api/tariffs/", commerce_views.tariffs),
     path("api/offers/", commerce_views.offers),
     path("api/offers/<uuid:pk>/accept/", accept_offer),
@@ -195,8 +198,10 @@ urlpatterns = [
     path("api/analytics/overview/", analytics),
     path("api/analytics/cohorts/", analytics_views.cohort_report),
     path("api/analytics/recovery/", analytics_views.recovery_report),
+    path("api/agents/strategy/recovery/", analytics_views.recovery_strategy),
     path("api/internal/events/", platform_event),
     path("api/internal/analytics/goals/", pending_insights),
+    path("api/internal/analytics/experiments/recovery/", analytics_views.delta_recovery_report),
     path("api/internal/analytics/goals/<int:pk>/", goal_insight),
     path("api/internal/licenses/entitlements/", license_views.entitlements),
     path("api/internal/licenses/<uuid:order_id>/seats/", license_views.change_seat),

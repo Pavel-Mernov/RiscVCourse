@@ -181,13 +181,16 @@ def test_delta_can_discover_goal_and_release_planning_wait(platform, monkeypatch
 
     monkeypatch.setattr("apps.agents.orchestrator.choose", choose)
     detail = f"{queue}{goal_id}/"
-    assert client.put(detail, {"cohort": "active", "recommended_tariff": "ml-option"},
-                      format="json", **delta).status_code == 200
+    prediction = {"cohort": "active", "recommended_tariff": "ml-option",
+                  "purchase_probability": 0.82, "churn_probability": 0.12}
+    assert client.put(detail, {**prediction, "purchase_probability": "NaN"},
+                      format="json", **delta).status_code == 400
+    assert client.put(detail, prediction, format="json", **delta).status_code == 200
     assert client.get(queue, **delta).data["items"] == []
     leased = claim(task.pk)
     assert client.put(detail, {"cohort": "active"}, format="json", **delta).status_code == 409
     run_one(leased)
-    assert captured == {"cohort": "active", "recommended_tariff": "ml-option"}
+    assert captured == prediction
 
 
 def test_planning_continues_when_delta_misses_deadline(platform, monkeypatch):

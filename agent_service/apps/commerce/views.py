@@ -32,7 +32,7 @@ def tariffs(request):
 def offers(request):
     result = Offer.objects.filter(goal__event__user=request.user).order_by("-created_at").values(
         "id", "goal_id", "goal__status", "tariff__code", "amount", "currency", "days", "rationale", "expires_at",
-        "segment", "base_amount", "discount_percent", "seat_capacity", "contest_id",
+                "segment", "base_amount", "discount_percent", "seat_capacity", "contest_id", "goal__agenttask__paused",
     )
     return Response(price_rows(result))
 

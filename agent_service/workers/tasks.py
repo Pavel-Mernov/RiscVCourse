@@ -4,8 +4,8 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 
-from apps.agents.models import RUNNABLE, AgentGoal, AgentTask, TaskStatus
-from apps.agents.orchestrator import claim, run_one
+from apps.agents.models import AgentGoal, AgentTask, TaskStatus
+from apps.agents.orchestrator import claim, run_one, runnable_tasks
 from apps.agents.policies import agent_enabled
 from apps.payments.reconciliation import reconcile
 from integrations.yookassa import ProviderUnavailable, VerificationError
@@ -29,9 +29,7 @@ def tick():
         with transaction.atomic():
             if expired.filter(pk=task_id).update(status=TaskStatus.CANCELLED):
                 AgentGoal.objects.filter(pk=goal_id, status="awaiting_consent").update(status="expired")
-    due = AgentTask.objects.filter(status__in=RUNNABLE, due_at__lte=now).exclude(
-        leased_until__gt=now
-    ).order_by("due_at", "pk").values_list("pk", flat=True)[:100]
+    due = runnable_tasks(now).values_list("pk", flat=True)[:100]
     for task_id in due:
         run.delay(task_id)
 

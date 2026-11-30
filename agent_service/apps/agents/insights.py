@@ -1,4 +1,5 @@
 from datetime import timedelta
+from math import isfinite
 
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
@@ -23,9 +24,21 @@ class DeltaAuthentication(ServiceAuthentication):
     source = "delta"
 
 
+class Probability(serializers.FloatField):
+    def to_internal_value(self, data):
+        if type(data) is bool:
+            raise serializers.ValidationError("Probability must be numeric")
+        value = super().to_internal_value(data)
+        if not isfinite(value):
+            raise serializers.ValidationError("Probability must be finite")
+        return value
+
+
 class InsightSerializer(serializers.Serializer):
     cohort = serializers.ChoiceField(choices=["new", "active", "returning", "educator", "institution"])
     conversion_band = serializers.ChoiceField(choices=["low", "medium", "high", "unknown"], required=False)
+    purchase_probability = Probability(min_value=0, max_value=1, required=False)
+    churn_probability = Probability(min_value=0, max_value=1, required=False)
     recommended_tariff = serializers.SlugField(max_length=40, required=False)
     ttl_hours = serializers.IntegerField(min_value=1, max_value=168, default=24)
 
@@ -42,13 +55,13 @@ def insight_for(goal):
     ).first()
     if insight is None:
         return {}
-    return {field: insight.data[field] for field in ("cohort", "conversion_band", "recommended_tariff")
-            if field in insight.data}
+    fields = ("cohort", "conversion_band", "purchase_probability", "churn_probability", "recommended_tariff")
+    return {field: insight.data[field] for field in fields if field in insight.data}
 
 
 def accepting_insight(task, now):
     return (
-        task.goal.status == "open" and task.status in RUNNABLE
+        task.goal.status == "open" and not task.paused and task.status in RUNNABLE
         and (task.phase == "observe" or (
             task.phase == "plan" and (task.leased_until is None or task.leased_until <= now)
         ))
@@ -81,7 +94,7 @@ def pending_insights(request):
         source_goal_id=OuterRef("goal_id"), user_id=OuterRef("goal__event__user_id"),
         key__startswith="delta:", expires_at__gt=now,
     )
-    tasks = AgentTask.objects.filter(goal__status="open", status__in=RUNNABLE).filter(
+    tasks = AgentTask.objects.filter(goal__status="open", status__in=RUNNABLE, paused=False).filter(
         Q(phase="observe") | Q(phase="plan", leased_until__isnull=True) | Q(phase="plan", leased_until__lte=now),
         ~Exists(fresh),
     ).select_related("goal__event").order_by("due_at", "goal_id")

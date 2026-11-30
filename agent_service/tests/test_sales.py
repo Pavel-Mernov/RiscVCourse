@@ -472,3 +472,61 @@ def test_offer_replans_when_server_price_changes_after_model_choice(lifecycle):
     assert not Offer.objects.filter(goal=task.goal).exists()
     advance(task, 6)
     assert Offer.objects.get(goal=task.goal).amount == Decimal("109.00")
+
+
+def test_operator_manages_concurrent_goals_without_pausing_checkout(lifecycle):
+    client, _, user, _ = lifecycle
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
+    _, accepted_offer = get_offer(client)
+    assert accept(client, accepted_offer).status_code == 202
+    assert client.patch(f"/api/agents/goals/{accepted_offer.goal_id}/", {"action": "pause"}, format="json").status_code == 409
+
+    goal_ids = []
+    for key in ("new-a", "new-b"):
+        result = client.post("/api/v1/signals/", {"key": key, "assigned": 4, "completed": 1, "attempts": 3},
+                             format="json")
+        goal_ids.append(result.data["goal_id"])
+    first, second = [AgentTask.objects.get(goal_id=goal_id) for goal_id in goal_ids]
+    assert client.patch(f"/api/agents/goals/{first.goal_id}/", {"action": "pause", "priority": 80},
+                        format="json").data["paused"]
+    assert claim(first.pk) is None
+    assert client.patch(f"/api/agents/goals/{second.goal_id}/", {"priority": 90}, format="json").status_code == 200
+    goals = client.get("/api/agents/goals/?mode=sales&state=PENDING").data["items"]
+    assert [goal["goal_id"] for goal in goals] == [second.goal_id, first.goal_id]
+    assert client.patch(f"/api/agents/goals/{first.goal_id}/", {"action": "resume"}, format="json").status_code == 200
+    assert client.patch(f"/api/agents/goals/{first.goal_id}/", {"action": "cancel"}, format="json").data["task_status"] == "CANCELLED"
+
+
+def test_explanation_and_refusal_memory_use_recorded_facts(lifecycle):
+    client, _, user, _ = lifecycle
+    _, offer = get_offer(client)
+    explanation = client.get(f"/api/goals/{offer.goal_id}/explanation/").data
+    assert explanation["reason_code"] == "catalog_choice"
+    assert explanation["tariff"] == "week"
+    assert any(action["action"] == "plan_validated" for action in explanation["evidence"])
+    assert client.post(f"/api/offers/{offer.pk}/decline/").status_code == 200
+    assert AgentMemory.objects.get(user=user, key="sales_summary").data["outcome"] == "declined"
+
+
+def test_operator_applies_and_restores_evidence_based_recovery_strategy(lifecycle, monkeypatch):
+    from apps.analytics.strategy import active_mode
+
+    client, _, user, _ = lifecycle
+    endpoint = "/api/agents/strategy/recovery/"
+    assert client.get(endpoint).status_code == 403
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
+    end = timezone.now() - timedelta(days=3)
+    payload = {"start": (end - timedelta(days=5)).isoformat(), "end": end.isoformat(), "experiment": "pilot"}
+    monkeypatch.setattr("apps.analytics.views.recommendation", lambda **kwargs: {"recommended_mode": None})
+    assert client.post(endpoint, {**payload, "apply": True}, format="json").status_code == 409
+    assert active_mode() == "reminder_policy"
+
+    recommendation = {"recommended_mode": "holdout", "experiment": "pilot"}
+    monkeypatch.setattr("apps.analytics.views.recommendation", lambda **kwargs: recommendation)
+    assert client.post(endpoint, payload, format="json").data["applied"] is False
+    assert client.post(endpoint, {**payload, "apply": True}, format="json").data["applied"] is True
+    assert active_mode() == "holdout"
+    assert BusinessEvent.objects.filter(kind="recovery.strategy_changed").count() == 1
+    assert client.delete(endpoint).data["mode"] == "reminder_policy"
