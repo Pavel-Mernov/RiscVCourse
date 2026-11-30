@@ -1,7 +1,7 @@
 name: chiplab-agent
 x-runtime: &runtime
-  image: chiplab-agent:local
-  env_file: .env
+  image: ${BRAVO_IMAGE:-chiplab-agent:local}
+  env_file: ${BRAVO_ENV_FILE:-.env}
   environment:
     POSTGRES_HOST: db
     POSTGRES_PORT: "5432"

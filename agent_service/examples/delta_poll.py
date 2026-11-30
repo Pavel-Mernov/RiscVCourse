@@ -41,8 +41,13 @@ def main():
     parsed = urlsplit(base)
     if len(token) < 32:
         parser.error("Set the shared DELTA_SERVICE_TOKEN")
-    if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}):
-        parser.error("Use HTTPS or a local HTTP endpoint")
+    local = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    team = (
+        os.getenv("BRAVO_ALLOW_INTERNAL_HTTP") == "true"
+        and parsed.hostname == "bravo-api" and parsed.port == 8000
+    )
+    if parsed.username or parsed.password or (parsed.scheme != "https" and not (parsed.scheme == "http" and (local or team))):
+        parser.error("Use HTTPS, loopback, or the explicitly enabled Bravo Docker endpoint")
     queue = base + "/api/internal/analytics/goals/"
     try:
         goals = request_json(f"{queue}?limit=25", token)["items"]

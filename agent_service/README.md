@@ -1,6 +1,6 @@
 # RiscVCourse Agent Service
 
-[Схемы и графики](docs/diagrams.md) · [Аналитика и выгрузка](docs/analytics-evidence.md) · [Критерии хакатона](docs/judging-matrix.md) · [Цены и скидки](docs/pricing.md) · [Контракты Alpha и Delta](docs/team-integration.md) · [Готовность BRAVO](docs/bravo-freeze.md)
+[Схемы и графики](docs/diagrams.md) · [Аналитика и выгрузка](docs/analytics-evidence.md) · [Критерии хакатона](docs/judging-matrix.md) · [Цены и скидки](docs/pricing.md) · [Контракты Alpha и Delta](docs/team-integration.md) · [Совместный запуск](docs/team-run.md) · [Готовность BRAVO](docs/bravo-freeze.md)
 
 Изолированный подготовительный прототип коммерческого агента для RiscVCourse. Сервис получает агрегаты учебного прогресса, поручает DeepSeek выбор предложения из серверного каталога и после согласия покупателя проводит тестовую оплату через официальный MCP ЮKassa. При подтверждённой оплате он выдаёт локальную тестовую лицензию.
 

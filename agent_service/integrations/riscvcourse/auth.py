@@ -2,6 +2,7 @@ from functools import lru_cache
 from hashlib import sha256
 from secrets import compare_digest
 from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import jwt
 from django.conf import settings
@@ -29,9 +30,45 @@ def existing_course_user(subject):
     return get_user_model().objects.filter(username=course_username(subject), is_active=True).first()
 
 
+def trusted_jwks_url(url):
+    try:
+        target = urlsplit(url)
+        return bool(target.hostname and not target.username and not target.password and not target.fragment and (
+            target.scheme == "https" or (
+                settings.KEYCLOAK_INTERNAL_HTTP and target.scheme == "http"
+                and target.hostname == "keycloak" and target.port == 8080
+            )
+        ))
+    except ValueError:
+        return False
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class TrustedJwksClient(jwt.PyJWKClient):
+    def fetch_data(self):
+        # A trusted key endpoint may rotate its keys, but it cannot redirect token verification elsewhere.
+        import json
+
+        data = None
+        try:
+            request = Request(self.uri, headers=self.headers)
+            with build_opener(NoRedirect()).open(request, timeout=self.timeout) as response:
+                data = json.load(response)
+            return data
+        except (OSError, ValueError) as exc:
+            raise jwt.PyJWKClientConnectionError("Could not load platform signing keys") from exc
+        finally:
+            if self.jwk_set_cache is not None and data is not None:
+                self.jwk_set_cache.put(data)
+
+
 @lru_cache(maxsize=4)
 def jwks(url):
-    return jwt.PyJWKClient(url, timeout=4)
+    return TrustedJwksClient(url, timeout=4)
 
 
 class CourseAuthentication(BaseAuthentication):
@@ -43,7 +80,7 @@ class CourseAuthentication(BaseAuthentication):
         if len(parts) != 2 or parts[0].lower() != b"bearer" or parts[1].count(b".") != 2:
             return None
         issuer, audience, url = settings.KEYCLOAK_ISSUER, settings.KEYCLOAK_AUDIENCE, settings.KEYCLOAK_JWKS_URL
-        if not issuer or not audience or urlsplit(url).scheme != "https" or len(parts[1]) > 8192:
+        if not issuer or not audience or not trusted_jwks_url(url) or len(parts[1]) > 8192:
             raise AuthenticationFailed("Platform authentication unavailable")
         try:
             key = jwks(url).get_signing_key_from_jwt(parts[1])
