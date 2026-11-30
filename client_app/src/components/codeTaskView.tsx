@@ -1,6 +1,5 @@
 import CorrectIcon from "@mui/icons-material/Done"
 import WrongIcon from "@mui/icons-material/Cancel"
-import { compile } from '../compilerClient'
 import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
@@ -93,7 +92,7 @@ type FileError = '' | 'Файл не выбран или пуст' | 'Превы
 
 type CodeError = '' | 'Код не может быть пустым' | 'Превышен максимальный размер кода: 10 КБайт'
 
-export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, tests_shown, input_data_format, output_data_format }, 
+export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, tests_shown, input_data_format, output_data_format },
         tests } : Props) => {
 
     const [textAnswer, setTextAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
@@ -116,9 +115,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
 
     const [codeInputMode, setCodeInputMode] = useState<'here' | 'file'>('here')
 
-    const { serverIp, compilerUrl, submission } = useServerConnection()
-
-    const isDeadlineExpired = () => deadline && Date.now() > +(new Date(deadline))
+    const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
     useEffect(() => { 
 
@@ -127,7 +124,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
         }
 
         const fetchSubmissions = async () => {
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions?userId=${getLogin()}&taskId=${taskId}`
+            const submissionUrl1 = `${submissionApiUrl}/submissions?userId=${getLogin()}&taskId=${taskId}`
             const submissionMethod1 = 'GET'        
 
             const text = await fetch(submissionUrl1, {
@@ -152,17 +149,6 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
         fetchSubmissions()
     }, [])
 
-    useEffect(() => {
-
-        const updateVerdict = async () => {
-
-
-        }
-
-        updateVerdict()
-
-    }, [verdict])
-
     const isAnswerCorrect = () => verdict == 'OK'
 
     const testsShown = tests_shown ?? 3
@@ -182,130 +168,26 @@ export default ({ taskId, taskName, deadline, 'taskData' : { time_limit_ms, memo
 
         setVerdict(undefined);
 
-        let lastSubmission : Submission | undefined = undefined
+        const login = getLogin()
+        if (!login || !isTokenValid()) return
 
-        let localVerdict : Verdict | undefined = undefined
-            
-        if (getLogin() && isTokenValid()) {
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions`
-            const submissionMethod1 = 'POST'
-
-            const submissionBody1 = {
-                task_id: taskId,
-                student_id: getLogin(),
-                text: textAnswer
-            }
-
-            try {
-            const text = await fetch(submissionUrl1, {
-                method : submissionMethod1,
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body : JSON.stringify(submissionBody1)
+        try {
+            const response = await fetch(`${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    answer: codeInputMode == 'here' ? textAnswer : fileAnswer,
+                    language: 'riscv',
+                }),
             })
-            .then(resp => resp.text())
+            const data = await response.json() as Submission & { error?: string }
+            if (!response.ok || data.error) throw new Error(data.error || 'Не удалось проверить решение')
 
-            
-
-            const data = JSON.parse(text)
-
-            if (!('error' in data)) {
-                setSubmissions([data as Submission, ...submissions])
-                lastSubmission = data as Submission
-            }
-            }
-            catch (err : any) {
-                console.error(err)
-            }
-        }
-        
-
-        
-        for (const { input, expected_output } of tests) {
-
-            const body = {
-                input,
-                code : codeInputMode == 'here' ? textAnswer : fileAnswer,
-                timeout : time_limit_ms ? time_limit_ms + 2000 : undefined
-            }
-
-            try {
-                const data = await compile(compilerUrl, body)
-                if (data.error) {
-                    setVerdict('RE')
-                    localVerdict = 'RE'
-                    break
-                }
-                if (data.output.trim() !== expected_output) {
-                    setVerdict('WA')
-                    localVerdict = 'WA'
-                }
-            }
-            catch (err : any) {
-                console.log((err as Error).message)
-
-                setVerdict('RE')
-                localVerdict = 'RE'
-            }
-        }
-
-
-        
-
-        if (!localVerdict) {
-            setVerdict('OK')
-            
-            localVerdict = 'OK'
-        }
-
-        if (localVerdict && getLogin() && isTokenValid() && lastSubmission) {
-
-            const lastSubmissionId = lastSubmission.submission_id
-
-            const submissionUrl = `https://${serverIp}/${submission}/api/submissions/${lastSubmissionId}/verdict`
-            const submissionMethod = 'PUT'
-
-            const submissionBody = {
-                verdict : localVerdict || 'OK',
-                points : !isTokenValid() || points === undefined || isDeadlineExpired() ?  undefined : 
-                    (!localVerdict || localVerdict === 'OK')
-                    ? points : 0,
-            }
-
-            try {
-            // const text = 
-            await fetch(submissionUrl, {
-                method : submissionMethod,
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body : JSON.stringify(submissionBody)
-            })
-            .then(resp => resp.text())
-
-            const lastSubmissions = [...submissions]
-
-            const lastSubmissionIndex = lastSubmissions.findIndex(sub => sub.submission_id == lastSubmissionId)
-
-
-            if (lastSubmissionIndex == -1) {
-
-                lastSubmission.verdict = localVerdict
-
-                setSubmissions([lastSubmission, ...lastSubmissions])
-            }
-            else {
-                lastSubmissions[lastSubmissionIndex].verdict = localVerdict
-
-                setSubmissions(lastSubmissions)
-            }
-
-            
-        }
-        catch (err : any) {
+            setVerdict(data.verdict)
+            setSubmissions([data, ...submissions])
+        } catch (err) {
             console.error(err)
-        }
+            setVerdict('RE')
         }
 
         setCorrectAnswerShown(true)

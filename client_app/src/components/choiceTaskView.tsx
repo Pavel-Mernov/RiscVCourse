@@ -70,7 +70,7 @@ interface Props {
     taskData : ChoiceAnswers
 }
 
-export default ({ taskId, taskName, deadline, 'taskData' : { answers, correct_answer, points } } : Props) => {
+export default ({ taskId, taskName, 'taskData' : { answers, correct_answer, points } } : Props) => {
 
     const [selectedAnswer, setselectedAnswer] = useLocalStorage(`tasks:${taskId}:answer`, -1)
 
@@ -80,7 +80,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, correct_an
 
     const { isTokenValid, getLogin } = useAuth()
 
-    const { serverIp, submission } = useServerConnection()
+    const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
     useEffect(() => { 
 
@@ -89,7 +89,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, correct_an
         }
 
         const fetchSubmissions = async () => {
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions?userId=${getLogin()}&taskId=${taskId}`
+            const submissionUrl1 = `${submissionApiUrl}/submissions?userId=${getLogin()}&taskId=${taskId}`
             const submissionMethod1 = 'GET'        
 
             const text = await fetch(submissionUrl1, {
@@ -111,8 +111,6 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, correct_an
         fetchSubmissions()
     }, [])
 
-    const isDeadlineExpired = () => deadline && Date.now() > +(new Date(deadline))
-
     const sendAnswer = async () => {
 
         setCorrectAnswerShown(true)
@@ -125,17 +123,10 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, correct_an
 
         if (selectedAnswer == -1) return
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions`
+            const submissionUrl1 = `${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`
             const submissionMethod1 = 'POST'
 
-            const submissionBody1 = {
-                task_id: taskId,
-                student_id: getLogin(),
-                text: answers[selectedAnswer],
-                verdict: (selectedAnswer == correct_answer) ? 'OK' : 'WA',
-                points: !isTokenValid() || points === undefined || isDeadlineExpired() ? undefined : 
-                    (selectedAnswer == correct_answer) ? points : 0 
-            }
+            const submissionBody1 = { answerNumber: selectedAnswer }
 
             try {
             const text = await fetch(submissionUrl1, {

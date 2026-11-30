@@ -65,16 +65,16 @@ paths:
   /api/submissions:
     $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions'
     servers:
-      - url: https://api.riscvcourse.ru/submission
+      - url: https://submission.riscvcourse.ru
   /api/points:
     $ref: './submission_service/swagger.yaml#/paths/~1api~1points'
     servers:
-      - url: https://api.riscvcourse.ru/submission
+      - url: https://submission.riscvcourse.ru
   /api/submissions/{id}:
     $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions~1{id}'
     servers:
-      - url: https://api.riscvcourse.ru/submission
+      - url: https://submission.riscvcourse.ru
   /api/submissions/{id}/verdict:
     $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions~1{id}~1verdict'
     servers:
-      - url: https://api.riscvcourse.ru/submission
+      - url: https://submission.riscvcourse.ru

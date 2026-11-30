@@ -1,0 +1,123 @@
+import { startServer, requestJson, compileCode, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict } from './host.js'
+
+type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'c#' | 'php' | 'go' | 'rust'
+
+type CheckBody = {
+    answer?: string
+    language?: Language
+    answerNumber?: number
+    answers?: number[]
+}
+
+type Test = { input?: string, expected_output: string }
+type TaskData = {
+    points?: number
+    correct_answer?: number
+    correct_answers?: string[]
+    answers?: any[]
+    tests?: Test[]
+    time_limit_ms?: number
+}
+
+type Task = { answer_type: string, contest_id: string, task_data: TaskData }
+type Contest = { deadline?: string }
+type Request = { method: string, path: string, query: { taskId?: string, studentId?: string }, body: CheckBody }
+
+fun calculatePoints(task: Task, contest: Contest, verdict: string): number | null =
+    if verdict != 'OK'
+        return 0
+    if contest.deadline != null
+        if isExpired(contest.deadline)
+            return null
+    if task.task_data.points == null
+        return null
+    return task.task_data.points
+
+fun checkSimpleAnswer(task: Task, body: CheckBody): string =
+    if task.answer_type == 'choice'
+        if body.answerNumber == task.task_data.correct_answer
+            return 'OK'
+        return 'WA'
+    if task.answer_type == 'multichoice'
+        let correct = correctAnswerNumbers(task.task_data.answers)
+        if sameNumberSet(body.answers, correct)
+            return 'OK'
+        return 'WA'
+    if task.answer_type == 'text'
+        if hasTrimmedAnswer(task.task_data.correct_answers, body.answer)
+            return 'OK'
+        return 'WA'
+    return 'WA'
+
+fun checkCode(task: Task, body: CheckBody): Promise<string> =
+    let tests = task.task_data.tests
+    if tests == null
+        return 'RE'
+    for const test of tests
+        let result = await compileCode(compilerUrl(), {
+            input: test.input,
+            code: body.answer,
+            language: body.language,
+            timeout: timeoutFor(task.task_data.time_limit_ms)
+        })
+        if result.error != null
+            return 'RE'
+        if trim(result.output) != trim(test.expected_output)
+            return 'WA'
+    return 'OK'
+
+fun handleCheck(request: Request): Promise<any> =
+    let taskId = request.query.taskId
+    let studentId = request.query.studentId
+    if taskId == null
+        return { status: 400, body: { error: 'taskId and studentId query parameters are required' } }
+    if studentId == null
+        return { status: 400, body: { error: 'taskId and studentId query parameters are required' } }
+
+    let task = await requestJson(contestUrl() + '/api/internal/tasks/' + encode(taskId), {
+        headers: { 'X-Internal-Token': internalToken() }
+    })
+    if task.error != null
+        return { status: task.status, body: { error: task.error } }
+
+    let contest = await requestJson(contestUrl() + '/api/contests/' + encode(task.contest_id), {})
+    if contest.error != null
+        return { status: contest.status, body: { error: contest.error } }
+
+    let submission = await requestJson(submissionUrl() + '/api/internal/submissions', {
+        method: 'POST',
+        headers: { 'X-Internal-Token': internalToken() },
+        body: {
+            task_id: taskId,
+            student_id: studentId,
+            text: submissionText(request.body, task)
+        }
+    })
+    if submission.error != null
+        return { status: submission.status, body: { error: submission.error } }
+
+    let verdict = checkSimpleAnswer(task, request.body)
+    if task.answer_type == 'code'
+        verdict = await checkCode(task, request.body)
+
+    let points = calculatePoints(task, contest, verdict)
+    let updated = await requestJson(submissionUrl() + '/api/internal/submissions/' + submission.submission_id + '/verdict', {
+        method: 'PUT',
+        headers: { 'X-Internal-Token': internalToken() },
+        body: { verdict, points }
+    })
+    if updated.error != null
+        return { status: updated.status, body: { error: updated.error } }
+    return { status: 200, body: withVerdict(submission, verdict, points) }
+
+fun route(request: Request): Promise<any> =
+    if request.method == 'GET'
+        if request.path == '/health'
+            return { status: 200, body: { status: 'ok' } }
+    if request.method != 'POST'
+        return { status: 404, body: { error: 'Not found' } }
+    if request.path != '/api/check'
+        return { status: 404, body: { error: 'Not found' } }
+    return await handleCheck(request)
+
+startServer(route)

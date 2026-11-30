@@ -1,0 +1,16 @@
+{
+  "name": "check_service",
+  "version": "1.0.0",
+  "description": "RiscVCourse answer checking service written in JunoScript",
+  "main": "api.jn",
+  "scripts": {
+    "start": "junode api.jn",
+    "check": "junode --build api.jn -o /tmp/check-service.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@junoscript/juno": "0.1.2"
+  }
+}

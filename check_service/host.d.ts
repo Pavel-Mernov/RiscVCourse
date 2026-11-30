@@ -1,0 +1,33 @@
+export type RequestOptions = {
+  method?: string
+  headers?: { [key: string]: string }
+  body?: { [key: string]: any }
+}
+
+export type UpstreamResult = {
+  status?: number
+  error?: string
+  output?: string
+  contest_id?: string
+  submission_id?: string
+  answer_type?: string
+  task_data?: any
+  [key: string]: any
+}
+
+export function startServer(handler: (request: any) => Promise<any>): void
+export function requestJson(url: string, options?: RequestOptions): Promise<UpstreamResult>
+export function compileCode(url: string, request: { code?: string, input?: string, language?: string, timeout?: number }): Promise<UpstreamResult>
+export function contestUrl(): string
+export function submissionUrl(): string
+export function compilerUrl(): string
+export function internalToken(): string
+export function encode(value: string): string
+export function trim(value?: string): string
+export function timeoutFor(value?: number): number | null
+export function isExpired(value: string): boolean
+export function correctAnswerNumbers(answers?: any[]): number[]
+export function sameNumberSet(left?: number[], right?: number[]): boolean
+export function hasTrimmedAnswer(answers?: string[], answer?: string): boolean
+export function submissionText(body: { [key: string]: any }, task: { [key: string]: any }): string | string[]
+export function withVerdict(submission: { [key: string]: any }, verdict: string, points?: number): { [key: string]: any }

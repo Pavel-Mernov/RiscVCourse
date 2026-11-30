@@ -33,6 +33,7 @@ RiscVCourse объединяет учебные материалы, задани
 | `client_app/` | Веб-интерфейс, страницы контестов, редакторы заданий, песочница и отчёты | Next.js, React, TypeScript, Material UI |
 | `contest_service/` | Контесты, задания и вложенные тесты | Node.js, TypeScript, Express, MongoDB |
 | `submission_service/` | Посылки, результаты и начисление баллов | Node.js, TypeScript, Express, PostgreSQL |
+| `check_service/` | Проверка ответов и оркестрация записи вердиктов | JunoScript, Node.js |
 | `RiscVCourse-Compile-Services` (отдельный репозиторий) | API компиляции для RARS | Spring Boot, Kotlin, RARS |
 | `mock_auth_service/` | Тестовая аутентификация в текущей конфигурации Compose | Node.js, TypeScript, Express, Redis |
 | `auth_service/`, `keycloak/` | Отдельная реализация аутентификации и конфигурация Keycloak | Node.js, Keycloak |
@@ -68,17 +69,17 @@ npm start
 
 ## Запуск сервисов через Docker Compose
 
-Перед запуском проверьте `docker-compose.yml` и настройки сервисов. Текущие правила маршрутизации рассчитаны на домены проекта, в том числе `api.riscvcourse.ru`. Для локального окружения адаптируйте правила хостов, адрес API во фронтенде и TLS. В текущем Compose используется сервис тестовой аутентификации. Отдельный сервис аутентификации и Keycloak отключены. Укажите учётные данные и секреты для своего окружения.
+Перед запуском проверьте `docker-compose.yml` и настройки сервисов. Текущие правила маршрутизации рассчитаны на домены проекта, включая `check.riscvcourse.ru` и `submission.riscvcourse.ru`. Для локального окружения адаптируйте правила хостов, адреса API во фронтенде и TLS. Обязательно задайте одинаковый секрет `INTERNAL_SERVICE_TOKEN` для внутренних вызовов между сервисами.
 
 ```bash
 docker compose up --build
 ```
 
-В состав Compose входят Traefik, фронтенд, сервисы контестов и посылок с базами данных, Redis и сервис тестовой аутентификации. Сервис компиляции развёрнут отдельно по адресу `riscv.riscvcourse.ru`.
+В состав Compose входят Traefik, фронтенд, сервисы контестов, проверки и посылок с базами данных, Redis и сервис аутентификации. `check_service` читает задания через внутренний API `contest_service` и записывает посылки и вердикты через внутренний API `submission_service`; прямой доступ к MongoDB ему не требуется. Сервис компиляции развёрнут отдельно по адресу `riscv.riscvcourse.ru`.
 
 ### Сертификат TLS на VM
 
-Для `riscvcourse.ru` Traefik загружает сертификат REG.RU через файловый провайдер. Роутеры `www.riscvcourse.ru` и `api.riscvcourse.ru` сохраняют автоматическое получение сертификатов через Let’s Encrypt.
+Для `riscvcourse.ru` Traefik загружает сертификат REG.RU через файловый провайдер. Роутеры поддоменов, включая `check.riscvcourse.ru` и `submission.riscvcourse.ru`, получают сертификаты через Let’s Encrypt.
 
 На VM подготовьте каталог `/etc/riscvcourse/tls/`. Положите туда `fullchain.pem` с сертификатом сайта и промежуточной цепочкой и соответствующий `privkey.pem` с правами `600`. Храните приватный ключ вне репозитория. Создайте в том же каталоге файл `tls.yml`:
 
@@ -100,7 +101,7 @@ docker compose logs --tail=50 traefik
 ## Документация API
 
 - [Общая спецификация API](swagger.yaml)
-- Спецификации сервисов: `contest_service/swagger.yaml`, `submission_service/swagger.yaml`, `compilation_service/swagger.yaml`, `auth_service/swagger.yaml` и `mock_auth_service/swagger.yaml`
+- Спецификации сервисов: `contest_service/swagger.yaml`, `submission_service/swagger.yaml`, `check_service/swagger.yaml` и `auth_service/swagger.yaml`
 
 ## О проекте
 

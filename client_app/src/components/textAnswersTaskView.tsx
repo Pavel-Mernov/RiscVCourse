@@ -70,7 +70,7 @@ interface Props {
     taskData : TextAnswer
 }
 
-export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, attempts, points } } : Props) => {
+export default ({ taskId, taskName, 'taskData' : { correct_answers, attempts, points } } : Props) => {
 
     const [answer, setAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 
@@ -82,9 +82,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
 
     const [emptyCodeError, setEmptyCodeError] = useState(false)
 
-    const { serverIp, submission } = useServerConnection()
-
-    const isDeadlineExpired = () => deadline && Date.now() > +(new Date(deadline))
+    const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
     useEffect(() => { 
 
@@ -94,7 +92,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
 
         const fetchSubmissions = async () => {
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions?userId=${getLogin()}&taskId=${taskId}`
+            const submissionUrl1 = `${submissionApiUrl}/submissions?userId=${getLogin()}&taskId=${taskId}`
             const submissionMethod1 = 'GET'        
 
             const text = await fetch(submissionUrl1, {
@@ -136,17 +134,10 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
 
         if (answer.trim() === '') return
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions`
+            const submissionUrl1 = `${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`
             const submissionMethod1 = 'POST'
 
-            const submissionBody1 = {
-                task_id: taskId,
-                student_id: getLogin(),
-                text: answer.trim(),
-                verdict: isAnswerCorrect() ? 'OK' : 'WA',
-                points: !isTokenValid() || points === undefined || isDeadlineExpired() ? undefined :
-                    isAnswerCorrect() ? points : 0, 
-            }
+            const submissionBody1 = { answer: answer.trim() }
 
             try {
             const text = await fetch(submissionUrl1, {

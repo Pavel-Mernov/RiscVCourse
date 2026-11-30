@@ -7,6 +7,20 @@ import logger from '../../logger/logger'
 
 const router = Router()
 
+router.get('/tasks/:taskId/tests', authenticateTeacher, async (req, res) => {
+  const requestString = `GET /tasks/${req.params.taskId}/tests`
+  const tasks = await getTasks()
+  const task = tasks.find(item => item.id === req.params.taskId)
+  if (!task) {
+    logger.error(`${requestString}. Task not found`)
+    return res.status(404).json({ error: 'Task not found' })
+  }
+
+  const tests = (await getTests()).filter(test => test.task_id === task.id)
+  logger.info(`${requestString}. OK`)
+  res.status(200).json(tests)
+})
+
 router.post('/tasks/:taskId/tests', authenticateTeacher, async (req, res) => {
 
   const { taskId } = req.params;

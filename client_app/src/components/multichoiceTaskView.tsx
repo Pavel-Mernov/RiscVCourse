@@ -70,7 +70,7 @@ interface Props {
     taskData : MultichoiceAnswers
 }
 
-export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } } : Props) => {
+export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) => {
 
     const [selectedAnswers, setSelectedAnswers] = useState(answers.map(_ => false))
 
@@ -80,9 +80,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
 
     const [submissions, setSubmissions] = useState<Submission[]>([])
 
-    const { serverIp, submission } = useServerConnection()
-
-    const isDeadlineExpired = () => deadline && (Date.now() > +(new Date(deadline)))
+    const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
     useEffect(() => { 
 
@@ -92,7 +90,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
 
         const fetchSubmissions = async () => {
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions?userId=${getLogin()}&taskId=${taskId}`
+            const submissionUrl1 = `${submissionApiUrl}/submissions?userId=${getLogin()}&taskId=${taskId}`
             const submissionMethod1 = 'GET'        
 
             const text = await fetch(submissionUrl1, {
@@ -146,16 +144,11 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
 
         if (!login) return
 
-            const submissionUrl = `https://${serverIp}/${submission}/api/submissions`
+            const submissionUrl = `${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`
             const submissionMethod = 'POST'
 
             const submissionBody = {
-                task_id: taskId,
-                student_id: getLogin(),
-                text: answers.filter((_, i) => selectedAnswers[i]).map(({ answer }) => answer),
-                verdict: isAnswerCorrect() ? 'OK' : 'WA',
-                points: points === undefined || !isTokenValid() || isDeadlineExpired() ? undefined :
-                    isAnswerCorrect() ? points : 0
+                answers: selectedAnswers.flatMap((selected, index) => selected ? [index] : [])
             }
 
             try {

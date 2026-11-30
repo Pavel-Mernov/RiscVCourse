@@ -5,8 +5,24 @@ import { getContests } from '../../mongo/contests'
 import { getTasks, createTask, updateTask, deleteTask } from '../../mongo/tasks'
 import { authenticateTeacher } from '../authenticate'
 import logger from '../../logger/logger'
+import { authenticateInternal } from '../internal'
+import { getTests } from '../../mongo/tests'
 
 const router = Router()
+
+router.get('/internal/tasks/:taskId', authenticateInternal, async (req, res) => {
+  try {
+    const task = (await getTasks()).find(item => item.id === req.params.taskId)
+    if (!task) return res.status(404).json({ error: 'Task not found' })
+    const tests = task.answer_type === 'code'
+      ? (await getTests()).filter(test => test.task_id === task.id)
+      : undefined
+    res.status(200).json(tests ? { ...task, task_data: { ...task.task_data, tests } } : task)
+  } catch (error) {
+    logger.error(`GET /internal/tasks/${req.params.taskId}. ${(error as Error).message}`)
+    res.status(500).json({ error: 'Failed to read task' })
+  }
+})
 
 router.get('/contests/:contestId/tasks', async (req, res) => {
   const { contestId } = req.params

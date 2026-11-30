@@ -143,6 +143,7 @@ services:
         KEYCLOAK_URL: http://keycloak:8080
         KEYCLOAK_REALM: riscvcourse
         KEYCLOAK_ISSUER: https://auth.riscvcourse.ru/realms/riscvcourse
+        INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
       volumes:
         - ./contest_service/src/logs:/combined.logs
         - ./contest_service/src/logs:/error.log
@@ -154,10 +155,9 @@ services:
         - submission-db
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.submission.rule=Host(`api.riscvcourse.ru`) && PathPrefix(`/submission`)"
+        - "traefik.http.routers.submission.rule=Host(`submission.riscvcourse.ru`)"
         - "traefik.http.routers.submission.entrypoints=websecure"
         - "traefik.http.routers.submission.tls.certresolver=myresolver"
-        - "traefik.http.middlewares.submission-stripprefix.stripprefix.prefixes=/submission"
 
         # CORS middleware
         - "traefik.http.middlewares.submission-cors.headers.accesscontrolalloworiginlist=https://www.riscvcourse.ru,https://riscvcourse.ru,http://localhost:5173"
@@ -165,7 +165,8 @@ services:
         - "traefik.http.middlewares.submission-cors.headers.accesscontrolallowheaders=Content-Type,Authorization"
         - "traefik.http.middlewares.submission-cors.headers.accesscontrolallowcredentials=true"
 
-        - "traefik.http.routers.submission.middlewares=submission-stripprefix,submission-cors"
+        - "traefik.http.routers.submission.middlewares=submission-cors"
+        - "traefik.http.services.submission.loadbalancer.server.port=3004"
       expose:
         - "3004"
       environment:
@@ -173,9 +174,37 @@ services:
         KEYCLOAK_URL: http://keycloak:8080
         KEYCLOAK_REALM: riscvcourse
         KEYCLOAK_ISSUER: https://auth.riscvcourse.ru/realms/riscvcourse
+        INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
       volumes:
         - ./submission_service/src/logs:/combined.logs
         - ./submission_service/src/logs:/error.log
+
+  check-service:
+      build: ./check_service
+      container_name: check-service
+      depends_on:
+        - contest-service
+        - submission-service
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.check.rule=Host(`check.riscvcourse.ru`)"
+        - "traefik.http.routers.check.entrypoints=websecure"
+        - "traefik.http.routers.check.tls.certresolver=myresolver"
+        - "traefik.http.services.check.loadbalancer.server.port=3006"
+        - "traefik.http.middlewares.check-cors.headers.accesscontrolalloworiginlist=https://www.riscvcourse.ru,https://riscvcourse.ru,http://localhost:5173"
+        - "traefik.http.middlewares.check-cors.headers.accesscontrolallowmethods=GET,POST,OPTIONS"
+        - "traefik.http.middlewares.check-cors.headers.accesscontrolallowheaders=Content-Type,Authorization"
+        - "traefik.http.routers.check.middlewares=check-cors"
+      expose:
+        - "3006"
+      environment:
+        NODE_ENV: production
+        PORT: 3006
+        FRONTEND_ORIGIN: https://riscvcourse.ru
+        CONTEST_SERVICE_URL: http://contest-service:3002
+        SUBMISSION_SERVICE_URL: http://submission-service:3004
+        COMPILER_URL: https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile
+        INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
 
   contest-mongo:
       image: mongo:8.0
