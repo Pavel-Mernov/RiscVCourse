@@ -20,7 +20,7 @@ export default function HomePage() {
         </div>
       </section>
       <div className="card-grid home-links">
-        <Link className="surface" href="/contests"><h2>Каталог</h2><p>Найдите урок и откройте его программу.</p></Link>
+        <Link className="surface" href="/contests"><h2>Каталог</h2><p>Найдите контест и откройте его программу.</p></Link>
         <Link className="surface" href="/playground"><h2>Песочница</h2><p>Проверьте, как работает программа на ассемблере.</p></Link>
         <Link className="surface" href="/report"><h2>Моё обучение</h2><p>Посмотрите результаты и вернитесь к заданиям.</p></Link>
       </div>

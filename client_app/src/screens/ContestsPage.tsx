@@ -47,11 +47,11 @@ export default function ContestsPage() {
   return (
     <section className="frame content">
       <div className="page-heading">
-        <div><h1>Каталог уроков</h1><p>Теория и практика по архитектуре RISC-V.</p></div>
-        {teacher && <Link className="action" href="/create-contest">Создать урок</Link>}
+        <div><h1>Каталог контестов</h1><p>Теория и практика по архитектуре RISC-V.</p></div>
+        {teacher && <Link className="action" href="/create-contest">Создать контест</Link>}
       </div>
       <form className="catalog-search surface" key={query} onSubmit={search} role="search">
-        <label htmlFor="course-query">Название урока</label>
+        <label htmlFor="course-query">Название контеста</label>
         <div className="actions">
           <input type="search" id="course-query" name="q" defaultValue={query} placeholder="Например, регистры" />
           <button className="action" type="submit">Найти</button>
@@ -64,14 +64,14 @@ export default function ContestsPage() {
         <button className="quiet-button" onClick={() => { setResult(null); retry(request + 1) }}>Повторить</button>
       </div>}
       {Array.isArray(result) && <>
-        <p className="muted" role="status">{courses.length ? `Найдено уроков: ${courses.length}` : 'Пусто.'}</p>
+        <p className="muted" role="status">{courses.length ? `Найдено контестов: ${courses.length}` : 'Пусто.'}</p>
         <div className="card-grid">
           {courses.map((course, index) => (
             <article className="surface course-card" key={course.id}>
               <div className={`course-strip ${tones[index % tones.length]}`}>RISC-V{course.number != null && ` / ${course.number}`}</div>
               <h2>{course.title}</h2>
               {course.description && <p>{course.description}</p>}
-              <Link className="quiet-button" href={`/contests/${course.id}`}>Открыть урок<span className="sr-only"> {course.title}</span></Link>
+              <Link className="quiet-button" href={`/contests/${course.id}`}>Открыть контест<span className="sr-only"> {course.title}</span></Link>
             </article>
           ))}
         </div>

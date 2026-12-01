@@ -50,15 +50,15 @@ export default function ContestPage() {
   }, [id, contestApiUrl, signedIn, teacher])
 
   const messages = {
-    missing: 'Урок не найден.',
-    forbidden: 'У вас нет доступа к этому уроку.',
-    error: 'Не удалось загрузить урок.',
+    missing: 'Контест не найден.',
+    forbidden: 'У вас нет доступа к этому контесту.',
+    error: 'Не удалось загрузить контест.',
   }
 
   if (!state || typeof state === 'string') {
     return <section className="frame content">
       <Link href="/contests">← Каталог</Link>
-      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем урок…'}</p>
+      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем контест…'}</p>
     </section>
   }
 
@@ -99,12 +99,12 @@ export default function ContestPage() {
                 </Link>
               </li>
             ))}
-          </ol> : <p>В уроке пока нет шагов.</p>}
+          </ol> : <p>В контесте пока нет шагов.</p>}
         </section>
         <aside className="surface sidebar">
           <h2>Ваше обучение</h2>
           <p>{lastStep ? `Последний открытый шаг: ${lastStep.name}` : 'Начните с первого шага программы.'}</p>
-          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать урок'}</Link>}
+          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать контест'}</Link>}
           {signedIn && <Link className="quiet-button" href="/report">Посмотреть оценки</Link>}
           {course.deadline && <p className="muted">Дедлайн <time dateTime={course.deadline}>{new Date(course.deadline).toLocaleString('ru-RU')}</time></p>}
         </aside>

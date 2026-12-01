@@ -21,8 +21,8 @@ export function ContestNavPanel({ contestId, curTaskId }: { contestId: string; c
   }, [contestId, contestApiUrl])
 
   return (
-    <nav className="lesson-nav" aria-label="Шаги урока">
-      <Link href={`/contests/${contestId}`}>← Программа урока</Link>
+    <nav className="lesson-nav" aria-label="Шаги контеста">
+      <Link href={`/contests/${contestId}`}>← Программа контеста</Link>
       {steps.length > 0 && <ol>
         {steps.map((step, index) => (
           <li key={step.id}>
