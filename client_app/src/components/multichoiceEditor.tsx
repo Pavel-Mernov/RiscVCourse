@@ -1,4 +1,4 @@
-import { Box, Checkbox, TextField, IconButton, Button, colors, Typography } from "@mui/material";
+import { Box, Checkbox, TextField, IconButton, Button, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import type { MultichoiceAnswer, MultichoiceAnswers } from "../types/types";
 
@@ -103,12 +103,13 @@ const MultichoiceEditor: React.FC<Props> = ({ multichoiceAnswers, enableSetPoint
                     paddingLeft : '25px',
                     paddingRight : '25px',
                     borderRadius : '10px',
-                    background : colors.green[400],
+                    backgroundColor: 'var(--teal)',
+                     '&:hover': { backgroundColor: '#0f5346' },
                     fontSize : '18px',
-                    fontWeight : 'semiBold'
+                    color: '#fff'
                 }}
         >
-        Добавить ответ
+        <span className="add-answer-label">Добавить ответ</span>
       </Button>
 
     { enableSetPointsAndAttempts &&

@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: RiscVCourse Check Service
+  version: 1.0.0
+servers:
+  - url: https://check.riscvcourse.ru
+paths:
+  /api/check:
+    post:
+      summary: Проверить ответ и сохранить посылку с вердиктом
+      parameters:
+        - in: query
+          name: taskId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: studentId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [answer, language]
+                  properties:
+                    answer: { type: string }
+                    language:
+                      type: string
+                      enum: [riscv, asm, python3, js, ts, jn, java, kotlin, c, c++, c#, php, go, rust]
+                - type: object
+                  required: [answer]
+                  properties:
+                    answer: { type: string }
+                - type: object
+                  required: [answerNumber]
+                  properties:
+                    answerNumber: { type: integer }
+                - type: object
+                  required: [answers]
+                  properties:
+                    answers:
+                      type: array
+                      items: { type: integer }
+      responses:
+        '200': { description: Посылка с вычисленным вердиктом }
+        '400': { description: Некорректный запрос }
+        '404': { description: Задача не найдена }
+        '500': { description: Ошибка проверки }
+  /health:
+    get:
+      summary: Проверка готовности HTTP-процесса
+      responses:
+        '200': { description: Сервис работает }

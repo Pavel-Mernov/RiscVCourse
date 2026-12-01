@@ -67,22 +67,20 @@ interface Props {
     taskId : string
     taskName : string
     deadline ?: string
-    taskData : MultichoiceAnswers
+    taskData : Pick<MultichoiceAnswers, 'points'> & { answers: { answer: string }[] }
 }
 
-export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } } : Props) => {
+export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) => {
 
     const [selectedAnswers, setSelectedAnswers] = useState(answers.map(_ => false))
 
-    const [isCorrectAnswerShown, setCorrectAnswerShown] = useState(false)
+    const [answerVerdict, setAnswerVerdict] = useState<'OK' | 'WA' | null>(null)
 
     const { isTokenValid, getLogin } = useAuth()
 
     const [submissions, setSubmissions] = useState<Submission[]>([])
 
-    const { serverIp, submission } = useServerConnection()
-
-    const isDeadlineExpired = () => deadline && (Date.now() > +(new Date(deadline)))
+    const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
     useEffect(() => { 
 
@@ -92,7 +90,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
 
         const fetchSubmissions = async () => {
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions?userId=${getLogin()}&taskId=${taskId}`
+            const submissionUrl1 = `${submissionApiUrl}/submissions?userId=${getLogin()}&taskId=${taskId}`
             const submissionMethod1 = 'GET'        
 
             const text = await fetch(submissionUrl1, {
@@ -128,34 +126,27 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
 
         newAnswers[index] = !newAnswers[index]
 
-        setCorrectAnswerShown(false)
+        setAnswerVerdict(null)
         setSelectedAnswers(newAnswers)
     }
 
     
 
-    const isAnswerCorrect = () => answers.every(({ is_correct }, i) => selectedAnswers[i] == is_correct)
 
     const sendAnswer = async () => {
 
-        setCorrectAnswerShown(true)
 
-        if (!isTokenValid) return
+        if (!isTokenValid()) return
 
         const login = getLogin()
 
         if (!login) return
 
-            const submissionUrl = `https://${serverIp}/${submission}/api/submissions`
+            const submissionUrl = `${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`
             const submissionMethod = 'POST'
 
             const submissionBody = {
-                task_id: taskId,
-                student_id: getLogin(),
-                text: answers.filter((_, i) => selectedAnswers[i]).map(({ answer }) => answer),
-                verdict: isAnswerCorrect() ? 'OK' : 'WA',
-                points: points === undefined || !isTokenValid() || isDeadlineExpired() ? undefined :
-                    isAnswerCorrect() ? points : 0
+                answers: selectedAnswers.flatMap((selected, index) => selected ? [index] : [])
             }
 
             try {
@@ -171,6 +162,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
             const data = JSON.parse(text)
 
             if (!('error' in data)) {
+                setAnswerVerdict(data.verdict === 'OK' || data.verdict === 'WA' ? data.verdict : null)
                 setSubmissions([data as Submission, ...submissions])
                 
             }
@@ -200,7 +192,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
 
                 
                 {
-                    answers.map(({ answer, is_correct }, i) => {
+                    answers.map(({ answer }, i) => {
 
                     return    (
                         <Stack key={i} spacing='10px' direction='row'>
@@ -210,16 +202,12 @@ export default ({ taskId, taskName, deadline, 'taskData' : { answers, points } }
                             />
 
                             <Typography variant="body1" fontSize='24px'>{ answer }</Typography>
-                            {
-                                isCorrectAnswerShown && is_correct && selectedAnswers[i] && <Correct />
-                            }
-                            {
-                                isCorrectAnswerShown && !is_correct && selectedAnswers[i] && <Wrong />
-                            }
                         </Stack>
                         )
                     })
                 }
+                {answerVerdict === 'OK' && <Correct />}
+                {answerVerdict === 'WA' && <Wrong />}
             </Stack>
 
             <Button

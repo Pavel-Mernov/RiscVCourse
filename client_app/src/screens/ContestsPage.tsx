@@ -12,16 +12,16 @@ export default function ContestsPage() {
   const params = useSearchParams()
   const query = params.get('q') ?? ''
   const { isTokenValid, isUserValidTeacher } = useAuth()
-  const { serverIp, contest } = useServerConnection()
+  const { contestApiUrl } = useServerConnection()
   const [result, setResult] = useState<Contest[] | 'error' | null>(null)
   const [request, retry] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`https://${serverIp}/${contest}/api/contests`, { signal: controller.signal })
+    fetch(`${contestApiUrl}/contests`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Catalog unavailable')
-        const data = await response.json()
+        const data = response.status === 204 ? [] : await response.json()
         if (!Array.isArray(data)) throw new Error('Invalid catalog')
         if (!controller.signal.aborted) setResult(data)
       })
@@ -29,7 +29,7 @@ export default function ContestsPage() {
         if (!controller.signal.aborted) setResult('error')
       })
     return () => controller.abort()
-  }, [serverIp, contest, request])
+  }, [contestApiUrl, request])
 
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
@@ -47,11 +47,11 @@ export default function ContestsPage() {
   return (
     <section className="frame content">
       <div className="page-heading">
-        <div><h1>Каталог курсов</h1><p>Теория и практика по архитектуре RISC-V.</p></div>
+        <div><h1>Каталог контестов</h1><p>Теория и практика по архитектуре RISC-V.</p></div>
         {teacher && <Link className="action" href="/create-contest">Создать контест</Link>}
       </div>
       <form className="catalog-search surface" key={query} onSubmit={search} role="search">
-        <label htmlFor="course-query">Название курса</label>
+        <label htmlFor="course-query">Название контеста</label>
         <div className="actions">
           <input type="search" id="course-query" name="q" defaultValue={query} placeholder="Например, регистры" />
           <button className="action" type="submit">Найти</button>
@@ -64,14 +64,14 @@ export default function ContestsPage() {
         <button className="quiet-button" onClick={() => { setResult(null); retry(request + 1) }}>Повторить</button>
       </div>}
       {Array.isArray(result) && <>
-        <p className="muted" role="status">{courses.length ? `Найдено курсов: ${courses.length}` : 'Курсы не найдены.'}</p>
+        <p className="muted" role="status">{courses.length ? `Найдено контестов: ${courses.length}` : 'Пусто.'}</p>
         <div className="card-grid">
           {courses.map((course, index) => (
             <article className="surface course-card" key={course.id}>
               <div className={`course-strip ${tones[index % tones.length]}`}>RISC-V{course.number != null && ` / ${course.number}`}</div>
               <h2>{course.title}</h2>
               {course.description && <p>{course.description}</p>}
-              <Link className="quiet-button" href={`/contests/${course.id}`}>Открыть курс<span className="sr-only"> {course.title}</span></Link>
+              <Link className="quiet-button" href={`/contests/${course.id}`}>Открыть контест<span className="sr-only"> {course.title}</span></Link>
             </article>
           ))}
         </div>

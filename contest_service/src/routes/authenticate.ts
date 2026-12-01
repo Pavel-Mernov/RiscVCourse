@@ -1,11 +1,11 @@
 
 import jwt, { type JwtPayload } from 'jsonwebtoken'
-import logger from '../logger/logger.js'
-import { verifyToken } from './verifyToken.js'
+import logger from '../logger/logger'
+import { verifyToken } from './verifyToken'
 
 
 
-export function authenticate(req : any, res : any, next : any) {
+export async function authenticate(req : any, res : any, next : any) {
   const header = req.headers.authorization
   if (!header) { 
     const error = 'No token'
@@ -16,11 +16,12 @@ export function authenticate(req : any, res : any, next : any) {
 
   const [, token] = header.split(' ')
   try {
-    const payload = verifyToken(token) as JwtPayload
+    const payload = await verifyToken(token)
+    if (!payload) throw new Error('Invalid token')
 
     console.log(JSON.stringify(payload))
 
-    const login = payload.login as string
+    const login = (payload.email ?? payload.preferred_username) as string
 
     if (!(login.endsWith('@edu.hse.ru') || login.endsWith('@hse.ru'))) {
       throw new Error('Invalid login')
@@ -53,17 +54,15 @@ export async function authenticateTeacher(req : any, res : any, next : any) {
       return res.status(403).json({ error })
     }
 
-    const login = payload.login as string
-
-    console.log('Login: ' + login)
-
-    if (!login.endsWith('@hse.ru')) {
-      const error = `Access Denied. Invalid login. login: ${login}`
+    const roles = (payload.realm_access as { roles?: string[] } | undefined)?.roles ?? []
+    if (!roles.includes('teacher')) {
+      const error = 'Access Denied. Teacher role is required'
 
       logger.error('Authenticate teacher. ' + error)
       return res.status(403).json({ error })
     }
 
+    res.locals.teacherEmail = payload.email
     next()
   } catch (e : any) {
     const error = JSON.stringify(e)

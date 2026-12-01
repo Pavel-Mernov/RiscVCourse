@@ -1,4 +1,4 @@
-import { Box, Button, colors, FormControlLabel, IconButton, Radio, RadioGroup, TextField } from "@mui/material"
+import { Box, Button, FormControlLabel, IconButton, Radio, RadioGroup, TextField } from "@mui/material"
 import CloseIcon from "@mui/icons-material/Close"
 import type { ChoiceAnswers } from "../types/types";
 
@@ -100,11 +100,12 @@ export default function ChoiceAnswersEditor({ choiceAnswers, enableSetPointsAndA
             paddingLeft : '25px',
             paddingRight : '25px',
             borderRadius : '10px',
-            background : colors.green[400],
+            backgroundColor: 'var(--teal)',
+             '&:hover': { backgroundColor: '#0f5346' },
             fontSize : '18px',
-            fontWeight : 'semiBold'
+            color: '#fff'
         }}>
-        Добавить ответ
+        <span className="add-answer-label">Добавить ответ</span>
       </Button>
 
     { enableSetPointsAndAttempts &&

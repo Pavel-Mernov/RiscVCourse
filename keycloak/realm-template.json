@@ -1,16 +1,45 @@
 {
-  "realm": "myrealm",
+  "realm": "riscvcourse",
   "enabled": true,
+  "registrationAllowed": false,
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "${KC_SMTP_HOST}",
+    "port": "${KC_SMTP_PORT}",
+    "from": "${KC_SMTP_FROM}",
+    "auth": "${KC_SMTP_AUTH}",
+    "user": "${KC_SMTP_USER}",
+    "password": "${KC_SMTP_PASSWORD}",
+    "starttls": "${KC_SMTP_STARTTLS}",
+    "ssl": "${KC_SMTP_SSL}"
+  },
+  "roles": {
+    "realm": [
+      { "name": "student", "description": "RiscVCourse student" },
+      { "name": "teacher", "description": "RiscVCourse teacher" }
+    ]
+  },
   "clients": [
     {
-      "clientId": "my-client",
+      "clientId": "riscvcourse-auth-service",
       "secret": "${CLIENT_SECRET}",
       "enabled": true,
       "publicClient": false,
       "directAccessGrantsEnabled": true,
-      "redirectUris": [
-        "http://31.31.201.43:3000/*"
-      ]
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "redirectUris": ["https://riscvcourse.ru/registration-confirmed"],
+      "defaultClientScopes": ["profile", "email", "roles", "web-origins"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-riscvcourse-auth-service",
+      "enabled": true,
+      "serviceAccountClientId": "riscvcourse-auth-service",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "query-users", "view-realm"]
+      }
     }
   ]
 }

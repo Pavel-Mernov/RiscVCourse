@@ -2,14 +2,17 @@ import { Router } from "express";
 
 import controller from '../controllers/controller'
 import userController from "../controllers/userController";
+import { authenticate, requireTeacher } from "../keycloak";
 
 const router = Router()
 
 router.post('/login', controller.login)
 router.post('/logout', controller.logout)
 router.post('/refresh', controller.refresh)
+router.post('/register', userController.register)
 
-router.get('/students', userController.getStudents)
-router.get('/users/:email', userController.getUserByEmail)
+router.get('/students', authenticate, requireTeacher, userController.getStudents)
+router.post('/students', authenticate, requireTeacher, userController.addStudent)
+router.get('/users/:email', authenticate, userController.getUserByEmail)
 
 export default router

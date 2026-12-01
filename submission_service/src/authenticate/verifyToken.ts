@@ -1,46 +1,18 @@
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 import jwksClient from 'jwks-rsa';
-import { JWT_SECRET } from '../index';
 
-/*
-const client = jwksClient({
-  jwksUri: 'http://keycloak:8080/realms/pavel_mernov_realm/protocol/openid-connect/certs'
-});
-*/
+const realm = process.env.KEYCLOAK_REALM ?? 'riscvcourse';
+const internalUrl = process.env.KEYCLOAK_URL ?? 'http://keycloak:8080';
+const issuer = process.env.KEYCLOAK_ISSUER ?? `https://auth.riscvcourse.ru/realms/${realm}`;
+const client = jwksClient({ jwksUri: `${internalUrl}/realms/${realm}/protocol/openid-connect/certs`, cache: true, rateLimit: true });
 
-/*
-function getKey(header: any, callback: any) {
-  console.log('KID:', header.kid);
-
-  client.getSigningKey(header.kid, (err, key) => {
-    if (err) {
-      console.log('JWKS error:', err);
-      return callback(err, null);
-    }
-
-    if (!key) {
-      return callback(new Error('No signing key found'), null);
-    }
-
-    console.log('Key found:', !!key);
-
-    const signingKey = key?.getPublicKey();
-
-    callback(null, signingKey);
+export function verifyToken(token: string): Promise<JwtPayload | null> {
+  return new Promise((resolve) => {
+    jwt.verify(token, (header, callback) => {
+      if (!header.kid) return callback(new Error('Token has no key id'));
+      client.getSigningKey(header.kid, (error, key) => callback(error, key?.getPublicKey()));
+    }, { algorithms: ['RS256'], issuer }, (error, payload) => {
+      resolve(!error && payload && typeof payload !== 'string' ? payload : null);
+    });
   });
-}
-  */
-
-export async function verifyToken(token: string): Promise<JwtPayload | null> {
-    try {
-        const payload = jwt.verify(token, JWT_SECRET);
-
-        if (typeof payload === "string") {
-            return null;
-        }
-
-        return payload;
-    } catch {
-        return null;
-    }
 }

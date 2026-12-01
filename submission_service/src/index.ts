@@ -9,6 +9,7 @@ import { sqlPool } from './sql/sqlPool';
 import { deleteSubmissionHandler, getPointsHandler, getSubmissionById, getSubmissionHandler, PostSubmissionHandler, putSubmission } from './controllers/submissionController.js';
 import { getMetrics, metricsMiddleware } from './controllers/metrics';
 import { authenticateTeacher } from './authenticate/authenticateTeacher';
+import { authenticateInternal } from './authenticate/authenticateInternal';
 
 dotenv.config()
 export const JWT_SECRET = process.env.JWT_SECRET ?? 'jwt-secret'
@@ -63,11 +64,15 @@ app.get('/api/points', getPointsHandler);
 // POST /api/submissions
 app.post('/api/submissions', PostSubmissionHandler);
 
+app.post('/api/internal/submissions', authenticateInternal, PostSubmissionHandler);
+
 // GET /api/submissions/{id}
 app.get('/api/submissions/:id', getSubmissionById);
 
 // PUT /api/submissions/{id}/verdict
 app.put('/api/submissions/:id/verdict',  putSubmission);
+
+app.put('/api/internal/submissions/:id/verdict', authenticateInternal, putSubmission);
 
 // DELETE /api/submissions/{id}
 app.delete('/api/submissions/:id', authenticateTeacher, deleteSubmissionHandler);

@@ -1,26 +1,80 @@
 openapi: 3.0.3
 info:
-  title: RISCV Course Platform API
-  version: 1.0.0
+  title: RISC-V Course Platform API
+  version: 1.1.0
   description: |
-    Центральный swagger-файл, объединяющий все сервисы:
-    - Auth Service
-    - Compilation Service    
-    - Contest Service
-    - Submission Service
-servers:
-  - url: http://localhost:8000
-    description: API Gateway
-paths: {}
-components:
-  schemas: {}
-tags:
-  - name: Auth Service
-  - name: Course Service
-  - name: Submission Service
-externalDocs:
-  description: Подробные спецификации сервисов
-  url: ./AuthService/swagger.yaml
-  url: ./ContestService/swagger.yaml
-  url: ./CompilationService/swagger.yaml
-  url: ./SubmissionService/swagger.yaml
+    Публичные маршруты Auth, Contest и Submission. Метрики Submission
+    описаны в submission_service/swagger.yaml.
+paths:
+  /api/register:
+    $ref: './auth_service/swagger.yaml#/paths/~1api~1register'
+    servers:
+      - url: https://auth.riscvcourse.ru
+  /api/login:
+    $ref: './auth_service/swagger.yaml#/paths/~1api~1login'
+    servers:
+      - url: https://auth.riscvcourse.ru
+  /api/logout:
+    $ref: './auth_service/swagger.yaml#/paths/~1api~1logout'
+    servers:
+      - url: https://auth.riscvcourse.ru
+  /api/refresh:
+    $ref: './auth_service/swagger.yaml#/paths/~1api~1refresh'
+    servers:
+      - url: https://auth.riscvcourse.ru
+  /api/students:
+    $ref: './auth_service/swagger.yaml#/paths/~1api~1students'
+    servers:
+      - url: https://auth.riscvcourse.ru
+  /api/users/{email}:
+    $ref: './auth_service/swagger.yaml#/paths/~1api~1users~1{email}'
+    servers:
+      - url: https://auth.riscvcourse.ru
+  /metrics:
+    $ref: './contest_service/swagger.yaml#/paths/~1metrics'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/contests:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1contests'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/contests/{contestId}:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1contests~1{contestId}'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/contests/{contestId}/tasks:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1contests~1{contestId}~1tasks'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/tasks/{taskId}:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1tasks~1{taskId}'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/tasks/{taskId}/teacher:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1tasks~1{taskId}~1teacher'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/tasks/{taskId}/tests:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1tasks~1{taskId}~1tests'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/tests/{idTest}:
+    $ref: './contest_service/swagger.yaml#/paths/~1api~1tests~1{idTest}'
+    servers:
+      - url: https://contests.riscvcourse.ru
+  /api/submissions:
+    $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions'
+    servers:
+      - url: https://submission.riscvcourse.ru
+  /api/points:
+    $ref: './submission_service/swagger.yaml#/paths/~1api~1points'
+    servers:
+      - url: https://submission.riscvcourse.ru
+  /api/submissions/{id}:
+    $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions~1{id}'
+    servers:
+      - url: https://submission.riscvcourse.ru
+  /api/submissions/{id}/verdict:
+    $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions~1{id}~1verdict'
+    servers:
+      - url: https://submission.riscvcourse.ru

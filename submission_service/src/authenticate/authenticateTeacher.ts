@@ -18,12 +18,9 @@ export async function authenticateTeacher(req : any, res : any, next : any) {
       return res.status(403).json({ error })
     }
 
-    const login = payload.login as string
-
-    console.log('Login: ' + login)
-
-    if (!login.endsWith('@hse.ru')) {
-      const error = `Access Denied. Invalid login. login: ${login}`
+    const roles = (payload.realm_access as { roles?: string[] } | undefined)?.roles ?? []
+    if (!roles.includes('teacher')) {
+      const error = 'Access Denied. Teacher role is required'
 
       logger.error('Authenticate teacher. ' + error)
       return res.status(403).json({ error })

@@ -1,7 +1,7 @@
 import { useParams } from "next/navigation"
 import { Navigate, useNavigate } from "../navigation"
 import { useAuth } from "../context/AuthContext"
-import { Button, colors, InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
+import { Button, InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
 import { useEffect, useState } from "react"
 import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
 import MultichoiceEditor from "../components/multichoiceEditor"
@@ -41,7 +41,7 @@ export default () => {
 
     const [tests, setTests, removeTests] = useLocalStorage<Test[]>('newTask:tests', [])
 
-    const { serverIp, contest } = useServerConnection()
+    const { contestApiUrl } = useServerConnection()
 
     const setChoiceAnswers = (answer : ChoiceAnswers) => {
         
@@ -94,7 +94,7 @@ export default () => {
                 return
             }
 
-            const url = `https://${serverIp}/${contest}/api/contests/${contestId}`    
+            const url = `${contestApiUrl}/contests/${contestId}`
             const method = 'GET'
 
             const response = await fetch(url, {
@@ -188,7 +188,7 @@ export default () => {
                             task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
                         }
 
-                        const url = `https://${serverIp}/${contest}/api/contests/${contestId}/tasks`
+                        const url = `${contestApiUrl}/contests/${contestId}/tasks`
 
                         const addedTask = await fetch(url, {
                             method: 'POST',
@@ -218,7 +218,7 @@ export default () => {
                         if (answer_type == 'code') {
                             tests.forEach(async test => {
 
-                                const url = `https://${serverIp}/${contest}/api/tasks/${taskId}/tests`
+                                const url = `${contestApiUrl}/tasks/${taskId}/tests`
 
                                 await fetch(url, {
                                     method: 'POST',
@@ -292,7 +292,8 @@ export default () => {
                         setTextError(false)
                         setText(e.target.value) 
                     }} 
-                    label="Введите текст задачи" 
+                    label="Введите текст задачи"
+                    className="create-task-text-field"
                     helperText={ textError ? "Текст задачи не может быть пустым" : "" }
                     error={textError}    
                 />
@@ -355,12 +356,17 @@ export default () => {
                         />
                 }
 
-                <Button 
-                    sx={{ background : colors.green[500], fontSize : '24px', fontWeight : 'bold' }}
+                <Button
+                    sx={{
+                        backgroundColor: 'var(--teal)',
+                        color: '#fff',
+                        minHeight: '3rem',
+                        '&:hover': { backgroundColor: '#0f5346' },
+                    }}
                     variant="contained"
                     onClick={fetchAddTask}
                 >
-                    Добавить задачу
+                    <span className="create-task-button-label">Добавить задачу</span>
                 </Button>
             </Stack>
         </Stack>

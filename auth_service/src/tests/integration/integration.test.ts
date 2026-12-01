@@ -11,7 +11,9 @@ const app = createApp();
 
 
 
-describe('auth (integration)', () => {
+const describeIntegration = process.env.RUN_INTEGRATION_TESTS === 'true' ? describe : describe.skip;
+
+describeIntegration('auth (integration)', () => {
 
   it('should login real user', async () => {
     const res = await request(app)

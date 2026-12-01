@@ -1,75 +1,41 @@
 import axios from "axios";
 import type { RequestHandler } from "express";
-import { CLIENT_ID, CLIENT_SECRET, KEYCLOAK_URL, REALM } from "../env";
-
-const STUDENT_EMAIL_DOMAIN = "@edu.hse.ru";
+import { CLIENT_ID, EMAIL_VERIFICATION_ENABLED, KEYCLOAK_URL, REALM } from "../env";
+import { getAdminAccessToken, keycloakAdminHeaders, type CourseRole } from "../keycloak";
 
 interface KeycloakUser {
   email?: string | null;
+  attributes?: Record<string, string[] | string | undefined>;
   [key: string]: unknown;
 }
 
-const getAdminAccessToken = async () => {
-  const response = await axios.post(
-    `${KEYCLOAK_URL}/realms/${REALM}/protocol/openid-connect/token`,
-    new URLSearchParams({
-      client_id: CLIENT_ID,
-      client_secret: CLIENT_SECRET,
-      grant_type: "client_credentials",
-    }),
-    {
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    }
-  );
-
-  return response.data.access_token as string;
+const getStringAttribute = (user: KeycloakUser, name: string): string | undefined => {
+  const value = user.attributes?.[name];
+  return Array.isArray(value) ? value[0] : value;
 };
 
 const getStudents: RequestHandler = async (req, res) => {
-  const authorization = req.headers.authorization;
-
-  if (!authorization?.trim()) {
+  if (!req.headers.authorization?.trim()) {
     res.status(401).json({ error: "Authorization header is required" });
     return;
   }
-
   try {
     const adminAccessToken = await getAdminAccessToken();
-
-    
-
-    const users: KeycloakUser[] = [];
-    const max = 100;
-    let first = 0;
-
-    for (;;) {
-      const response = await axios.get(
-        `${KEYCLOAK_URL}/admin/realms/${REALM}/users`,
-        {
-          headers: {
-            Authorization: `Bearer ${adminAccessToken}`,
-          },
-          params: {
-            first,
-            max,
-          },
-        }
-      );
-
-      const batch = Array.isArray(response.data) ? (response.data as KeycloakUser[]) : [];
-      users.push(...batch);
-
-      if (batch.length < max) {
-        break;
-      }
-
-      first += max;
-    }
-
-    const students = users.filter((user) =>
-      typeof user.email === "string" &&
-      user.email.toLowerCase().endsWith(STUDENT_EMAIL_DOMAIN)
+    const response = await axios.get(
+      `${KEYCLOAK_URL}/admin/realms/${REALM}/roles/student/users`,
+      { ...keycloakAdminHeaders(adminAccessToken), params: { first: 0, max: 1000 } },
     );
+    const users = Array.isArray(response.data) ? (response.data as KeycloakUser[]) : [];
+    const students = users.map((user: any) => {
+      const addedBy = getStringAttribute(user, "added_by");
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        ...(addedBy ? { added_by: addedBy } : {}),
+      };
+    });
 
     res.json(students);
   } catch (error) {
@@ -85,11 +51,14 @@ const getStudents: RequestHandler = async (req, res) => {
 };
 
 const getUserByEmail: RequestHandler = async (req, res) => {
-  const { email } = req.params;
-  const authorization = req.headers.authorization;
-
-  if (!authorization?.trim()) {
+  const email = String(req.params.email);
+  if (!req.headers.authorization?.trim()) {
     res.status(401).json({ error: "Authorization header is required" });
+    return;
+  }
+  const caller = req.authenticatedUser;
+  if (caller && !caller.roles.includes("teacher") && caller.email?.toLowerCase() !== email.toLowerCase()) {
+    res.status(403).json({ error: "You can only access your own profile" });
     return;
   }
 
@@ -128,8 +97,124 @@ const getUserByEmail: RequestHandler = async (req, res) => {
   }
 };
 
+interface CreateUserBody {
+  email?: string;
+  password?: string;
+  firstName?: string;
+  lastName?: string;
+  role?: CourseRole;
+}
+
+const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy?: string) => {
+  const email = body.email?.trim().toLowerCase();
+  const password = body.password;
+  const role = forcedRole ?? body.role;
+  if (!email || !/^\S+@\S+\.\S+$/.test(email)) return { status: 400, error: "Valid email is required" };
+  if (!password || password.length < 8) return { status: 400, error: "Password must contain at least 8 characters" };
+  if (role !== "student" && role !== "teacher") return { status: 400, error: "Role must be student or teacher" };
+
+  const adminToken = await getAdminAccessToken();
+  const headers = keycloakAdminHeaders(adminToken);
+  const createResponse = await axios.post(
+    `${KEYCLOAK_URL}/admin/realms/${REALM}/users`,
+    {
+      username: email,
+      email,
+      firstName: body.firstName?.trim(),
+      lastName: body.lastName?.trim(),
+      enabled: true,
+      emailVerified: !EMAIL_VERIFICATION_ENABLED,
+      requiredActions: EMAIL_VERIFICATION_ENABLED ? ["VERIFY_EMAIL"] : [],
+      credentials: [{ type: "password", value: password, temporary: forcedRole === "student" }],
+      ...(addedBy ? { attributes: { added_by: [addedBy] } } : {}),
+    },
+    headers,
+  );
+  const location = createResponse.headers.location as string | undefined;
+  let userId = location?.split("/").pop();
+  if (!userId) {
+    const lookup = await axios.get(`${KEYCLOAK_URL}/admin/realms/${REALM}/users`, {
+      ...headers,
+      params: { email, exact: true },
+    });
+    userId = lookup.data?.[0]?.id;
+  }
+  if (!userId) throw new Error("Keycloak did not return the created user id");
+
+  const userUrl = `${KEYCLOAK_URL}/admin/realms/${REALM}/users/${userId}`;
+  try {
+    const roleResponse = await axios.get(
+      `${KEYCLOAK_URL}/admin/realms/${REALM}/roles/${role}`,
+      headers,
+    );
+    await axios.post(`${userUrl}/role-mappings/realm`, [roleResponse.data], headers);
+    const actions = EMAIL_VERIFICATION_ENABLED
+      ? ["VERIFY_EMAIL", ...(forcedRole ? ["UPDATE_PASSWORD"] : [])]
+      : [];
+    if (actions.length) {
+      await axios.put(`${userUrl}/execute-actions-email`, actions, {
+        ...headers,
+        params: {
+          lifespan: 86400,
+          client_id: CLIENT_ID,
+          redirect_uri: "https://riscvcourse.ru/registration-confirmed",
+        },
+      });
+    }
+  } catch (error) {
+    try {
+      await axios.delete(userUrl, headers);
+    } catch {
+      console.error("Could not remove incomplete Keycloak registration", userId);
+    }
+    throw error;
+  }
+  return {
+    status: 201,
+    user: {
+      id: userId,
+      email,
+      firstName: body.firstName?.trim(),
+      lastName: body.lastName?.trim(),
+      role,
+      emailVerificationRequired: EMAIL_VERIFICATION_ENABLED,
+      ...(addedBy ? { added_by: addedBy } : {}),
+    },
+  };
+};
+
+const respondWithCreatedUser: RequestHandler = async (req, res) => {
+  try {
+    const result = await createUser(req.body);
+    if ("error" in result) return void res.status(result.status).json({ error: result.error });
+    res.status(201).json(result.user);
+  } catch (error) {
+    const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
+    console.error("Keycloak registration failed", details);
+    const status = axios.isAxiosError(error) && error.response?.status === 409 ? 409 : 502;
+    res.status(status).json({ error: status === 409 ? "A user with this email already exists" : "Failed to create user in Keycloak" });
+  }
+};
+
+const addStudent: RequestHandler = async (req, res) => {
+  try {
+    const teacherEmail = req.authenticatedUser?.email?.trim().toLowerCase();
+    if (!teacherEmail) return void res.status(400).json({ error: "Authenticated teacher email is required" });
+    const result = await createUser(req.body, "student", teacherEmail);
+    if ("error" in result) return void res.status(result.status).json({ error: result.error });
+    res.status(201).json(result.user);
+  } catch (error) {
+    const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
+    console.error("Keycloak student creation failed", details);
+    const status = axios.isAxiosError(error) && error.response?.status === 409 ? 409 : 502;
+    res.status(status).json({ error: status === 409 ? "A user with this email already exists" : "Failed to add student" });
+  }
+};
+
 
 export default {
   getStudents,
   getUserByEmail,
+  register: respondWithCreatedUser,
+  addStudent,
 };

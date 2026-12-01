@@ -1,23 +1,23 @@
 import {  createContext, useContext, type ReactNode } from "react"
 
 interface ServerContextType {
-    serverIp : string
     compilerUrl : string
-    contest : string
+    contestApiUrl : string
+    submissionApiUrl : string
+    checkApiUrl : string
     auth : string
+    authApiUrl : string
     mockAuth : string
-    submission : string
 }
 
-const serverIp = 'api.riscvcourse.ru'
-
 const serverContext : ServerContextType = {
-    serverIp,
     auth : 'auth',
+    authApiUrl : 'https://auth.riscvcourse.ru/api',
     compilerUrl : 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
-    contest : 'contest',
+    contestApiUrl : '/contest-api',
+    submissionApiUrl : 'https://submission.riscvcourse.ru/api',
+    checkApiUrl : 'https://check.riscvcourse.ru/api',
     mockAuth : 'mockauth',
-    submission : 'submission',
 }
 
 const ServerConnectionContext = createContext(serverContext)

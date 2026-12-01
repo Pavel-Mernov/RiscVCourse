@@ -6,7 +6,32 @@ info:
 tags:
   - name: Auth
   - name: Users
+servers:
+  - url: https://auth.riscvcourse.ru
 paths:
+  /api/register:
+    post:
+      tags: [Auth]
+      summary: Register a student or teacher in Keycloak
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created and assigned the requested realm role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '400':
+          description: Invalid registration data
+        '409':
+          description: Email already registered
+        '502':
+          description: Failed to create user in Keycloak
   /api/login:
     post:
       tags:
@@ -50,7 +75,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
-                error: Invalid credentials. Error: Request failed with status code 401
+                error: "Invalid credentials. Error: Request failed with status code 401"
   /api/refresh:
     post:
       tags:
@@ -88,8 +113,6 @@ paths:
       tags:
         - Auth
       summary: Clear refresh token cookie and log out from Keycloak if token is present
-      security:
-        - refreshTokenCookie: []
       responses:
         '204':
           description: Logout completed or no refresh token was present
@@ -97,17 +120,9 @@ paths:
     get:
       tags:
         - Users
-      summary: Return only users whose email ends with @edu.hse.ru
+      summary: Return users assigned the student realm role (teacher only)
       security:
         - bearerAuth: []
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer access token used for Keycloak admin API calls
-          schema:
-            type: string
-            example: Bearer eyJhbGciOi...
       responses:
         '200':
           description: Filtered list of student users
@@ -118,19 +133,76 @@ paths:
                 items:
                   $ref: '#/components/schemas/Student'
         '401':
-          description: Authorization header is missing
+          description: Bearer token is missing, invalid or expired
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: Authorization header is required
+        '403':
+          description: Teacher role is required
         '500':
           description: Failed to load users from Keycloak
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/KeycloakErrorResponse'
+    post:
+      tags: [Users]
+      summary: Create a student (teacher only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStudentRequest'
+      responses:
+        '201':
+          description: Student created with the teacher email stored in the Keycloak `added_by` user attribute
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '400':
+          description: Invalid student data or authenticated teacher has no email
+        '401':
+          description: Bearer token is missing, invalid or expired
+        '403':
+          description: Teacher role is required
+        '409':
+          description: Email already registered
+        '502':
+          description: Failed to add student in Keycloak
+  /api/users/{email}:
+    get:
+      tags: [Users]
+      summary: Look up a Keycloak profile by email
+      description: Teachers can look up other users. Other users can only look up their own profile.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: { type: string, format: email }
+      responses:
+        '200':
+          description: Keycloak user representation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeycloakUser'
+        '401':
+          description: Bearer token is missing, invalid or expired
+        '403':
+          description: Access to another user's profile is forbidden
+        '404':
+          description: User not found
+        '500':
+          description: Failed to load user from Keycloak
 components:
   securitySchemes:
     bearerAuth:
@@ -154,6 +226,23 @@ components:
         password:
           type: string
           example: secret
+    RegisterRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateStudentRequest'
+        - type: object
+          required: [role]
+          properties:
+            role:
+              type: string
+              enum: [student, teacher]
+    CreateStudentRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        firstName: { type: string }
+        lastName: { type: string }
     AccessTokenResponse:
       type: object
       required:
@@ -171,6 +260,28 @@ components:
         email:
           type: string
           example: student@edu.hse.ru
+        firstName: { type: string }
+        lastName: { type: string }
+        role: { type: string, enum: [student, teacher] }
+        added_by:
+          type: string
+          format: email
+          description: Email of the teacher who added the student; absent for self-registered students
+          example: teacher@edu.hse.ru
+      additionalProperties: true
+    KeycloakUser:
+      type: object
+      properties:
+        id: { type: string }
+        username: { type: string }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName: { type: string }
+        attributes:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
       additionalProperties: true
     ErrorResponse:
       type: object

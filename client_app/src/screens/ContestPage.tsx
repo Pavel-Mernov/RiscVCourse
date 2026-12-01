@@ -9,15 +9,15 @@ type CourseState = { course: Contest; steps: Task[]; recent: string | null } | '
 
 export default function ContestPage() {
   const { id } = useParams<{ id: string }>()
-  const { serverIp, contest } = useServerConnection()
-  const { isTokenValid, isUserValidTeacher } = useAuth()
+  const { contestApiUrl } = useServerConnection()
+  const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<CourseState | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    const url = `https://${serverIp}/${contest}/api/contests/${id}`
+    const url = `${contestApiUrl}/contests/${id}`
     async function load(): Promise<CourseState> {
       const response = await fetch(url, { signal: controller.signal })
       if (response.status === 404) return 'missing'
@@ -27,7 +27,11 @@ export default function ContestPage() {
       if ('error' in course) return 'missing'
       if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
 
-      const stepsResponse = await fetch(url + '/tasks', { signal: controller.signal })
+      const stepsResponse = await fetch(url + '/tasks', {
+        signal: controller.signal,
+        headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      })
+      if (stepsResponse.status === 401 || stepsResponse.status === 403) return 'forbidden'
       if (!stepsResponse.ok) return 'error'
       const steps: Task[] = await stepsResponse.json()
       if (!Array.isArray(steps)) return 'error'
@@ -47,18 +51,18 @@ export default function ContestPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, serverIp, contest, signedIn, teacher])
+  }, [id, contestApiUrl, signedIn, teacher, accessToken])
 
   const messages = {
-    missing: 'Курс не найден.',
-    forbidden: 'У вас нет доступа к этому курсу.',
-    error: 'Не удалось загрузить курс.',
+    missing: 'Контест не найден.',
+    forbidden: 'У вас нет доступа к этому контесту.',
+    error: 'Не удалось загрузить контест.',
   }
 
   if (!state || typeof state === 'string') {
     return <section className="frame content">
       <Link href="/contests">← Каталог</Link>
-      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем курс…'}</p>
+      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем контест…'}</p>
     </section>
   }
 
@@ -86,7 +90,7 @@ export default function ContestPage() {
           <Link className="action" href={`/contests/${id}/create-task`}>Добавить шаг</Link>
         </div>}
       </div>
-      <div className="workspace">
+      <div className={teacher ? undefined : 'workspace'}>
         <section className="surface">
           <h2>Программа</h2>
           {steps.length ? <ol className="step-list">
@@ -99,15 +103,15 @@ export default function ContestPage() {
                 </Link>
               </li>
             ))}
-          </ol> : <p>В курсе пока нет шагов.</p>}
+          </ol> : <p>В контесте пока нет шагов.</p>}
         </section>
-        <aside className="surface sidebar">
+        {!teacher && <aside className="surface sidebar">
           <h2>Ваше обучение</h2>
           <p>{lastStep ? `Последний открытый шаг: ${lastStep.name}` : 'Начните с первого шага программы.'}</p>
-          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать курс'}</Link>}
+          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать контест'}</Link>}
           {signedIn && <Link className="quiet-button" href="/report">Посмотреть оценки</Link>}
           {course.deadline && <p className="muted">Дедлайн <time dateTime={course.deadline}>{new Date(course.deadline).toLocaleString('ru-RU')}</time></p>}
-        </aside>
+        </aside>}
       </div>
     </section>
   )

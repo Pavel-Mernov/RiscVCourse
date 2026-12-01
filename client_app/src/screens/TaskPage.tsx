@@ -11,14 +11,21 @@ import StudyHints from '../components/StudyHints'
 import UrlText from '../components/urlText'
 import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
-import type { Contest, Task, Test } from '../types/types'
+import type { ChoiceAnswers, CodeData, Contest, MultichoiceAnswer, MultichoiceAnswers, Task, Test, TextAnswer } from '../types/types'
 
-type TaskState = { task: Task; course: Contest; tests: Test[] } | 'missing' | 'forbidden' | 'error'
+type ViewTask = Omit<Task, 'answer_type' | 'task_data'> & (
+  | { answer_type: 'theory'; task_data?: undefined }
+  | { answer_type: 'choice'; task_data?: Pick<ChoiceAnswers, 'answers' | 'points'> }
+  | { answer_type: 'multichoice'; task_data?: Pick<MultichoiceAnswers, 'points'> & { answers: Pick<MultichoiceAnswer, 'answer'>[] } }
+  | { answer_type: 'text'; task_data?: Pick<TextAnswer, 'attempts' | 'points'> }
+  | { answer_type: 'code'; task_data?: CodeData & { tests?: Test[] } }
+)
+type TaskState = { task: ViewTask; course: Contest } | 'missing' | 'forbidden' | 'error'
 
 export default function TaskPage() {
   const { id } = useParams<{ id: string }>()
-  const { serverIp, contest } = useServerConnection()
-  const { isTokenValid, isUserValidTeacher } = useAuth()
+  const { contestApiUrl } = useServerConnection()
+  const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<TaskState | null>(null)
@@ -26,14 +33,14 @@ export default function TaskPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    const options = { signal: controller.signal }
-    const api = `https://${serverIp}/${contest}/api`
+    const options = { signal: controller.signal, headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined }
+    const api = contestApiUrl
     async function load(): Promise<TaskState> {
       const response = await fetch(`${api}/tasks/${id}`, options)
       if (response.status === 404) return 'missing'
       if (response.status === 401 || response.status === 403) return 'forbidden'
       if (!response.ok) return 'error'
-      const task: Task | { error: unknown } = await response.json()
+      const task: ViewTask | { error: unknown } = await response.json()
       if ('error' in task) return 'missing'
 
       const courseResponse = await fetch(`${api}/contests/${task.contest_id}`, options)
@@ -42,11 +49,7 @@ export default function TaskPage() {
       const course: Contest = await courseResponse.json()
       if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
 
-      const testsResponse = task.answer_type === 'code' ? await fetch(`${api}/tasks/${id}/tests`, options) : null
-      if (testsResponse && !testsResponse.ok) return 'error'
-      const tests: Test[] = testsResponse ? await testsResponse.json() : []
-      if (!Array.isArray(tests)) return 'error'
-      return { task, course, tests }
+      return { task, course }
     }
 
     load().then((value) => {
@@ -63,7 +66,7 @@ export default function TaskPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, serverIp, contest, signedIn, teacher])
+  }, [id, contestApiUrl, signedIn, teacher, accessToken])
 
   const messages = {
     missing: 'Задача не найдена.',
@@ -77,7 +80,7 @@ export default function TaskPage() {
     </p>
   }
 
-  const { task, course, tests } = state
+  const { task, course } = state
   if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) {
     return <p className="frame content" role="alert">{messages.forbidden}</p>
   }
@@ -103,14 +106,14 @@ export default function TaskPage() {
             </Button>
           )}
           <div><UrlText>{task.text}</UrlText></div>
-          {type === 'choice' && data && 'correct_answer' in data &&
+          {type === 'choice' && data &&
             <ChoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
-          {type === 'multichoice' && data && 'answers' in data && !('correct_answer' in data) &&
+          {type === 'multichoice' && data &&
             <MultichoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
-          {type === 'text' && data && 'correct_answers' in data &&
+          {type === 'text' && data &&
             <TextAnswersTaskView taskId={id} taskName={name} taskData={data} />}
           {type === 'code' && data &&
-            <CodeTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} tests={tests} />}
+            <CodeTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.tests ?? []} />}
         </article>
         <aside id="lesson-hints"><StudyHints type={type} /></aside>
       </div>

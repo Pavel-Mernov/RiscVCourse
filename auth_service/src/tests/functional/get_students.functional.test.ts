@@ -19,7 +19,7 @@ describe("getStudents (functional)", () => {
     expect(res.body).toEqual({ error: "Authorization header is required" });
   });
 
-  it("GET /students returns only students with @edu.hse.ru email", async () => {
+  it("GET /students returns members of the student realm role", async () => {
     mockedAxios.post.mockResolvedValueOnce({
       data: {
         access_token: "service-token",
@@ -29,7 +29,6 @@ describe("getStudents (functional)", () => {
     mockedAxios.get.mockResolvedValueOnce({
       data: [
         { id: "1", email: "student1@edu.hse.ru" },
-        { id: "2", email: "teacher@hse.ru" },
       ],
     });
 

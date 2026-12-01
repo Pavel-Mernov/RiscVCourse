@@ -67,14 +67,14 @@ interface Props {
     taskId : string
     taskName : string
     deadline ?: string
-    taskData : TextAnswer
+    taskData : Pick<TextAnswer, 'attempts' | 'points'>
 }
 
-export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, attempts, points } } : Props) => {
+export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props) => {
 
     const [answer, setAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 
-    const [isCorrectAnswerShown, setCorrectAnswerShown] = useState(false)
+    const [answerVerdict, setAnswerVerdict] = useState<'OK' | 'WA' | null>(null)
 
     const { isTokenValid, getLogin } = useAuth()
 
@@ -82,9 +82,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
 
     const [emptyCodeError, setEmptyCodeError] = useState(false)
 
-    const { serverIp, submission } = useServerConnection()
-
-    const isDeadlineExpired = () => deadline && Date.now() > +(new Date(deadline))
+    const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
     useEffect(() => { 
 
@@ -94,7 +92,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
 
         const fetchSubmissions = async () => {
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions?userId=${getLogin()}&taskId=${taskId}`
+            const submissionUrl1 = `${submissionApiUrl}/submissions?userId=${getLogin()}&taskId=${taskId}`
             const submissionMethod1 = 'GET'        
 
             const text = await fetch(submissionUrl1, {
@@ -116,7 +114,6 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
         fetchSubmissions()
     }, [])
 
-    const isAnswerCorrect = () => correct_answers.filter(ans => ans.trim() == answer.trim()).length != 0
 
     const sendAnswer = async () => {
 
@@ -125,9 +122,8 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
             return
         }
 
-        setCorrectAnswerShown(true)
 
-        if (!isTokenValid) return
+        if (!isTokenValid()) return
 
         const login = getLogin()
 
@@ -136,17 +132,10 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
 
         if (answer.trim() === '') return
 
-            const submissionUrl1 = `https://${serverIp}/${submission}/api/submissions`
+            const submissionUrl1 = `${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`
             const submissionMethod1 = 'POST'
 
-            const submissionBody1 = {
-                task_id: taskId,
-                student_id: getLogin(),
-                text: answer.trim(),
-                verdict: isAnswerCorrect() ? 'OK' : 'WA',
-                points: !isTokenValid() || points === undefined || isDeadlineExpired() ? undefined :
-                    isAnswerCorrect() ? points : 0, 
-            }
+            const submissionBody1 = { answer: answer.trim() }
 
             try {
             const text = await fetch(submissionUrl1, {
@@ -161,6 +150,7 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
             const data = JSON.parse(text)
 
             if (!('error' in data)) {
+                setAnswerVerdict(data.verdict === 'OK' || data.verdict === 'WA' ? data.verdict : null)
                 setSubmissions([data as Submission, ...submissions])
                 
             }
@@ -199,15 +189,15 @@ export default ({ taskId, taskName, deadline, 'taskData' : { correct_answers, at
                     value={answer}
                     onChange={(e) => { 
                         setAnswer(e.target.value)
-                        setCorrectAnswerShown(false)
+                        setAnswerVerdict(null)
                         setEmptyCodeError(false)
                     }}
                 />
                 {
-                    isCorrectAnswerShown && isAnswerCorrect() && <Correct />
+                    answerVerdict === 'OK' && <Correct />
                 }
                 {
-                    isCorrectAnswerShown && !isAnswerCorrect() && <Wrong />
+                    answerVerdict === 'WA' && <Wrong />
                 }
             </Stack>
             </Stack>

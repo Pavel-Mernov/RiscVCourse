@@ -7,6 +7,7 @@ COPY package*.json ./
 RUN --mount=type=cache,id=riscvcourse-npm,target=/root/.npm,sharing=locked \
     npm ci --prefer-offline --no-audit --no-fund --loglevel=http
 COPY . .
+ARG CONTEST_API_UPSTREAM
 RUN npm run build
 
 FROM node:22-alpine AS runner

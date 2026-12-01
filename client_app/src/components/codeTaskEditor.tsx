@@ -1,5 +1,5 @@
 import CloseIcon from "@mui/icons-material/Close"
-import { Box, TextField, IconButton, Button, colors, Stack } from "@mui/material";
+import { Box, TextField, IconButton, Button, Stack } from "@mui/material";
 import type { CodeData, Test } from "../types/types";
 
 
@@ -151,12 +151,13 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
                     paddingLeft : '25px',
                     paddingRight : '25px',
                     borderRadius : '10px',
-                    background : colors.green[400],
+                    backgroundColor: 'var(--teal)',
+                    '&:hover': { backgroundColor: '#0f5346' },
                     fontSize : '18px',
-                    fontWeight : 'semiBold'
+                    color: '#fff'
                 }}
         >
-        Добавить тест
+        <span className="add-answer-label">Добавить тест</span>
       </Button>
 
     

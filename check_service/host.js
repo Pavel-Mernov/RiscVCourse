@@ -1,0 +1,149 @@
+const http = require('node:http')
+
+const env = process.env
+const maxBodyBytes = 12 * 1024
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', chunk => {
+      size += chunk.length
+      if (size > maxBodyBytes) {
+        reject(Object.assign(new Error('Request body is too large'), { status: 413 }))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {})
+      } catch {
+        reject(Object.assign(new Error('Invalid JSON body'), { status: 400 }))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+async function startServer(handler) {
+  const server = http.createServer(async (req, res) => {
+    const allowedOrigins = new Set([
+      env.FRONTEND_ORIGIN || 'https://riscvcourse.ru',
+      'https://www.riscvcourse.ru',
+      'http://localhost:5173',
+    ])
+    const origin = req.headers.origin
+    if (origin && allowedOrigins.has(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end()
+      return
+    }
+    try {
+      const url = new URL(req.url, 'http://check-service')
+      const request = {
+        method: req.method,
+        path: url.pathname,
+        query: Object.fromEntries(url.searchParams),
+        headers: req.headers,
+        body: req.method === 'POST' ? await readBody(req) : {},
+      }
+      const result = await handler(request)
+      res.writeHead(result.status || 200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify(result.body ?? {}))
+    } catch (error) {
+      const status = Number(error?.status) || 500
+      console.error(error)
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ error: status === 500 ? 'Internal check service error' : error.message }))
+    }
+  })
+  server.listen(Number(env.PORT || 3006), '0.0.0.0', () => {
+    console.log(`Check Service running on port ${env.PORT || 3006}`)
+  })
+}
+
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, {
+    method: options.method || 'GET',
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  })
+  const payload = await response.json().catch(() => ({}))
+  return response.ok ? payload : { status: response.status, error: payload.error || `Upstream returned ${response.status}` }
+}
+
+async function compileCode(url, request) {
+  const payload = new TextEncoder().encode(JSON.stringify({
+    code: request.code,
+    input: request.input,
+    timeoutMs: request.timeout,
+  }))
+  const frame = new Uint8Array(5 + payload.length)
+  new DataView(frame.buffer).setUint32(1, payload.length)
+  frame.set(payload, 5)
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/grpc-web+json', 'X-Grpc-Web': '1' },
+    body: frame,
+    signal: AbortSignal.timeout(120_000),
+  })
+  if (!response.ok) return { error: `Compiler returned HTTP ${response.status}` }
+
+  const buffer = await response.arrayBuffer()
+  const view = new DataView(buffer)
+  const decoder = new TextDecoder()
+  let status = response.headers.get('grpc-status')
+  let message = response.headers.get('grpc-message')
+  let result
+  for (let offset = 0; offset < buffer.byteLength;) {
+    if (buffer.byteLength - offset < 5) return { error: 'Incomplete gRPC-Web header' }
+    const flags = view.getUint8(offset)
+    const size = view.getUint32(offset + 1)
+    offset += 5
+    if (size > buffer.byteLength - offset) return { error: 'Incomplete gRPC-Web response' }
+    const body = decoder.decode(new Uint8Array(buffer, offset, size))
+    offset += size
+    if (flags === 0) result = JSON.parse(body)
+    if (flags === 128) {
+      for (const line of body.split('\r\n')) {
+        const separator = line.indexOf(':')
+        if (separator < 0) continue
+        const value = line.slice(separator + 1).trim()
+        if (line.slice(0, separator).toLowerCase() === 'grpc-status') status = value
+        if (line.slice(0, separator).toLowerCase() === 'grpc-message') message = value
+      }
+    }
+  }
+  if (status !== '0' || !result) return { error: message ? decodeURIComponent(message) : `gRPC status ${status || '?'}` }
+  return { output: result.output || '', error: result.error || '' }
+}
+
+module.exports = {
+  startServer,
+  requestJson,
+  compileCode,
+  contestUrl: () => env.CONTEST_SERVICE_URL || 'http://contest-service:3002',
+  submissionUrl: () => env.SUBMISSION_SERVICE_URL || 'http://submission-service:3004',
+  compilerUrl: () => env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
+  internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
+  encode: encodeURIComponent,
+  trim: value => String(value ?? '').trim(),
+  timeoutFor: value => value == null ? undefined : Number(value) + 2000,
+  isExpired: value => Date.now() > Date.parse(value),
+  correctAnswerNumbers: answers => answers.flatMap((answer, index) => answer.is_correct ? [index] : []),
+  sameNumberSet: (left, right) => Array.isArray(left) && left.length === right.length && [...left].sort((a, b) => a - b).every((value, index) => value === right[index]),
+  hasTrimmedAnswer: (answers, answer) => Array.isArray(answers) && answers.some(value => String(value).trim() === String(answer ?? '').trim()),
+  submissionText: (body, task) => {
+    if (body.answer != null) return body.answer
+    if (body.answerNumber != null) return task.task_data.answers[body.answerNumber]
+    return (body.answers || []).map(index => task.task_data.answers[index]?.answer).filter(value => value != null)
+  },
+  withVerdict: (submission, verdict, points) => ({ ...submission, verdict, ...(points == null ? {} : { points }) }),
+}
