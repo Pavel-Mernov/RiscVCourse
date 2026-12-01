@@ -3,7 +3,7 @@ import StudentLink from "../components/titleLink"
 import { useAuth } from "../context/AuthContext";
 import { Navigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Student = {
     email : string
@@ -12,14 +12,43 @@ type Student = {
 }
 
 export default function TeacherReportPage() {
-    const { isTokenValid, isUserValidTeacher } = useAuth()
+    const { isTokenValid, isUserValidTeacher, accessToken, setAccessToken } = useAuth()
 
     const [students, setStudents] = useState<Student[] | undefined>(undefined)
     const [error, setError] = useState('')
+    const [saving, setSaving] = useState(false)
 
     const { authApiUrl } = useServerConnection()
 
-    const { accessToken } = useAuth()
+    const refreshInFlight = useRef<Promise<string | undefined> | null>(null)
+    const requestStudents = useCallback(async (init: RequestInit = {}) => {
+        const url = `${authApiUrl}/students`
+        const send = (token: string) => {
+            const headers = new Headers(init.headers)
+            headers.set('Authorization', `Bearer ${token}`)
+            return fetch(url, { ...init, headers })
+        }
+        if (!accessToken) return new Response(null, { status: 401 })
+
+        const response = await send(accessToken)
+        if (response.status !== 401) return response
+
+        refreshInFlight.current ??= (async () => {
+            const refresh = await fetch(`${authApiUrl}/refresh`, {
+                method: 'POST',
+                credentials: 'include',
+                signal: AbortSignal.timeout(8000),
+            })
+            if (!refresh.ok) return undefined
+            const result = await refresh.json()
+            if (typeof result.accessToken !== 'string' || !result.accessToken) return undefined
+            setAccessToken(result.accessToken)
+            return result.accessToken as string
+        })().finally(() => { refreshInFlight.current = null })
+
+        const token = await refreshInFlight.current
+        return token ? send(token) : response
+    }, [accessToken, authApiUrl, setAccessToken])
 
     useEffect(() => {
         if ( !accessToken || !isUserValidTeacher() || !isTokenValid()) {
@@ -28,15 +57,8 @@ export default function TeacherReportPage() {
 
         const fetchStudents = async () => {
             try {
-                const url = `${authApiUrl}/students`
-
-                const studentsList = await fetch(url, {
-                    method : 'GET',
-                    headers : {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`
-                    }
-                })
+                const studentsList = await requestStudents()
+                if (!studentsList.ok) return
 
                 const studentsData = await studentsList.json()
                     .then(data => data as any[])
@@ -56,23 +78,35 @@ export default function TeacherReportPage() {
         }
 
         fetchStudents()
-    }, [accessToken, authApiUrl])
+    }, [requestStudents])
 
     async function addStudent(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        if (!accessToken) return
+        if (saving) return
         const formElement = event.currentTarget
         const form = new FormData(formElement)
         setError('')
-        const response = await fetch(`${authApiUrl}/students`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
-            body: JSON.stringify(Object.fromEntries(form)),
-        })
-        const result = await response.json().catch(() => ({}))
-        if (!response.ok) { setError(result.error || 'Не удалось добавить студента'); return }
-        setStudents(current => [...(current ?? []), result])
-        formElement.reset()
+        setSaving(true)
+        try {
+            const response = await requestStudents({
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.fromEntries(form)),
+            })
+            const result = await response.json().catch(() => ({}))
+            if (!response.ok) {
+                setError(response.status === 401
+                    ? 'Сессию не удалось подтвердить. Войдите в аккаунт преподавателя заново.'
+                    : result.error || 'Не удалось добавить студента')
+                return
+            }
+            setStudents(current => [...(current ?? []).filter(student => student.email !== result.email), result])
+            formElement.reset()
+        } catch {
+            setError('Не удалось получить ответ сервера. Проверьте список студентов перед повторной отправкой.')
+        } finally {
+            setSaving(false)
+        }
     }
 
     if (!isTokenValid()) {
@@ -118,7 +152,9 @@ export default function TeacherReportPage() {
                 <TextField name="email" label="Email" type="email" required />
                 <TextField name="password" label="Временный пароль (минимум 8 символов)" type="password" inputProps={{ minLength: 8 }} required />
                 {error && <p role="alert">{error}</p>}
-                <Button type="submit" variant="contained">Добавить</Button>
+                <Button type="submit" variant="contained" disabled={saving}>
+                    <span style={{ fontWeight: 600 }}>{saving ? 'Добавляем…' : 'Добавить'}</span>
+                </Button>
             </Stack>
 
             <Stack

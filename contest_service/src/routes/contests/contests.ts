@@ -8,6 +8,11 @@ import logger from '../../logger/logger'
 
 const router = Router()
 
+const isEmailList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(email => typeof email === 'string' && /^\S+@\S+$/.test(email.trim()))
+
+const normalizeEmails = (emails: string[]) => [...new Set(emails.map(email => email.trim().toLowerCase()))]
+
 router.get('/contests', async (_, res) => {
 
   logger.info('GET /contests')
@@ -57,7 +62,23 @@ router.post('/contests', authenticateTeacher, async (req, res) => {
     return res.status(400).json({ error })
   }
 
-  const contest: Contest = { ...body, id: uuid(), forTeachers: body.forTeachers ?? [] }
+  const author: unknown = res.locals.teacherEmail
+  if (typeof author !== 'string' || !isEmailList([author])) {
+    return res.status(403).json({ error: 'Teacher email is required' })
+  }
+  if ((body.canRead !== undefined && !isEmailList(body.canRead)) ||
+      (body.canWrite !== undefined && !isEmailList(body.canWrite))) {
+    return res.status(400).json({ error: 'canRead and canWrite must be arrays of emails' })
+  }
+
+  const { title, description, deadline, authorized_only, number, is_active } = body
+  const contest: Contest = {
+    id: uuid(), title, is_active,
+    ...Object.fromEntries(Object.entries({ description, deadline, authorized_only, number })
+      .filter(([, value]) => value !== undefined)),
+    ...(body.canRead === undefined ? {} : { canRead: normalizeEmails(body.canRead) }),
+    canWrite: normalizeEmails([author, ...(body.canWrite ?? [])]),
+  }
 
 
   //contests.push(contest)
@@ -115,8 +136,8 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
 
   const contests = await getContests()
 
-  const index = contests.findIndex(c => c.id === contestId)
-  if (index === -1) {
+  const existing = contests.find(c => c.id === contestId)
+  if (!existing) {
     const error = 'Contest not found'
 
     logger.error(requestString + '. ' + error)
@@ -124,9 +145,20 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
   }
 
   try {
-    const updatedContest = { ...contests[index], ...updatedData, id: contestId }
+    const { title, description, deadline, authorized_only, number, is_active, canRead, canWrite } = updatedData
+    if ((canRead !== undefined && !isEmailList(canRead)) ||
+        (canWrite !== undefined && !isEmailList(canWrite))) {
+      return res.status(400).json({ error: 'canRead and canWrite must be arrays of emails' })
+    }
+    const fields = { title, description, deadline, authorized_only, number, is_active }
+    const updatedContest: Contest = {
+      ...existing,
+      ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
+      ...(canRead === undefined ? {} : { canRead: normalizeEmails(canRead) }),
+      ...(canWrite === undefined ? {} : { canWrite: normalizeEmails([...existing.canWrite.slice(0, 1), ...canWrite]) }),
+    }
 
-    await updateContest(updatedContest as Contest)
+    await updateContest(updatedContest)
 
     logger.info(requestString + '. Update Successful. ' + JSON.stringify(updateContest))
     res.status(200).json(updatedContest)

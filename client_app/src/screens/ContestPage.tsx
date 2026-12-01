@@ -90,7 +90,7 @@ export default function ContestPage() {
           <Link className="action" href={`/contests/${id}/create-task`}>Добавить шаг</Link>
         </div>}
       </div>
-      <div className="workspace">
+      <div className={teacher ? undefined : 'workspace'}>
         <section className="surface">
           <h2>Программа</h2>
           {steps.length ? <ol className="step-list">
@@ -105,13 +105,13 @@ export default function ContestPage() {
             ))}
           </ol> : <p>В контесте пока нет шагов.</p>}
         </section>
-        <aside className="surface sidebar">
+        {!teacher && <aside className="surface sidebar">
           <h2>Ваше обучение</h2>
           <p>{lastStep ? `Последний открытый шаг: ${lastStep.name}` : 'Начните с первого шага программы.'}</p>
           {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать контест'}</Link>}
           {signedIn && <Link className="quiet-button" href="/report">Посмотреть оценки</Link>}
           {course.deadline && <p className="muted">Дедлайн <time dateTime={course.deadline}>{new Date(course.deadline).toLocaleString('ru-RU')}</time></p>}
-        </aside>
+        </aside>}
       </div>
     </section>
   )

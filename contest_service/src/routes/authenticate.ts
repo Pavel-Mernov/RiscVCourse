@@ -62,6 +62,7 @@ export async function authenticateTeacher(req : any, res : any, next : any) {
       return res.status(403).json({ error })
     }
 
+    res.locals.teacherEmail = payload.email
     next()
   } catch (e : any) {
     const error = JSON.stringify(e)

@@ -17,7 +17,7 @@ export default function Navbar() {
     { href: '/contests', label: 'Каталог' },
     ...(signedIn ? [{
       href: isUserValidTeacher() ? '/report/teacher' : '/report',
-      label: isUserValidTeacher() ? 'Успеваемость' : 'Моё обучение',
+      label: isUserValidTeacher() ? 'Студенты' : 'Моё обучение',
     }] : []),
     { href: '/playground', label: 'Песочница' },
   ]
