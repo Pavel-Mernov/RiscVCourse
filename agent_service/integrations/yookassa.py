@@ -17,6 +17,7 @@ REST_URL = "https://api.yookassa.ru/v3/payments"
 logger = logging.getLogger(__name__)
 
 TOOLS = {"create_payment", "get_payment", "get_payments_list"}
+LIST_ALIAS = "get_payments"
 
 
 class ProviderUnavailable(Exception):
@@ -71,7 +72,7 @@ class YooKassa:
                 tools[tool.name] = tool.inputSchema
             cursor = result.nextCursor
             if not cursor:
-                for name in TOOLS.intersection(tools):
+                for name in (TOOLS | {LIST_ALIAS}).intersection(tools):
                     validate_schema(tools[name])
                 return tools
         raise ProviderUnavailable("too many tool schema pages")
@@ -80,15 +81,29 @@ class YooKassa:
         async with self._session() as session:
             return await self._catalog(session)
 
-    async def _call(self, name, arguments):
+    @staticmethod
+    def tool_names(schemas):
+        names = {name: name for name in TOOLS}
+        if "get_payments_list" not in schemas and LIST_ALIAS in schemas:
+            names["get_payments_list"] = LIST_ALIAS
+        missing = sorted(name for name, actual in names.items() if actual not in schemas)
+        if missing:
+            raise VerificationError(f"Required MCP tools unavailable: {', '.join(missing)}")
+        return names
+
+    async def _call(self, name, arguments, proof=None):
         async with self._session() as session:
             schemas = await self._catalog(session)
-            if not TOOLS.issubset(schemas):
-                raise InvalidToolSchema("Required MCP tools unavailable")
-            if name == "create_payment" and {"create_invoice", "get_invoice"} & schemas.keys():
-                raise InvalidToolSchema("Create requires the test store tool catalog")
-            validate_schema(schemas[name], arguments)
-            return decode(await session.call_tool(name, arguments))
+            actual = self.tool_names(schemas)[name]
+            validate_schema(schemas[actual], arguments)
+            if name == "create_payment":
+                if proof is None:
+                    raise VerificationError("Test shop proof required before creating a payment")
+                lookup = {"id": proof["id"]}
+                validate_schema(schemas["get_payment"], lookup)
+                control = decode(await session.call_tool("get_payment", lookup))
+                self._check_test_proof(proof, control)
+            return decode(await session.call_tool(actual, arguments))
 
     def schemas(self):
         try:
@@ -96,11 +111,11 @@ class YooKassa:
         except Exception as exc:
             raise ProviderUnavailable("MCP tools/list failed") from exc
 
-    def _invoke(self, name, args):
+    def _invoke(self, name, args, proof=None):
         if name not in TOOLS:
             raise ValueError("tool unavailable")
         try:
-            result = async_to_sync(self._call)(name, args)
+            result = async_to_sync(self._call)(name, args, proof)
         except Exception as exc:
             logger.warning("MCP tool failed: %s", name)
             raise ProviderUnavailable(f"MCP {name} failed") from exc
@@ -161,30 +176,35 @@ class YooKassa:
         return identifier
 
     def verify_test_catalog(self):
-        schemas = self.schemas()
-        if not TOOLS.issubset(schemas) or {"create_invoice", "get_invoice"} & schemas.keys():
-            raise VerificationError("MCP tool catalog does not match the test shop")
+        self.tool_names(self.schemas())
 
-    def verify_test_shop(self):
-        self.verify_test_catalog()
+    def _read_test_probe(self):
         probe = settings.YOOKASSA_TEST_PROBE_PAYMENT_ID
         if not probe:
             saved = YooKassaTestProbe.objects.filter(shop_id=settings.YOOKASSA_TEST_SHOP_ID)
             probe = saved.values_list("payment_id", flat=True).first()
             if probe is None:
                 raise VerificationError("Run prepare_test_shop first")
-        probe = str(probe)
-        rest, mcp = self.read_test_payment(probe), self.get(probe)
+        return self.read_test_payment(str(probe))
+
+    @staticmethod
+    def _check_test_proof(rest, mcp):
         if rest["id"] != mcp.get("id") or rest.get("amount") != mcp.get("amount"):
             raise VerificationError("MCP token does not match the test shop proof")
+
+    def verify_test_shop(self):
+        self.verify_test_catalog()
+        proof = self._read_test_probe()
+        self._check_test_proof(proof, self.get(proof["id"]))
 
     def create(self, amount, currency, description):
         if not settings.PAYMENTS_ENABLED or settings.PAYMENTS_MODE != "test":
             raise VerificationError("Test checkout disabled")
+        proof = self._read_test_probe()
         return self._invoke("create_payment", {
             "amount": {"value": str(amount), "currency": currency},
             "description": description,
-        })
+        }, proof=proof)
 
     def get(self, identifier):
         return self._invoke("get_payment", {"id": payment_id(identifier)})

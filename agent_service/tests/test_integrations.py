@@ -1,7 +1,9 @@
 import json
+from contextlib import asynccontextmanager
 
 import httpx
 import pytest
+from asgiref.sync import async_to_sync
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from mcp.types import CallToolResult, TextContent
@@ -17,13 +19,40 @@ def test_mcp_decodes_documented_result_shapes():
         decode(CallToolResult(content=[], isError=True))
 
 
-def test_test_shop_blocks_invoice_catalog(monkeypatch):
+def test_live_mcp_catalog_resolves_alias_and_checks_shop_before_create(monkeypatch):
     provider = YooKassa()
-    monkeypatch.setattr(provider, "schemas", lambda: dict.fromkeys([
-        "get_payment", "get_payments_list", "create_payment", "create_invoice",
-    ]))
-    with pytest.raises(VerificationError):
-        provider.verify_test_shop()
+    schema = {"type": "object"}
+    schemas = dict.fromkeys(["get_payment", "get_payments", "create_payment", "create_invoice", "get_invoice"], schema)
+    calls = []
+    proof = {"id": "probe", "amount": {"value": "1.00", "currency": "RUB"}}
+    observed = {**proof, "id": "different"}
+
+    class Session:
+        async def call_tool(self, name, arguments):
+            calls.append(name)
+            return CallToolResult(content=[], structuredContent=observed)
+
+    @asynccontextmanager
+    async def session():
+        yield Session()
+
+    async def catalog(active_session):
+        return schemas
+
+    monkeypatch.setattr(provider, "_session", session)
+    monkeypatch.setattr(provider, "_catalog", catalog)
+    call = async_to_sync(provider._call)
+
+    assert call("get_payments_list", {}) == observed
+    with pytest.raises(VerificationError, match="proof required"):
+        call("create_payment", {})
+    with pytest.raises(VerificationError, match="does not match"):
+        call("create_payment", {}, proof)
+    assert calls == ["get_payments", "get_payment"]
+
+    observed.update(proof)
+    call("create_payment", {}, proof)
+    assert calls[-2:] == ["get_payment", "create_payment"]
 
 
 def test_deepseek_rejects_parameters_and_unknown_tools(settings):

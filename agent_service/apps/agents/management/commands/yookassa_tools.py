@@ -15,9 +15,10 @@ class Command(BaseCommand):
         provider = YooKassa()
         try:
             schemas = provider.schemas()
+            names = provider.tool_names(schemas)
             if options["verify_test_shop"]:
                 provider.verify_test_shop()
                 self.stdout.write("Test shop ownership verified.")
         except (ProviderUnavailable, VerificationError) as exc:
             raise CommandError(str(exc)) from None
-        self.stdout.write(json.dumps({name: schemas.get(name) for name in sorted(TOOLS)}, indent=2))
+        self.stdout.write(json.dumps({name: schemas[names[name]] for name in sorted(TOOLS)}, indent=2))
