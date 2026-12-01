@@ -309,7 +309,8 @@ export default () => {
                         backgroundColor: 'var(--teal)',
                         color: '#fff',
                         fontSize: '1rem',
-                        fontWeight: 700,
+                        fontFamily: 'var(--font-display)',
+                        fontWeight: 850,
                         '&:hover': { backgroundColor: '#0f5346' },
                     }}
                     variant="contained"

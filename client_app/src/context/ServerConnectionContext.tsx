@@ -14,7 +14,7 @@ const serverContext : ServerContextType = {
     auth : 'auth',
     authApiUrl : 'https://auth.riscvcourse.ru/api',
     compilerUrl : 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
-    contestApiUrl : 'https://contests.riscvcourse.ru/api',
+    contestApiUrl : '/contest-api',
     submissionApiUrl : 'https://submission.riscvcourse.ru/api',
     checkApiUrl : 'https://check.riscvcourse.ru/api',
     mockAuth : 'mockauth',

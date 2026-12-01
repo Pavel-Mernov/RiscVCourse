@@ -101,7 +101,10 @@ services:
       restart: always
 
   frontend:
-      build: ./client_app
+      build:
+        context: ./client_app
+        args:
+          CONTEST_API_UPSTREAM: http://contest-service:3002/api
       container_name: riscvcourse-frontend
       restart: unless-stopped
       labels:

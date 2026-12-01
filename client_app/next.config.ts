@@ -6,6 +6,10 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  async rewrites() {
+    const contestApi = process.env.CONTEST_API_UPSTREAM ?? 'https://contests.riscvcourse.ru/api'
+    return [{ source: '/contest-api/:path*', destination: `${contestApi}/:path*` }]
+  },
 }
 
 export default config
