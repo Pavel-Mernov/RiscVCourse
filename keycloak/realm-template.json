@@ -2,6 +2,7 @@
   "realm": "riscvcourse",
   "enabled": true,
   "registrationAllowed": false,
+  "duplicateEmailsAllowed": false,
   "verifyEmail": true,
   "smtpServer": {
     "host": "${KC_SMTP_HOST}",

@@ -20,6 +20,7 @@ export default function TeacherReportPage() {
     const [saving, setSaving] = useState(false)
     const [addOpen, setAddOpen] = useState(false)
     const [listError, setListError] = useState(false)
+    const [notice, setNotice] = useState('')
 
     const { authApiUrl } = useServerConnection()
 
@@ -90,6 +91,7 @@ export default function TeacherReportPage() {
         const formElement = event.currentTarget
         const form = new FormData(formElement)
         setError('')
+        setNotice('')
         setSaving(true)
         try {
             const response = await requestStudents({
@@ -106,6 +108,7 @@ export default function TeacherReportPage() {
             }
             setStudents(current => [...(current ?? []).filter(student => student.email !== result.email), result])
             setAddOpen(false)
+            setNotice('Студент добавлен. Для первого входа ему нужно открыть приглашение из письма и задать постоянный пароль.')
         } catch {
             setError('Не удалось получить ответ сервера. Проверьте список студентов перед повторной отправкой.')
         } finally {
@@ -154,6 +157,7 @@ export default function TeacherReportPage() {
             </div>
 
             {listError && <p role="alert">Не удалось загрузить список студентов.</p>}
+            {notice && <p role="status">{notice}</p>}
             {!students && !listError && <p role="status">Загружаем студентов…</p>}
             {groups.map(group => (
                 <section className="surface author-form" key={group.title}>
@@ -177,6 +181,7 @@ export default function TeacherReportPage() {
                     <DialogTitle id="add-student-title">Добавить студента</DialogTitle>
                     <DialogContent>
                         <Stack spacing={2} sx={{ pt: 1 }}>
+                            <Typography>На email студента придёт приглашение для установки постоянного пароля.</Typography>
                             <TextField name="firstName" label="Имя" autoFocus required />
                             <TextField name="lastName" label="Фамилия" required />
                             <TextField name="email" label="Email" type="email" required />

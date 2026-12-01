@@ -115,6 +115,13 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy
 
   const adminToken = await getAdminAccessToken();
   const headers = keycloakAdminHeaders(adminToken);
+  const existing = await axios.get(`${KEYCLOAK_URL}/admin/realms/${REALM}/users`, {
+    ...headers,
+    params: { email, exact: true, max: 1 },
+  });
+  if (!Array.isArray(existing.data)) throw new Error("Invalid Keycloak user lookup response");
+  if (existing.data.length > 0) return { status: 409, error: "Этот email уже зарегистрирован." };
+
   const createResponse = await axios.post(
     `${KEYCLOAK_URL}/admin/realms/${REALM}/users`,
     {
@@ -148,9 +155,10 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy
       headers,
     );
     await axios.post(`${userUrl}/role-mappings/realm`, [roleResponse.data], headers);
-    const actions = EMAIL_VERIFICATION_ENABLED
-      ? ["VERIFY_EMAIL", ...(forcedRole ? ["UPDATE_PASSWORD"] : [])]
-      : [];
+    const actions = [
+      ...(EMAIL_VERIFICATION_ENABLED ? ["VERIFY_EMAIL"] : []),
+      ...(forcedRole ? ["UPDATE_PASSWORD"] : []),
+    ];
     if (actions.length) {
       await axios.put(`${userUrl}/execute-actions-email`, actions, {
         ...headers,
@@ -192,7 +200,7 @@ const respondWithCreatedUser: RequestHandler = async (req, res) => {
     const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
     console.error("Keycloak registration failed", details);
     const status = axios.isAxiosError(error) && error.response?.status === 409 ? 409 : 502;
-    res.status(status).json({ error: status === 409 ? "A user with this email already exists" : "Failed to create user in Keycloak" });
+    res.status(status).json({ error: status === 409 ? "Этот email уже зарегистрирован." : "Failed to create user in Keycloak" });
   }
 };
 
@@ -207,7 +215,7 @@ const addStudent: RequestHandler = async (req, res) => {
     const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
     console.error("Keycloak student creation failed", details);
     const status = axios.isAxiosError(error) && error.response?.status === 409 ? 409 : 502;
-    res.status(status).json({ error: status === 409 ? "A user with this email already exists" : "Failed to add student" });
+    res.status(status).json({ error: status === 409 ? "Этот email уже зарегистрирован." : "Failed to add student" });
   }
 };
 

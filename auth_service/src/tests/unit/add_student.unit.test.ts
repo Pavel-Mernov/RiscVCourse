@@ -21,7 +21,9 @@ describe("addStudent (unit)", () => {
       .mockResolvedValueOnce({ data: { access_token: "service-token" } })
       .mockResolvedValueOnce({ headers: { location: "http://keycloak/users/student-id" } })
       .mockResolvedValueOnce({ data: {} });
-    mockedAxios.get.mockResolvedValueOnce({ data: { id: "student-role", name: "student" } });
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: { id: "student-role", name: "student" } });
     mockedAxios.put.mockResolvedValueOnce({ data: {} });
 
     const req: any = {
@@ -55,6 +57,21 @@ describe("addStudent (unit)", () => {
       role: "student",
       added_by: "teacher@edu.hse.ru",
     }));
+  });
+
+  it("blocks self-registration for an existing email before creating a user", async () => {
+    mockedAxios.post.mockResolvedValueOnce({ data: { access_token: "service-token" } });
+    mockedAxios.get.mockResolvedValueOnce({ data: [{ id: "existing-user" }] });
+    const req: any = { body: { email: " Existing@Example.com ", password: "password123", role: "student" } };
+    const res = mockResponse();
+
+    await userController.register(req, res, jest.fn());
+
+    expect(mockedAxios.get).toHaveBeenCalledWith(expect.stringContaining("/users"), expect.objectContaining({
+      params: { email: "existing@example.com", exact: true, max: 1 },
+    }));
+    expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+    expect(res.status).toHaveBeenCalledWith(409);
   });
 
   it("does not create a student when the teacher token has no email", async () => {
