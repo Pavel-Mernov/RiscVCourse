@@ -117,6 +117,8 @@ Auth API доступен по `https://auth.riscvcourse.ru/api`. При пер�
 
 ```env
 AUTH_CLIENT_SECRET=<strong-random-secret>
+KC_BOOTSTRAP_ADMIN_USERNAME=<keycloak-admin-username>
+KC_BOOTSTRAP_ADMIN_PASSWORD=<keycloak-admin-password>
 ```
 
 Запуск:
