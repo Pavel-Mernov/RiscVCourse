@@ -1,6 +1,6 @@
 # Contest Service
 
-Сервис на TypeScript и Express управляет контестами, задачами и тестами задач. Публичный адрес API — `https://contests.riscvcourse.ru/api`. Контракт описан в [swagger.yaml](swagger.yaml).
+Сервис на TypeScript и Express управляет уроками, задачами и тестами задач. Публичный адрес API — `https://contests.riscvcourse.ru/api`. Контракт описан в [swagger.yaml](swagger.yaml).
 
 ## Запуск
 
@@ -28,8 +28,8 @@ npm start
 
 ## Маршруты
 
-- `/api/contests` и `/api/contests/{contestId}` — контесты.
-- `/api/contests/{contestId}/tasks` — список и создание задач контеста.
+- `/api/contests` и `/api/contests/{contestId}` — уроки.
+- `/api/contests/{contestId}/tasks` — список и создание задач урока.
 - `/api/tasks/{taskId}` — получение, обновление и удаление задачи. Требуется роль `teacher`.
 - `GET /api/tasks/{taskId}/teacher` — публичный маршрут получения задачи. Текущая проекция MongoDB исключает вложенные тесты из ответа.
 - `POST /api/tasks/{taskId}/tests` и `/api/tests/{idTest}` — создание, чтение, обновление и удаление отдельного вложенного теста. Требуется роль `teacher`.
@@ -41,7 +41,7 @@ npm start
 
 При старте сервис создаёт индексы для коллекций `mongo_db.contest` и `mongo_db.task`. Модели находятся в [contest.ts](src/models/contest.ts) и [task.ts](src/models/task.ts). Тесты хранятся в поле `task_data.tests` документа задачи и удаляются вместе с ней.
 
-Второй сервис в той же сети Compose может подключиться к тому же экземпляру MongoDB по `mongodb://contest-mongo:27017` и открыть базу `mongo_db`. Для операций с контестами и задачами предпочтителен HTTP API `contest-service`, чтобы правила записи оставались в одном месте. Если прямой доступ нужен для чтения, включите аутентификацию MongoDB и выдайте второму сервису отдельную учётную запись с ролью `read` на `mongo_db`.
+Второй сервис в той же сети Compose может подключиться к тому же экземпляру MongoDB по `mongodb://contest-mongo:27017` и открыть базу `mongo_db`. Для операций с уроками и задачами предпочтителен HTTP API `contest-service`, чтобы правила записи оставались в одном месте. Если прямой доступ нужен для чтения, включите аутентификацию MongoDB и выдайте второму сервису отдельную учётную запись с ролью `read` на `mongo_db`.
 
 ## Проверки
 

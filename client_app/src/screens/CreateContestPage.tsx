@@ -220,7 +220,7 @@ export default () => {
                 </Button>
 
                 <TextField
-                    label="Номер контеста"
+                    label="Номер урока"
                     value={number ?? ""}
                     onChange={(e) => {
                         const value = e.target.value.replace(/[^0-9]/g, '')
@@ -238,8 +238,8 @@ export default () => {
                         setTitleError(false)
                         setTitle(e.target.value) 
                     }} 
-                    label="Введите название контеста" 
-                    helperText={ titleError ? "Название контеста не может быть пустым" : "" }
+                    label="Введите название урока"
+                    helperText={ titleError ? "Название урока не может быть пустым" : "" }
                     error={titleError}    
                 />
 
@@ -288,7 +288,7 @@ export default () => {
                     <Typography
                         fontSize='24px'
                     >
-                        Сделать контест активным:
+                        Сделать урок активным:
                     </Typography>
                     <Checkbox
                         checked={is_active}
@@ -301,7 +301,7 @@ export default () => {
                     variant="contained"
                     onClick={fetchAddContest}
                 >
-                    Добавить контест
+                    Добавить урок
                 </Button>
             </Stack>
         </Stack>
