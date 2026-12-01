@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
+from datetime import UTC
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 import httpx
@@ -33,6 +34,10 @@ def payment_id(value):
         return str(UUID(value))
     except (ValueError, TypeError, AttributeError) as exc:
         raise VerificationError("invalid provider payment ID") from exc
+
+
+def mcp_timestamp(value):
+    return value.astimezone(UTC).isoformat(timespec="milliseconds").removesuffix("+00:00") + "Z"
 
 
 def decode(result):
@@ -210,7 +215,7 @@ class YooKassa:
         return self._invoke("get_payment", {"id": payment_id(identifier)})
 
     def list(self, start, end):
-        args = {"created_at_gte": start.isoformat(), "created_at_lte": end.isoformat(), "limit": 100}
+        args = {"created_at_gte": mcp_timestamp(start), "created_at_lte": mcp_timestamp(end), "limit": 100}
         for _ in range(10):
             page = self._invoke("get_payments_list", args)
             items = page.get("items")

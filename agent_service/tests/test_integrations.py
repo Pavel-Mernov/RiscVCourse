@@ -1,5 +1,6 @@
 import json
 from contextlib import asynccontextmanager
+from datetime import datetime
 
 import httpx
 import pytest
@@ -146,3 +147,23 @@ def test_create_probe_rejects_production_key_before_network(monkeypatch, setting
     monkeypatch.setattr(httpx, "Client", no_network)
     with pytest.raises(ProviderUnavailable, match="REST test shop credentials missing"):
         YooKassa().create_test_probe()
+
+
+
+def test_payment_list_uses_utc_millisecond_filters(monkeypatch):
+    provider = YooKassa()
+
+    def invoke(name, arguments):
+        assert name == "get_payments_list"
+        assert arguments == {
+            "created_at_gte": "2026-12-01T19:35:10.123Z",
+            "created_at_lte": "2026-12-01T19:40:20.000Z",
+            "limit": 100,
+        }
+        return {"items": []}
+
+    monkeypatch.setattr(provider, "_invoke", invoke)
+    assert list(provider.list(
+        datetime.fromisoformat("2026-12-01T22:35:10.123456+03:00"),
+        datetime.fromisoformat("2026-12-01T19:40:20+00:00"),
+    )) == []
