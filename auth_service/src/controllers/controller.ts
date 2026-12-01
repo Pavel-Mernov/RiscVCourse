@@ -71,6 +71,7 @@ const login = async (req : Request<LoginBody>, res : Response) => {
         client_id: CLIENT_ID,
         client_secret: CLIENT_SECRET,
         grant_type: 'password',
+        scope: 'openid',
         username: login,
         password: password,
       }),
