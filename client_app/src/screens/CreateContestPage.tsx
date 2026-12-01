@@ -1,4 +1,4 @@
-import { Button, Checkbox, colors, Stack, TextField, Typography } from "@mui/material"
+import { Button, Checkbox, Stack, TextField, Typography } from "@mui/material"
 import { useState } from "react"
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
@@ -69,6 +69,8 @@ export default () => {
 
     const [title, setTitle, removeTitle] = useLocalStorage('newContest:title', '')
     const [titleError, setTitleError] = useState(false)
+    const [submitError, setSubmitError] = useState('')
+    const [saving, setSaving] = useState(false)
 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
@@ -118,7 +120,7 @@ export default () => {
     };
 
     const isValid = () => {
-        if (!title) {
+        if (!title.trim()) {
             setTitleError(true)
             return false;
         }
@@ -158,44 +160,49 @@ export default () => {
     }
 
     const fetchAddContest = async () => {
-                        if (!isValid() ) {
-                            return
-                        }
+        setSubmitError('')
+        if (saving || !isValid()) return
 
-                        const deadlineTimestampTz = toTimestampTz(deadline)
+        const newContest: Omit<Contest, 'id'> = {
+            title: title.trim(),
+            description,
+            authorized_only,
+            number,
+            deadline: toTimestampTz(deadline),
+            is_active,
+        }
 
-                        const newContest : Omit<Contest, 'id'> = {
-                            title,
-                            description,
-                            authorized_only,
-                            number,
-                            deadline : deadlineTimestampTz,
-                            is_active
-                        }
+        setSaving(true)
+        try {
+            const response = await fetch(`${contestApiUrl}/contests`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify(newContest),
+            })
+            if (!response.ok) {
+                const error = response.status === 401 || response.status === 403
+                    ? 'Сервер отклонил авторизацию. Войдите снова под учётной записью преподавателя.'
+                    : `Не удалось добавить контест (HTTP ${response.status}).`
+                setSubmitError(error)
+                return
+            }
 
-                        removeTitle()
-                        removeDescription()
-                        removeAuthorizedOnly()
-                        removeDeadline()
-                        removeActive()
-                        removeNumber()
-
-                        const url = `${contestApiUrl}/contests`
-
-                        const response = await fetch(url, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
-                            },
-                            body: JSON.stringify(newContest),
-                            
-                        })  
-                        
-                        console.log(JSON.stringify(response))
-
-                        navigate(-1)
-                    }
+            removeTitle()
+            removeDescription()
+            removeAuthorizedOnly()
+            removeDeadline()
+            removeActive()
+            removeNumber()
+            navigate('/contests')
+        } catch {
+            setSubmitError('Не удалось получить ответ сервера. Проверьте каталог перед повторной отправкой.')
+        } finally {
+            setSaving(false)
+        }
+    }
 
     return (
         <Stack
@@ -296,12 +303,20 @@ export default () => {
                     />
                 </Stack>
 
-                <Button 
-                    sx={{ background : colors.green[500], fontSize : '24px', fontWeight : 'bold' }}
+                {submitError && <p role="alert">{submitError}</p>}
+                <Button
+                    sx={{
+                        backgroundColor: 'var(--teal)',
+                        color: '#fff',
+                        fontSize: '1rem',
+                        fontWeight: 700,
+                        '&:hover': { backgroundColor: '#0f5346' },
+                    }}
                     variant="contained"
                     onClick={fetchAddContest}
+                    disabled={saving}
                 >
-                    Добавить контест
+                    {saving ? 'Сохраняем…' : 'Добавить контест'}
                 </Button>
             </Stack>
         </Stack>
