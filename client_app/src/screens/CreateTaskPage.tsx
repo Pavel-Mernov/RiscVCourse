@@ -359,16 +359,13 @@ export default () => {
                     sx={{
                         backgroundColor: 'var(--teal)',
                         color: '#fff',
-                        fontFamily: 'var(--font-display)',
-                        fontSize: '1.125rem',
-                        fontWeight: 850,
                         minHeight: '3rem',
                         '&:hover': { backgroundColor: '#0f5346' },
                     }}
                     variant="contained"
                     onClick={fetchAddTask}
                 >
-                    Добавить задачу
+                    <span className="create-task-button-label">Добавить задачу</span>
                 </Button>
             </Stack>
         </Stack>
