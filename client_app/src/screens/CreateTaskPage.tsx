@@ -292,7 +292,8 @@ export default () => {
                         setTextError(false)
                         setText(e.target.value) 
                     }} 
-                    label="Введите текст задачи" 
+                    label="Введите текст задачи"
+                    className="create-task-text-field"
                     helperText={ textError ? "Текст задачи не может быть пустым" : "" }
                     error={textError}    
                 />

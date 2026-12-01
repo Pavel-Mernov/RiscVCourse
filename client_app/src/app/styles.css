@@ -96,6 +96,13 @@ p { line-height: 1.55; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.create-task-text-field textarea:focus-visible {
+  outline-width: 1px;
+  outline-offset: 2px;
+}
+.create-task-text-field .MuiInputLabel-shrink {
+  margin-top: -4px;
+}
 .create-task-button-label {
   font-family: var(--font-display);
   font-size: 1.375rem;
