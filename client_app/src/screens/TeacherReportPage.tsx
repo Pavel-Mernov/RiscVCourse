@@ -1,4 +1,4 @@
-import { Button, Stack, TextField, Typography } from "@mui/material";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from "@mui/material";
 import StudentLink from "../components/titleLink"
 import { useAuth } from "../context/AuthContext";
 import { Navigate } from "../navigation"
@@ -9,14 +9,17 @@ type Student = {
     email : string
     firstName : string
     lastName : string
+    added_by?: string
 }
 
 export default function TeacherReportPage() {
-    const { isTokenValid, isUserValidTeacher, accessToken, setAccessToken } = useAuth()
+    const { isTokenValid, isUserValidTeacher, accessToken, setAccessToken, getLogin } = useAuth()
 
     const [students, setStudents] = useState<Student[] | undefined>(undefined)
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
+    const [addOpen, setAddOpen] = useState(false)
+    const [listError, setListError] = useState(false)
 
     const { authApiUrl } = useServerConnection()
 
@@ -55,29 +58,30 @@ export default function TeacherReportPage() {
             return
         }
 
+        let active = true
         const fetchStudents = async () => {
             try {
                 const studentsList = await requestStudents()
-                if (!studentsList.ok) return
+                if (!studentsList.ok) throw new Error('Error from server')
 
-                const studentsData = await studentsList.json()
-                    .then(data => data as any[])
-                    .then( data => data.map(({ email, firstName, lastName } : Student) => { return { email, firstName, lastName } as Student }))
-
-                
+                const studentsData: Student[] = await studentsList.json()
 
                 if (!Array.isArray(studentsData)) {
                     throw new Error('Error from server')
                 }
 
-                setStudents(studentsData)
+                if (active) {
+                    setStudents(studentsData)
+                    setListError(false)
+                }
             }
-            catch (error : any) {
-                console.log(error)
+            catch {
+                if (active) setListError(true)
             }
         }
 
         fetchStudents()
+        return () => { active = false }
     }, [requestStudents])
 
     async function addStudent(event: React.FormEvent<HTMLFormElement>) {
@@ -101,7 +105,7 @@ export default function TeacherReportPage() {
                 return
             }
             setStudents(current => [...(current ?? []).filter(student => student.email !== result.email), result])
-            formElement.reset()
+            setAddOpen(false)
         } catch {
             setError('Не удалось получить ответ сервера. Проверьте список студентов перед повторной отправкой.')
         } finally {
@@ -132,47 +136,63 @@ export default function TeacherReportPage() {
 
     
 
+    const teacherEmail = getLogin()?.trim().toLowerCase()
+    const isMine = (student: Student) => Boolean(teacherEmail && student.added_by?.trim().toLowerCase() === teacherEmail)
+    const groups = [
+        { title: 'Мои студенты', students: students?.filter(isMine) },
+        { title: 'Остальные студенты', students: students?.filter(student => !isMine(student)) },
+    ]
+
     return (
         <Stack className="frame content" spacing={3}>
+            <div>
+                <h1 className="teacher-students-heading">Студенты</h1>
+                <button type="button" className="teacher-add-student" onClick={() => {
+                    setError('')
+                    setAddOpen(true)
+                }}>Добавить студента</button>
+            </div>
 
+            {listError && <p role="alert">Не удалось загрузить список студентов.</p>}
+            {!students && !listError && <p role="status">Загружаем студентов…</p>}
+            {groups.map(group => (
+                <section className="surface author-form" key={group.title}>
+                    <Stack spacing={2}>
+                        <h2>{group.title}</h2>
+                        {group.students?.length === 0 && <p>В этом списке пока нет студентов.</p>}
+                        {group.students?.map(({ email, lastName, firstName }) => (
+                            <StudentLink
+                                key={email}
+                                title={[lastName, firstName].filter(Boolean).join(' ') || email}
+                                link={`/report?userId=${encodeURIComponent(email)}`}
+                            />
+                        ))}
+                    </Stack>
+                </section>
+            ))}
 
-            <Typography
-                variant="h1"
-                alignSelf='center'
-                fontSize='clamp(1.75rem, 4vw, 2.5rem)'
-                fontWeight='bold'
-            >
-                Отчёты об успеваемости студентов
-            </Typography>
-
-            <Stack component="form" className="surface author-form" spacing={2} onSubmit={addStudent}>
-                <Typography variant="h2">Добавить студента</Typography>
-                <TextField name="firstName" label="Имя" required />
-                <TextField name="lastName" label="Фамилия" required />
-                <TextField name="email" label="Email" type="email" required />
-                <TextField name="password" label="Временный пароль (минимум 8 символов)" type="password" inputProps={{ minLength: 8 }} required />
-                {error && <p role="alert">{error}</p>}
-                <Button type="submit" variant="contained" disabled={saving}>
-                    <span style={{ fontWeight: 600 }}>{saving ? 'Добавляем…' : 'Добавить'}</span>
-                </Button>
-            </Stack>
-
-            <Stack
-                spacing='25px'
-                width="100%"
-                alignSelf='center'
-                alignItems='center'
-            >
-                {
-                    students && students.map(({ email, lastName, firstName }) => (
-                        <StudentLink
-                            key={email}
-                            title={`${lastName} ${firstName}`}
-                            link={`/report?userId=${email}`}
-                        />
-                    ))
-                }
-            </Stack>
+            <Dialog open={addOpen} onClose={saving ? undefined : () => setAddOpen(false)}
+                aria-labelledby="add-student-title" fullWidth maxWidth="sm">
+                <form onSubmit={addStudent}>
+                    <DialogTitle id="add-student-title">Добавить студента</DialogTitle>
+                    <DialogContent>
+                        <Stack spacing={2} sx={{ pt: 1 }}>
+                            <TextField name="firstName" label="Имя" autoFocus required />
+                            <TextField name="lastName" label="Фамилия" required />
+                            <TextField name="email" label="Email" type="email" required />
+                            <TextField name="password" label="Временный пароль (минимум 8 символов)"
+                                type="password" autoComplete="new-password" inputProps={{ minLength: 8 }} required />
+                            {error && <p role="alert">{error}</p>}
+                        </Stack>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button type="button" disabled={saving} onClick={() => setAddOpen(false)}>Отменить</Button>
+                        <Button type="submit" variant="contained" disabled={saving}>
+                            <span style={{ fontWeight: 600 }}>{saving ? 'Добавляем…' : 'Добавить'}</span>
+                        </Button>
+                    </DialogActions>
+                </form>
+            </Dialog>
         </Stack>
-    );
+    )
 }

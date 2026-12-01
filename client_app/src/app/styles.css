@@ -96,6 +96,16 @@ p { line-height: 1.55; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.teacher-students-heading { font-size: clamp(1.65rem, 3vw, 2.15rem); }
+.teacher-add-student {
+  margin-top: .65rem;
+  padding: .5rem 0;
+  border: 0;
+  background: transparent;
+  color: #0f5346;
+  font-weight: 600;
+}
+.teacher-add-student:hover { text-decoration: underline; }
 .editor-save-button { font-weight: 600; }
 .editor-save-button:not(.Mui-disabled) { background: #0f5346; color: #fff; }
 .editor-save-button:not(.Mui-disabled):hover { background: #0b4036; }
