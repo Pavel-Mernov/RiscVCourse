@@ -158,13 +158,15 @@ export default () => {
                 return
             }
 
-            const url = `${contestApiUrl}/tasks/${id}`
+            if (!accessToken) return
+            const url = `${contestApiUrl}/tasks/${id}/teacher`
             const method = 'GET'
 
             const response = await fetch(url, {
             method,
             headers: {
                 'Content-Type': 'application/json',
+                Authorization: `Bearer ${accessToken}`,
             },
             
             })
@@ -193,25 +195,7 @@ export default () => {
 
                 setTaskAnswers({ ...taskAnswers, [response.answer_type] : response.task_data })
 
-                const testsUrl = `${contestApiUrl}/tasks/${id}/tests`
-
-                const fetchedTests = await fetch(testsUrl, {
-                method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer: ${accessToken}`,
-                },
-                
-                })
-                .then(resp => resp.json())  
-                
-                if ('error' in fetchedTests) {
-                    return
-                }
-
-                // console.log(JSON.stringify(fetchedTests))
-
-                setTests(fetchedTests as Test[])
+                setTests(response.answer_type === 'code' ? response.task_data?.tests ?? [] : [])
 
                 return
             }
@@ -222,7 +206,7 @@ export default () => {
         }
 
         findAll()
-    }, [])
+    }, [accessToken, contestApiUrl, id])
 
     if (!id || !taskFound) {
         return (

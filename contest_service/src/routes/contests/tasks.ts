@@ -1,4 +1,6 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
+import type { Contest } from '../../models/contest'
+import { verifyToken } from '../verifyToken'
 import { v4 as uuid } from 'uuid'
 import type { Task, TaskCreate } from '../../models/task'
 import { getContests } from '../../mongo/contests'
@@ -9,6 +11,43 @@ import { authenticateInternal } from '../internal'
 import { getTests } from '../../mongo/tests'
 
 const router = Router()
+
+async function canViewContest(contest: Contest, req: Request, res: Response) {
+  res.set('Cache-Control', 'private, no-store')
+  if (contest.is_active && !contest.authorized_only) return true
+  const token = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1]
+  const user = token ? await verifyToken(token) : null
+  if (!user) {
+    res.status(401).json({ error: 'Sign in to view this contest' })
+    return false
+  }
+  const roles = (user.realm_access as { roles?: string[] } | undefined)?.roles
+  if (contest.is_active || roles?.includes('teacher')) return true
+  res.status(403).json({ error: 'This contest is inactive' })
+  return false
+}
+
+async function toViewTask(task: Task) {
+  const { id, contest_id, name, number_in_contest, text, answer_type, task_data } = task
+  const view = { id, contest_id, name, number_in_contest, text, answer_type }
+  if (!task_data || answer_type === 'theory') return view
+
+  const scoring = { points: task_data.points, attempts: task_data.attempts }
+  if (answer_type === 'choice' && 'correct_answer' in task_data) {
+    return { ...view, task_data: { ...scoring, answers: task_data.answers } }
+  }
+  if (answer_type === 'multichoice' && 'answers' in task_data && !('correct_answer' in task_data)) {
+    return { ...view, task_data: { ...scoring, answers: task_data.answers.map(({ answer }) => ({ answer })) } }
+  }
+  if (answer_type === 'text') return { ...view, task_data: scoring }
+  if (answer_type === 'code' && !('answers' in task_data) && !('correct_answers' in task_data)) {
+    const { time_limit_ms, memory_limit_kb, tests_shown, languages, input_data_format, output_data_format } = task_data
+    const examples = (await getTests(id)).slice(0, Math.max(0, tests_shown ?? 3))
+      .map(({ input, expected_output }) => ({ input, expected_output }))
+    return { ...view, task_data: { ...scoring, time_limit_ms, memory_limit_kb, languages, input_data_format, output_data_format, tests_shown, tests: examples } }
+  }
+  return view
+}
 
 router.get('/internal/tasks/:taskId', authenticateInternal, async (req, res) => {
   try {
@@ -41,10 +80,14 @@ router.get('/contests/:contestId/tasks', async (req, res) => {
     return res.status(404).json({ error })
   }
 
+  if (!(await canViewContest(contest, req, res))) return
   const tasks = await getTasks()
 
   const list = tasks
     .filter(t => t.contest_id == contestId)
+    .map(({ id, contest_id, name, number_in_contest, text, answer_type }) => ({
+      id, contest_id, name, number_in_contest, text, answer_type,
+    }))
 
   logger.info(requestString + '. OK')
   res.status(200).json(list)
@@ -119,72 +162,37 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
 })
 
 
-// Получить задачу по ID
-router.get('/tasks/:taskId', authenticateTeacher, async (req, res) => {
-  const { taskId } = req.params
-
-  const queryString = `GET /tasks/${taskId}`
-  logger.info(queryString)
-
+router.get('/tasks/:taskId', async (req, res) => {
   try {
-    const tasks = await getTasks()
-
-    const task = tasks.find(t => t.id === taskId)
+    const task = (await getTasks()).find(item => item.id === req.params.taskId)
     if (!task) {
-      const error = 'Task not found'
-
-      logger.error(`${queryString}. ${error}`)
-      return res.status(404).json({ error })
+      logger.error('Task not found')
+      return res.status(404).json({ error: 'Task not found' })
     }
+    const contest = (await getContests()).find(item => item.id === task.contest_id)
+    if (!contest) return res.status(404).json({ error: 'Contest not found' })
+    if (!(await canViewContest(contest, req, res))) return
 
-
-    res.status(200).json(task)
-  }
-  catch (err : any) {
-    const error = (err as Error).message
-
-    logger.error(`${queryString}. ${error}`)
-    return res.status(404).json({ error })
+    logger.info('GET task for viewing')
+    res.json(await toViewTask(task))
+  } catch (error) {
+    logger.error(`GET task: ${(error as Error).message}`)
+    res.status(500).json({ error: 'Failed to read task' })
   }
 })
 
-// Получить задачу по ID
-router.get('/tasks/:taskId/teacher', async (req, res) => {
-    const { taskId } = req.params
-  
-    const queryString = `GET /tasks/${taskId}`
-    logger.info(queryString)
-  
-    try {
-      const tasks = await getTasks()
-  
-      const task = tasks.find(t => t.id === taskId)
-      if (!task) {
-        const error = 'Task not found'
-  
-        logger.error(`${queryString}. ${error}`)
-        return res.status(404).json({ error })
-      }
-  
-      if (task.task_data && 'tests' in task.task_data && task.task_data.tests_shown) {
-        
-        const taskData = task.task_data
-
-        const limitedTests = taskData.tests?.slice(0, taskData.tests_shown) ?? []
-
-        const finalTask : Task = { ...task, task_data : { ...taskData, tests : limitedTests } }
-        
-        return res.status(200).json(finalTask)  
-      }
-  
-      res.status(200).json(task)
-    }
-    catch (err : any) {
-      const error = (err as Error).message
-  
-      logger.error(`${queryString}. ${error}`)
-      return res.status(404).json({ error })
-    }
+router.get('/tasks/:taskId/teacher', authenticateTeacher, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store')
+  try {
+    const task = (await getTasks()).find(item => item.id === req.params.taskId)
+    if (!task) return res.status(404).json({ error: 'Task not found' })
+    if (task.answer_type !== 'code') return res.json(task)
+    const tests = (await getTests(task.id)).map(({ id, input, expected_output }) => ({ id, input, expected_output }))
+    res.json({ ...task, task_data: { ...task.task_data, tests } })
+  } catch (error) {
+    logger.error(`GET task for editing: ${(error as Error).message}`)
+    res.status(500).json({ error: 'Failed to read task' })
+  }
 })
 
 // Обновить задачу

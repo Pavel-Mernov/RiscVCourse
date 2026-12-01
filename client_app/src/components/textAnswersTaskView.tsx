@@ -67,14 +67,14 @@ interface Props {
     taskId : string
     taskName : string
     deadline ?: string
-    taskData : TextAnswer
+    taskData : Pick<TextAnswer, 'attempts' | 'points'>
 }
 
-export default ({ taskId, taskName, 'taskData' : { correct_answers, attempts, points } } : Props) => {
+export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props) => {
 
     const [answer, setAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 
-    const [isCorrectAnswerShown, setCorrectAnswerShown] = useState(false)
+    const [answerVerdict, setAnswerVerdict] = useState<'OK' | 'WA' | null>(null)
 
     const { isTokenValid, getLogin } = useAuth()
 
@@ -114,7 +114,6 @@ export default ({ taskId, taskName, 'taskData' : { correct_answers, attempts, po
         fetchSubmissions()
     }, [])
 
-    const isAnswerCorrect = () => correct_answers.filter(ans => ans.trim() == answer.trim()).length != 0
 
     const sendAnswer = async () => {
 
@@ -123,9 +122,8 @@ export default ({ taskId, taskName, 'taskData' : { correct_answers, attempts, po
             return
         }
 
-        setCorrectAnswerShown(true)
 
-        if (!isTokenValid) return
+        if (!isTokenValid()) return
 
         const login = getLogin()
 
@@ -152,6 +150,7 @@ export default ({ taskId, taskName, 'taskData' : { correct_answers, attempts, po
             const data = JSON.parse(text)
 
             if (!('error' in data)) {
+                setAnswerVerdict(data.verdict === 'OK' || data.verdict === 'WA' ? data.verdict : null)
                 setSubmissions([data as Submission, ...submissions])
                 
             }
@@ -190,15 +189,15 @@ export default ({ taskId, taskName, 'taskData' : { correct_answers, attempts, po
                     value={answer}
                     onChange={(e) => { 
                         setAnswer(e.target.value)
-                        setCorrectAnswerShown(false)
+                        setAnswerVerdict(null)
                         setEmptyCodeError(false)
                     }}
                 />
                 {
-                    isCorrectAnswerShown && isAnswerCorrect() && <Correct />
+                    answerVerdict === 'OK' && <Correct />
                 }
                 {
-                    isCorrectAnswerShown && !isAnswerCorrect() && <Wrong />
+                    answerVerdict === 'WA' && <Wrong />
                 }
             </Stack>
             </Stack>

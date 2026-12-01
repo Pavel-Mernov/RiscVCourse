@@ -9,6 +9,7 @@ import { createContest } from '../mongo/contests'
 import { updateContest } from '../mongo/contests'
 import { deleteContest } from '../mongo/contests'
 import { authenticateTeacher } from '../routes/authenticate'
+import { verifyToken } from '../routes/verifyToken'
 
 import { getTasks } from '../mongo/tasks'
 
@@ -28,12 +29,15 @@ jest.mock('../mongo/contests')
 jest.mock('../mongo/tasks')
 
 jest.mock('../mongo/tests')
+jest.mock('../routes/verifyToken', () => ({ verifyToken: jest.fn() }))
 
 jest.spyOn(logger, 'info').mockImplementation(undefined)
 jest.spyOn(logger, 'error').mockImplementation(undefined)
 
 jest.mock('../routes/authenticate', () => ({
-  authenticateTeacher: (req : any, res : any, next : any) => next()
+  authenticateTeacher: (req : any, res : any, next : any) => req.path.endsWith('/teacher')
+    ? jest.requireActual('../routes/authenticate').authenticateTeacher(req, res, next)
+    : next()
 }))
 
 const mockedGetContests = getContests as jest.MockedFunction<typeof getContests>
@@ -743,15 +747,58 @@ describe('POST contests/:id/tasks', () => {
       expect(logger.error).toHaveBeenCalled()
     })
 
-    test('должен вернуть 404 при ошибке getTasks', async () => {
+    test('должен вернуть 500 при ошибке getTasks', async () => {
       mockedGetTasks.mockRejectedValue(new Error('DB error'))
 
       const res = await request(app).get('/tasks/5')
 
-      expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: 'DB error' })
+      expect(res.status).toBe(500)
+      expect(res.body).toEqual({ error: 'Failed to read task' })
 
       expect(logger.error).toHaveBeenCalled()
+    })
+
+    test('checks contest access and hides answers from the viewer and task list', async () => {
+      const contest = { id: '1', title: 'Contest', forTeachers: [], is_active: true, authorized_only: true }
+      mockedGetContests.mockResolvedValue([contest])
+      mockedGetTasks.mockResolvedValue([{
+        id: 'task', contest_id: '1', name: 'Choice', text: 'Question', answer_type: 'choice',
+        task_data: { answers: ['A', 'B'], correct_answer: 1 },
+      }])
+      jest.mocked(verifyToken).mockResolvedValue({ realm_access: { roles: ['student'] } })
+      expect((await request(app).get('/tasks/task')).status).toBe(401)
+      expect((await request(app).get('/contests/1/tasks')).status).toBe(401)
+      const viewed = await request(app).get('/tasks/task').set('Authorization', 'Bearer student')
+      expect(viewed.status).toBe(200)
+      expect(viewed.body.task_data).toEqual({ answers: ['A', 'B'] })
+      const listed = await request(app).get('/contests/1/tasks').set('Authorization', 'Bearer student')
+      expect(listed.status).toBe(200)
+      expect(listed.body[0]).not.toHaveProperty('task_data')
+      expect((await request(app).get('/tasks/task/teacher').set('Authorization', 'Bearer student')).status).toBe(403)
+
+      mockedGetContests.mockResolvedValue([{ ...contest, is_active: false }])
+      expect((await request(app).get('/tasks/task').set('Authorization', 'Bearer student')).status).toBe(403)
+      jest.mocked(verifyToken).mockResolvedValue({ realm_access: { roles: ['teacher'] } })
+      expect((await request(app).get('/tasks/task').set('Authorization', 'Bearer teacher')).status).toBe(200)
+      const editable = await request(app).get('/tasks/task/teacher').set('Authorization', 'Bearer teacher')
+      expect(editable.body.task_data.correct_answer).toBe(1)
+    })
+
+    test('returns only configured examples to viewers and all tests to teachers', async () => {
+      mockedGetContests.mockResolvedValue([{ id: '1', title: 'Contest', forTeachers: [], is_active: true }])
+      mockedGetTasks.mockResolvedValue([{
+        id: 'code', contest_id: '1', name: 'Code', text: 'Question', answer_type: 'code', task_data: { tests_shown: 1 },
+      }])
+      mockedGetTests.mockResolvedValue([
+        { id: 'one', task_id: 'code', input: 'example', expected_output: '1' },
+        { id: 'two', task_id: 'code', input: 'hidden', expected_output: '2' },
+      ])
+      const viewed = await request(app).get('/tasks/code')
+      expect(viewed.body.task_data.tests).toEqual([{ input: 'example', expected_output: '1' }])
+      expect((await request(app).get('/tasks/code/teacher')).status).toBe(401)
+      jest.mocked(verifyToken).mockResolvedValue({ realm_access: { roles: ['teacher'] } })
+      const editable = await request(app).get('/tasks/code/teacher').set('Authorization', 'Bearer teacher')
+      expect(editable.body.task_data.tests.map(({ id }: { id: string }) => id)).toEqual(['one', 'two'])
     })
   })
 

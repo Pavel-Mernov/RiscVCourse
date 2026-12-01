@@ -78,7 +78,8 @@ export default function ReportPage() {
             const taskList = await fetch(url, {
                     method : 'GET',
                     headers : {
-                        'Content-Type': 'application/json'  
+                        'Content-Type': 'application/json',
+                        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
                     }
                 })
                 .then(resp => resp.json())

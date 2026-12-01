@@ -67,14 +67,14 @@ interface Props {
     taskId : string
     taskName : string
     deadline ?: string
-    taskData : MultichoiceAnswers
+    taskData : Pick<MultichoiceAnswers, 'points'> & { answers: { answer: string }[] }
 }
 
 export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) => {
 
     const [selectedAnswers, setSelectedAnswers] = useState(answers.map(_ => false))
 
-    const [isCorrectAnswerShown, setCorrectAnswerShown] = useState(false)
+    const [answerVerdict, setAnswerVerdict] = useState<'OK' | 'WA' | null>(null)
 
     const { isTokenValid, getLogin } = useAuth()
 
@@ -126,19 +126,17 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
         newAnswers[index] = !newAnswers[index]
 
-        setCorrectAnswerShown(false)
+        setAnswerVerdict(null)
         setSelectedAnswers(newAnswers)
     }
 
     
 
-    const isAnswerCorrect = () => answers.every(({ is_correct }, i) => selectedAnswers[i] == is_correct)
 
     const sendAnswer = async () => {
 
-        setCorrectAnswerShown(true)
 
-        if (!isTokenValid) return
+        if (!isTokenValid()) return
 
         const login = getLogin()
 
@@ -164,6 +162,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
             const data = JSON.parse(text)
 
             if (!('error' in data)) {
+                setAnswerVerdict(data.verdict === 'OK' || data.verdict === 'WA' ? data.verdict : null)
                 setSubmissions([data as Submission, ...submissions])
                 
             }
@@ -193,7 +192,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
                 
                 {
-                    answers.map(({ answer, is_correct }, i) => {
+                    answers.map(({ answer }, i) => {
 
                     return    (
                         <Stack key={i} spacing='10px' direction='row'>
@@ -203,16 +202,12 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
                             />
 
                             <Typography variant="body1" fontSize='24px'>{ answer }</Typography>
-                            {
-                                isCorrectAnswerShown && is_correct && selectedAnswers[i] && <Correct />
-                            }
-                            {
-                                isCorrectAnswerShown && !is_correct && selectedAnswers[i] && <Wrong />
-                            }
                         </Stack>
                         )
                     })
                 }
+                {answerVerdict === 'OK' && <Correct />}
+                {answerVerdict === 'WA' && <Wrong />}
             </Stack>
 
             <Button

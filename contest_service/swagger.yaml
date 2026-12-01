@@ -53,9 +53,12 @@ paths:
     parameters: [{"name":"contestId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
       summary: "Список задач контеста"
-      description: "Чтение из MongoDB исключает поле task_data.tests."
+      description: "Список шагов без task_data. Для контеста с ограниченным доступом требуется токен."
+      security: [{}, {"bearerAuth":[]}]
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Task"}}}}}
+        "401": {"description":"Требуется действующий токен"}
+        "403": {"description":"Неактивный контест доступен преподавателю"}
         "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
         "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     post:
@@ -71,9 +74,9 @@ paths:
   /api/tasks/{taskId}:
     parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: "Получить задачу с ролью teacher"
-      description: "Чтение из MongoDB исключает поле task_data.tests."
-      security: [{"bearerAuth":[]}]
+      summary: "Получить задачу для просмотра"
+      description: "Проверяет доступ к контесту. Исключает ключи ответов и возвращает только настроенные примеры тестов."
+      security: [{}, {"bearerAuth":[]}]
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}
         "401": {"description":"Требуется токен","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
@@ -102,10 +105,13 @@ paths:
   /api/tasks/{taskId}/teacher:
     parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: "Получить задачу по публичному маршруту"
-      description: "Маршрут доступен без токена. Текущая проекция MongoDB исключает task_data.tests до формирования ответа."
+      summary: "Получить полные данные задачи для редактирования"
+      description: "Требует роль teacher. Возвращает ключи ответов и все тесты задачи."
+      security: [{"bearerAuth":[]}]
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}
+        "401": {"description":"Требуется токен"}
+        "403": {"description":"Требуется роль teacher"}
         "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/tasks/{taskId}/tests:
     parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]

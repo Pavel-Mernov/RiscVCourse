@@ -1,7 +1,7 @@
 
 import jwt, { type JwtPayload } from 'jsonwebtoken'
-import logger from '../logger/logger.js'
-import { verifyToken } from './verifyToken.js'
+import logger from '../logger/logger'
+import { verifyToken } from './verifyToken'
 
 
 

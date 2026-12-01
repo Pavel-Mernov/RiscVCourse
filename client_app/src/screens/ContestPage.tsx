@@ -10,7 +10,7 @@ type CourseState = { course: Contest; steps: Task[]; recent: string | null } | '
 export default function ContestPage() {
   const { id } = useParams<{ id: string }>()
   const { contestApiUrl } = useServerConnection()
-  const { isTokenValid, isUserValidTeacher } = useAuth()
+  const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<CourseState | null>(null)
@@ -27,7 +27,11 @@ export default function ContestPage() {
       if ('error' in course) return 'missing'
       if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
 
-      const stepsResponse = await fetch(url + '/tasks', { signal: controller.signal })
+      const stepsResponse = await fetch(url + '/tasks', {
+        signal: controller.signal,
+        headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      })
+      if (stepsResponse.status === 401 || stepsResponse.status === 403) return 'forbidden'
       if (!stepsResponse.ok) return 'error'
       const steps: Task[] = await stepsResponse.json()
       if (!Array.isArray(steps)) return 'error'
@@ -47,7 +51,7 @@ export default function ContestPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, contestApiUrl, signedIn, teacher])
+  }, [id, contestApiUrl, signedIn, teacher, accessToken])
 
   const messages = {
     missing: 'Контест не найден.',

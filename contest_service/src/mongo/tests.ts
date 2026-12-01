@@ -3,9 +3,9 @@ import { tasks } from './db'
 
 export type TaskTest = Test & { task_id: string }
 
-export async function getTests(): Promise<TaskTest[]> {
+export async function getTests(taskId?: string): Promise<TaskTest[]> {
   const documents = await tasks.find(
-    { 'task_data.tests.0': { $exists: true } },
+    { 'task_data.tests.0': { $exists: true }, ...(taskId === undefined ? {} : { id: taskId }) },
     { projection: { _id: 0, id: 1, 'task_data.tests': 1 } },
   ).toArray()
   return documents.flatMap(task =>
