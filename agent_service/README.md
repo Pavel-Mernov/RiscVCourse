@@ -27,16 +27,22 @@ export RISCVC_AGENT_TOKEN="$(docker compose exec -T api python manage.py issue_a
 
 ## Подключение тестового магазина
 
-В `.env` задайте `PAYMENTS_ENABLED=true`, `YOOKASSA_MCP_TOKEN`, ID и REST-ключ одного **тестового** магазина. В `YOOKASSA_TEST_PROBE_PAYMENT_ID` укажите ID уже созданного тестового платежа этого магазина, например из официального быстрого старта. Сервис сверит контрольный платёж через MCP и REST и подтвердит `test: true` и ID магазина. Проверка выполняется при включении оплаты и перед каждой попыткой создания. Ссылку и статус конкретного платежа сервис использует после повторной независимой проверки тестового режима через REST.
+В `.env` укажите `YOOKASSA_MCP_TOKEN`, `YOOKASSA_TEST_SHOP_ID` и `YOOKASSA_TEST_SECRET_KEY` одного тестового магазина. На этапе настройки оставьте `PAYMENTS_MODE=test` и `PAYMENTS_ENABLED=false`.
 
 ```sh
-docker compose up -d --wait
-docker compose exec api python manage.py deepseek_check
-docker compose exec api python manage.py yookassa_tools --verify-test-shop
+docker compose up --build -d --wait
+docker compose exec api python manage.py prepare_test_shop
+```
+
+Команда создаёт неоплаченный контрольный платёж через REST с тестовым ключом и сохраняет его ID в PostgreSQL. Затем она сверяет этот платёж через MCP и REST, включая `test: true` и ID магазина. При повторном запуске команда использует сохранённый ID. Можно также передать уже известный ID в `YOOKASSA_TEST_PROBE_PAYMENT_ID`.
+
+Для демонстрации оформления установите `PAYMENTS_ENABLED=true`, примените окружение командой `docker compose up -d --wait` и выполните:
+
+```sh
 docker compose exec api python manage.py enable_test_checkout
 ```
 
-`yookassa_tools` возвращает входные схемы трёх инструментов из живого `tools/list`. Операции `create_payment`, `get_payment`, `get_payments_list` идут через официальный MCP и SDK по Streamable HTTP. REST используется только для проверки тестового магазина и платежа. [Подключение MCP](https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/configuration) · [Инструменты MCP](https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/tools) · [Тестирование ЮKassa](https://yookassa.ru/developers/payment-acceptance/testing-and-going-live/testing)
+Покупательские платежи создаются через MCP после согласия покупателя. Состояние, ссылки и данные платежей проверяются через MCP и независимо через REST. Для диагностики используйте `python manage.py yookassa_tools --verify-test-shop`. [Подключение MCP](https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/configuration) · [Инструменты MCP](https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/tools)
 
 ## Сквозной сценарий
 

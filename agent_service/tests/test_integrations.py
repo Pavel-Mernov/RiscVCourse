@@ -1,9 +1,13 @@
+import json
+
 import httpx
 import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from mcp.types import CallToolResult, TextContent
 
 from integrations.deepseek import PlannerUnavailable, choose
-from integrations.yookassa import ProviderUnavailable, VerificationError, YooKassa, decode
+from integrations.yookassa import TOOLS, ProviderUnavailable, VerificationError, YooKassa, decode
 
 
 def test_mcp_decodes_documented_result_shapes():
@@ -61,3 +65,55 @@ def test_deepseek_has_bounded_transport_retry(settings):
     with pytest.raises(PlannerUnavailable):
         choose({}, {"no_offer": "Wait"}, http=httpx.AsyncClient(transport=httpx.MockTransport(complete)))
     assert len(requests) == 2
+
+
+
+@pytest.mark.django_db
+def test_prepare_test_shop_reuses_probe_after_mcp_failure(monkeypatch, settings):
+    settings.YOOKASSA_TEST_SHOP_ID = "123"
+    settings.YOOKASSA_TEST_SECRET_KEY = "test_local"
+    settings.YOOKASSA_TEST_PROBE_PAYMENT_ID = ""
+    settings.PAYMENTS_ENABLED = False
+    probe = {
+        "id": "7f19947e-67ab-4fb4-b8cd-394aeccbf6e9",
+        "test": True,
+        "recipient": {"account_id": "123"},
+        "amount": {"value": "1.00", "currency": "RUB"},
+    }
+    created = []
+    client = httpx.Client
+
+    def rest(request):
+        assert request.url.host == "api.yookassa.ru"
+        if request.method == "POST":
+            assert request.headers["Idempotence-Key"]
+            assert json.loads(request.content)["capture"] is False
+            created.append(request)
+        else:
+            assert request.url.path.endswith(probe["id"])
+        return httpx.Response(200, json=probe)
+
+    def offline(self, identifier):
+        raise ProviderUnavailable("MCP unavailable")
+
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: client(transport=httpx.MockTransport(rest), **kwargs))
+    monkeypatch.setattr(YooKassa, "schemas", lambda self: dict.fromkeys(TOOLS))
+    monkeypatch.setattr(YooKassa, "get", offline)
+    with pytest.raises(CommandError, match="MCP unavailable"):
+        call_command("prepare_test_shop")
+
+    monkeypatch.setattr(YooKassa, "get", lambda self, identifier: probe)
+    call_command("prepare_test_shop")
+    assert len(created) == 1
+
+
+def test_create_probe_rejects_production_key_before_network(monkeypatch, settings):
+    settings.YOOKASSA_TEST_SHOP_ID = "123"
+    settings.YOOKASSA_TEST_SECRET_KEY = "live_local"
+
+    def no_network(**kwargs):
+        pytest.fail("Unexpected provider request")
+
+    monkeypatch.setattr(httpx, "Client", no_network)
+    with pytest.raises(ProviderUnavailable, match="REST test shop credentials missing"):
+        YooKassa().create_test_probe()

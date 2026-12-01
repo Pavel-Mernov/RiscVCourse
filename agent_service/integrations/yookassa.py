@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 import httpx
 from asgiref.sync import async_to_sync
@@ -10,6 +10,7 @@ from django.conf import settings
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from apps.agents.models import YooKassaTestProbe
 from integrations.mcp_registry import InvalidToolSchema, validate_schema
 
 REST_URL = "https://api.yookassa.ru/v3/payments"
@@ -106,10 +107,14 @@ class YooKassa:
         logger.info("MCP tool succeeded: %s", name)
         return result
 
-    def read_test_payment(self, identifier):
+    def _test_credentials(self):
         shop, key = settings.YOOKASSA_TEST_SHOP_ID, settings.YOOKASSA_TEST_SECRET_KEY
         if not shop or not key.startswith("test_"):
             raise ProviderUnavailable("REST test shop credentials missing")
+        return shop, key
+
+    def read_test_payment(self, identifier):
+        shop, key = self._test_credentials()
         identifier = payment_id(identifier)
         try:
             with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as http:
@@ -118,19 +123,57 @@ class YooKassa:
                 data = response.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise ProviderUnavailable("REST test payment lookup failed") from exc
+        self._verify_rest_payment(data, shop, identifier)
+        return data
+
+    def _verify_rest_payment(self, data, shop, identifier):
         if (
             not isinstance(data, dict) or data.get("test") is not True
             or data.get("id") != identifier
             or data.get("recipient", {}).get("account_id") != shop
         ):
             raise VerificationError("test shop ownership could not be verified")
-        return data
 
-    def verify_test_shop(self):
+    def create_test_probe(self):
+        shop, key = self._test_credentials()
+        if settings.PAYMENTS_MODE != "test":
+            raise VerificationError("Test mode required")
+        idempotence_key = str(uuid5(NAMESPACE_URL, f"riscvcourse:yookassa-setup:v1:{shop}"))
+        try:
+            with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as http:
+                response = http.post(
+                    REST_URL,
+                    auth=(shop, key),
+                    headers={"Idempotence-Key": idempotence_key},
+                    json={
+                        "amount": {"value": "1.00", "currency": "RUB"},
+                        "capture": False,
+                        "confirmation": {"type": "redirect", "return_url": "https://example.com/"},
+                        "description": "RiscVCourse test shop verification",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ProviderUnavailable("REST test probe creation failed") from exc
+        identifier = payment_id(data.get("id") if isinstance(data, dict) else None)
+        self._verify_rest_payment(data, shop, identifier)
+        return identifier
+
+    def verify_test_catalog(self):
         schemas = self.schemas()
         if not TOOLS.issubset(schemas) or {"create_invoice", "get_invoice"} & schemas.keys():
             raise VerificationError("MCP tool catalog does not match the test shop")
+
+    def verify_test_shop(self):
+        self.verify_test_catalog()
         probe = settings.YOOKASSA_TEST_PROBE_PAYMENT_ID
+        if not probe:
+            saved = YooKassaTestProbe.objects.filter(shop_id=settings.YOOKASSA_TEST_SHOP_ID)
+            probe = saved.values_list("payment_id", flat=True).first()
+            if probe is None:
+                raise VerificationError("Run prepare_test_shop first")
+        probe = str(probe)
         rest, mcp = self.read_test_payment(probe), self.get(probe)
         if rest["id"] != mcp.get("id") or rest.get("amount") != mcp.get("amount"):
             raise VerificationError("MCP token does not match the test shop proof")

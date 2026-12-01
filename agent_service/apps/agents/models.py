@@ -85,3 +85,8 @@ class AgentControl(models.Model):
     name = models.CharField(max_length=16, primary_key=True, default="default")
     paused = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class YooKassaTestProbe(models.Model):
+    shop_id = models.CharField(max_length=32, primary_key=True)
+    payment_id = models.UUIDField(null=True)
