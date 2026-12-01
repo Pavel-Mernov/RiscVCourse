@@ -447,19 +447,19 @@ export default () => {
                 </Stack>
 
                 <Button 
-                    sx={{ backgroundColor: 'var(--teal)', color: '#fff', '&:hover': { backgroundColor: '#0f5346' } }}
+                    className="editor-save-button"
                     variant="contained"
                     onClick={fetchUpdateContest}
                 >
-                    <span className="contest-edit-button-label">Изменить контест</span>
+                    Изменить контест
                 </Button>
 
                 <Button 
-                    color="error"
-                    variant="outlined"
+                    className="editor-delete-button"
+                    variant="text"
                     onClick={() => setDeletionDialogOpen(true)}
                 >
-                    <span className="contest-edit-button-label">Удалить контест</span>
+                    Удалить контест
                 </Button>
 
                 <section aria-labelledby="edit-contest-tasks-title">
@@ -471,7 +471,7 @@ export default () => {
                         {tasks.map(task => (
                             <li key={task.id}>
                                 <Link href={`/tasks/${task.id}/edit`}>{task.name}</Link>
-                                <IconButton color="error" aria-label={`Удалить задачу «${task.name}»`} onClick={() => {
+                                <IconButton className="editor-delete-button" aria-label={`Удалить задачу «${task.name}»`} onClick={() => {
                                     setTaskDeleteError('')
                                     setTaskToDelete(task)
                                 }}>
@@ -480,6 +480,7 @@ export default () => {
                             </li>
                         ))}
                     </ul>}
+                    <Link className="contest-add-task-link" href={`/contests/${id}/create-task`}>Добавить задачу</Link>
                 </section>
             </Stack>
 

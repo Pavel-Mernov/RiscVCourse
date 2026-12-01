@@ -101,7 +101,7 @@ export default function TaskPage() {
           <ContestNavPanel curTaskId={id} contestId={task.contest_id} />
           <h1>{number != null && `${number}. `}{name}</h1>
           {teacher && (
-            <Button component={Link} href={`/tasks/${id}/edit`} variant="outlined" sx={{ justifySelf: 'start' }}>
+            <Button component={Link} href={`/tasks/${id}/edit`} variant="contained" className="editor-save-button" sx={{ justifySelf: 'start' }}>
               Редактировать задачу
             </Button>
           )}

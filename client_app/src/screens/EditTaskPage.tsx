@@ -1,4 +1,4 @@
-import { colors, InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
+import { InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
 import Button from "@mui/material/Button"
 import { useState, useEffect } from "react"
 import { useParams } from "next/navigation"
@@ -527,7 +527,8 @@ export default () => {
                 }
 
                 <Button 
-                    sx={{ background : colors.green[500], fontSize : '24px', fontWeight : 'bold', marginTop : '45px', }}
+                    className="editor-save-button"
+                    sx={{ marginTop: '45px' }}
                     variant="contained"
                     onClick={fetchEditTask}
                 >
@@ -535,8 +536,8 @@ export default () => {
                 </Button>
 
                 <Button 
-                    sx={{ borderColor : colors.red[500], borderWidth : '1px', fontSize : '20px', color : colors.red[500] }}
-                    variant="outlined"
+                    className="editor-delete-button"
+                    variant="text"
                     onClick={() => setDeletionDialogOpen(true)}
                 >
                     Удалить задачу

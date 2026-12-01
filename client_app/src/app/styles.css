@@ -96,7 +96,20 @@ p { line-height: 1.55; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
-.contest-edit-button-label { font-weight: 600; }
+.editor-save-button { font-weight: 600; }
+.editor-save-button:not(.Mui-disabled) { background: #0f5346; color: #fff; }
+.editor-save-button:not(.Mui-disabled):hover { background: #0b4036; }
+.editor-delete-button { border: 0; font-weight: 700; }
+.editor-delete-button:not(.Mui-disabled) { color: #525a60; }
+.editor-delete-button:not(.Mui-disabled):hover { background: #edf0ef; }
+.contest-add-task-link {
+  display: inline-block;
+  margin-top: .85rem;
+  color: #0f5346;
+  font-weight: 700;
+  text-decoration: none;
+}
+.contest-add-task-link:hover { text-decoration: underline; }
 .contest-edit-task-list { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .45rem; }
 .contest-edit-task-list li {
   display: grid;

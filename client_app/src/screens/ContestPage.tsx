@@ -86,7 +86,7 @@ export default function ContestPage() {
           {course.description && <p className="course-description">{course.description}</p>}
         </div>
         {teacher && <div className="actions">
-          <Link className="quiet-button" href={`/contests/${id}/edit`}>Редактировать</Link>
+          <Link className="action editor-save-button" href={`/contests/${id}/edit`}>Редактировать</Link>
           <Link className="action" href={`/contests/${id}/create-task`}>Добавить шаг</Link>
         </div>}
       </div>

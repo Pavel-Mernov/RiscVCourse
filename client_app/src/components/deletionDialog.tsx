@@ -20,7 +20,7 @@ export default ({ onClose, onDelete, title, content, pending = false, error } : 
           {error && <Typography role="alert" color="error">{error}</Typography>}
         </DialogContent>
         <DialogActions>
-          <Button onClick={onDelete} color="error" disabled={pending}>
+          <Button onClick={onDelete} className="editor-delete-button" disabled={pending}>
             {pending ? 'Удаляем…' : 'Удалить'}
           </Button>
           <Button onClick={onClose} color="primary" disabled={pending} autoFocus>
