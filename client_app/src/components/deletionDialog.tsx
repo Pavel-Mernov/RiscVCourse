@@ -5,22 +5,25 @@ interface Props  {
     onDelete : () => void
     title : string
     content : string
+    pending?: boolean
+    error?: string
 }
 
-export default ({ onClose, onDelete, title, content } : Props) => {
+export default ({ onClose, onDelete, title, content, pending = false, error } : Props) => {
 
 
     return (
-      <Dialog open onClose={onClose}>
-        <DialogTitle>{ title }</DialogTitle>
+      <Dialog open onClose={pending ? undefined : onClose} aria-labelledby="deletion-dialog-title">
+        <DialogTitle id="deletion-dialog-title">{ title }</DialogTitle>
         <DialogContent>
           <Typography>{ content }</Typography>
+          {error && <Typography role="alert" color="error">{error}</Typography>}
         </DialogContent>
         <DialogActions>
-          <Button onClick={onDelete} color="error">
-            Удалить
+          <Button onClick={onDelete} color="error" disabled={pending}>
+            {pending ? 'Удаляем…' : 'Удалить'}
           </Button>
-          <Button onClick={onClose} color="primary" autoFocus>
+          <Button onClick={onClose} color="primary" disabled={pending} autoFocus>
             Отменить
           </Button>
         </DialogActions>

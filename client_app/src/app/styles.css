@@ -96,6 +96,17 @@ p { line-height: 1.55; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.contest-edit-button-label { font-weight: 600; }
+.contest-edit-task-list { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .45rem; }
+.contest-edit-task-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--bg);
+  border-radius: .55rem;
+}
+.contest-edit-task-list a { padding: .7rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.contest-edit-task-list a:hover { text-decoration: underline; }
 .add-answer-label { font-weight: 600; }
 .create-task-text-field textarea:focus-visible {
   outline-width: 1px;
