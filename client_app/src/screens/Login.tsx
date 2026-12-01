@@ -66,7 +66,9 @@ export default function Login() {
       const result = await response.json().catch(() => ({}))
       if (!response.ok) { setError(result.error || 'Не удалось зарегистрироваться.'); return }
       setMode('login')
-      setError('Проверьте почту. Перейдите по ссылке в письме, чтобы подтвердить адрес, затем войдите.')
+      setError(result.emailVerificationRequired
+        ? 'Проверьте почту. Перейдите по ссылке в письме, чтобы подтвердить адрес, затем войдите.'
+        : 'Аккаунт создан. Теперь войдите.')
     } catch { setError('Сервис авторизации недоступен. Попробуйте ещё раз.') }
     finally { setPending(false) }
   }

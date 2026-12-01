@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { RequestHandler } from "express";
-import { CLIENT_ID, KEYCLOAK_URL, REALM } from "../env";
+import { CLIENT_ID, EMAIL_VERIFICATION_ENABLED, KEYCLOAK_URL, REALM } from "../env";
 import { getAdminAccessToken, keycloakAdminHeaders, type CourseRole } from "../keycloak";
 
 interface KeycloakUser {
@@ -123,8 +123,8 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy
       firstName: body.firstName?.trim(),
       lastName: body.lastName?.trim(),
       enabled: true,
-      emailVerified: false,
-      requiredActions: ["VERIFY_EMAIL"],
+      emailVerified: !EMAIL_VERIFICATION_ENABLED,
+      requiredActions: EMAIL_VERIFICATION_ENABLED ? ["VERIFY_EMAIL"] : [],
       credentials: [{ type: "password", value: password, temporary: forcedRole === "student" }],
       ...(addedBy ? { attributes: { added_by: [addedBy] } } : {}),
     },
@@ -148,15 +148,19 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy
       headers,
     );
     await axios.post(`${userUrl}/role-mappings/realm`, [roleResponse.data], headers);
-    const actions = forcedRole ? ["VERIFY_EMAIL", "UPDATE_PASSWORD"] : ["VERIFY_EMAIL"];
-    await axios.put(`${userUrl}/execute-actions-email`, actions, {
-      ...headers,
-      params: {
-        lifespan: 86400,
-        client_id: CLIENT_ID,
-        redirect_uri: "https://riscvcourse.ru/registration-confirmed",
-      },
-    });
+    const actions = EMAIL_VERIFICATION_ENABLED
+      ? ["VERIFY_EMAIL", ...(forcedRole ? ["UPDATE_PASSWORD"] : [])]
+      : [];
+    if (actions.length) {
+      await axios.put(`${userUrl}/execute-actions-email`, actions, {
+        ...headers,
+        params: {
+          lifespan: 86400,
+          client_id: CLIENT_ID,
+          redirect_uri: "https://riscvcourse.ru/registration-confirmed",
+        },
+      });
+    }
   } catch (error) {
     try {
       await axios.delete(userUrl, headers);
@@ -173,6 +177,7 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy
       firstName: body.firstName?.trim(),
       lastName: body.lastName?.trim(),
       role,
+      emailVerificationRequired: EMAIL_VERIFICATION_ENABLED,
       ...(addedBy ? { added_by: addedBy } : {}),
     },
   };
@@ -184,6 +189,8 @@ const respondWithCreatedUser: RequestHandler = async (req, res) => {
     if ("error" in result) return void res.status(result.status).json({ error: result.error });
     res.status(201).json(result.user);
   } catch (error) {
+    const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
+    console.error("Keycloak registration failed", details);
     const status = axios.isAxiosError(error) && error.response?.status === 409 ? 409 : 502;
     res.status(status).json({ error: status === 409 ? "A user with this email already exists" : "Failed to create user in Keycloak" });
   }
@@ -197,6 +204,8 @@ const addStudent: RequestHandler = async (req, res) => {
     if ("error" in result) return void res.status(result.status).json({ error: result.error });
     res.status(201).json(result.user);
   } catch (error) {
+    const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
+    console.error("Keycloak student creation failed", details);
     const status = axios.isAxiosError(error) && error.response?.status === 409 ? 409 : 502;
     res.status(status).json({ error: status === 409 ? "A user with this email already exists" : "Failed to add student" });
   }

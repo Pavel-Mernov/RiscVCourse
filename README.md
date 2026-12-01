@@ -125,6 +125,11 @@ AUTH_CLIENT_SECRET=<strong-random-secret>
 docker compose up -d --build
 ```
 
+Пока SMTP не настроен, Compose по умолчанию создаёт аккаунты без подтверждения email. После настройки
+`KC_SMTP_HOST`, `KC_SMTP_FROM` и остальных SMTP-параметров задайте `EMAIL_VERIFICATION_ENABLED=true`,
+чтобы регистрация отправляла письмо подтверждения. Если включить проверку email без рабочего SMTP,
+Keycloak отклонит отправку action email и регистрация завершится ошибкой.
+
 Realm import выполняется только при отсутствии realm с таким именем. Если `riscvcourse` уже создан вручную, роли и права service account (`manage-users`, `view-users`, `query-users`, `view-realm`) нужно сверить в Keycloak Admin Console.
 
 Для писем подтверждения задайте в окружении Compose `KC_SMTP_HOST`, `KC_SMTP_FROM`, `KC_SMTP_USER` и `KC_SMTP_PASSWORD`. По умолчанию используется порт 587, SMTP-аутентификация и STARTTLS. При необходимости измените `KC_SMTP_PORT`, `KC_SMTP_AUTH`, `KC_SMTP_STARTTLS` и `KC_SMTP_SSL`.

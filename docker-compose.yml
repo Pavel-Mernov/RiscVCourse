@@ -17,6 +17,8 @@ services:
       KEYCLOAK_REALM: riscvcourse
       KEYCLOAK_CLIENT_ID: riscvcourse-auth-service
       CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-change-me-in-production}
+      # Enable only after SMTP is configured; otherwise Keycloak cannot send the action email.
+      EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-false}
       
     depends_on:
       - keycloak
