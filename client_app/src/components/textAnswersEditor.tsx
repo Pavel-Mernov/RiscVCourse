@@ -1,4 +1,4 @@
-import { Box, TextField, IconButton, Button, colors } from "@mui/material";
+import { Box, TextField, IconButton, Button } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close"
 import type { TextAnswer } from "../types/types";
 
@@ -83,12 +83,13 @@ const TextAnswersEditor: React.FC<Props> = ({ answers, enableSetPointsAndAttempt
                     paddingLeft : '25px',
                     paddingRight : '25px',
                     borderRadius : '10px',
-                    background : colors.green[400],
+                    backgroundColor: 'var(--teal)',
+                     '&:hover': { backgroundColor: '#0f5346' },
                     fontSize : '18px',
-                    fontWeight : 'semiBold'
+                    color: '#fff'
                 }}
         >
-        Добавить ответ
+        <span className="add-answer-label">Добавить ответ</span>
       </Button>
 
     { enableSetPointsAndAttempts &&

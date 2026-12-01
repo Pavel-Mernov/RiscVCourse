@@ -96,6 +96,7 @@ p { line-height: 1.55; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.add-answer-label { font-weight: 600; }
 .create-task-text-field textarea:focus-visible {
   outline-width: 1px;
   outline-offset: 2px;
