@@ -61,13 +61,16 @@ const registers = document.querySelector('#registers')
 const button = form.querySelector('button')
 const maxBytes = 10 * 1024
 const encoder = new TextEncoder()
-const endpoint = '/api/compiler'
+const endpoints = {
+  riscv: '/api/compiler/riscv',
+  python3: '/api/compiler/python',
+}
 
 for (const [id, [label]] of Object.entries(languages)) language.add(new Option(label, id))
 
 function updateLanguage() {
   file.accept = languages[language.value][1]
-  const supported = language.value === 'riscv'
+  const supported = language.value in endpoints
   button.disabled = !supported
   runStatus.textContent = supported ? '' : 'Для этого языка пока не подключён компилятор. Код можно загрузить и отредактировать.'
 }
@@ -108,7 +111,7 @@ form.addEventListener('submit', async event => {
   registers.hidden = true
   runStatus.textContent = 'Выполняется…'
   try {
-    const result = await compile(endpoint, code.value, input.value)
+    const result = await compile(endpoints[language.value], code.value, input.value)
     output.textContent = result.output ?? ''
     error.textContent = result.error ?? ''
     error.hidden = !result.error

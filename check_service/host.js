@@ -131,7 +131,9 @@ module.exports = {
   compileCode,
   contestUrl: () => env.CONTEST_SERVICE_URL || 'http://contest-service:3002',
   submissionUrl: () => env.SUBMISSION_SERVICE_URL || 'http://submission-service:3004',
-  compilerUrl: () => env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
+  compilerUrl: language => language === 'python3'
+    ? env.PYTHON_COMPILER_URL || 'https://python.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
+    : env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
   encode: encodeURIComponent,
   trim: value => String(value ?? '').trim(),

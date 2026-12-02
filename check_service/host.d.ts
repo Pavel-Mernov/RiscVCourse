@@ -20,7 +20,7 @@ export function requestJson(url: string, options?: RequestOptions): Promise<Upst
 export function compileCode(url: string, request: { code?: string, input?: string, language?: string, timeout?: number }): Promise<UpstreamResult>
 export function contestUrl(): string
 export function submissionUrl(): string
-export function compilerUrl(): string
+export function compilerUrl(language?: string): string
 export function internalToken(): string
 export function encode(value: string): string
 export function trim(value?: string): string

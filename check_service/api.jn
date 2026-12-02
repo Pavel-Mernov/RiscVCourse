@@ -54,7 +54,7 @@ fun checkCode(task: Task, body: CheckBody): Promise<string> =
     if tests == null
         return 'RE'
     for const test of tests
-        let result = await compileCode(compilerUrl(), {
+        let result = await compileCode(compilerUrl(body.language), {
             input: test.input,
             code: body.answer,
             language: body.language,

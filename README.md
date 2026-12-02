@@ -76,7 +76,7 @@ npm start
 docker compose up --build
 ```
 
-В состав Compose входят Traefik, фронтенд, сервисы контестов, проверки и посылок с базами данных, Redis и сервис аутентификации. `check_service` читает задания через внутренний API `contest_service` и записывает посылки и вердикты через внутренний API `submission_service`; прямой доступ к MongoDB ему не требуется. Сервис компиляции развёрнут отдельно по адресу `riscv.riscvcourse.ru`.
+В состав Compose входят Traefik, фронтенд, сервисы контестов, проверки и посылок с базами данных, Redis и сервис аутентификации. `check_service` читает задания через внутренний API `contest_service` и записывает посылки и вердикты через внутренний API `submission_service`; прямой доступ к MongoDB ему не требуется. Сервисы компиляции развёрнуты отдельно по адресам `riscv.riscvcourse.ru` и `python.riscvcourse.ru`.
 
 ### Сертификат TLS на VM
 
