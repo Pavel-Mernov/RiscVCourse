@@ -103,7 +103,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
     const [isCorrectAnswerShown, setCorrectAnswerShown] = useState(false)
 
-    const { isTokenValid, getLogin } = useAuth()
+    const { isTokenValid, isUserValidTeacher, getLogin } = useAuth()
 
     const [verdict, setVerdict] = useState<Verdict | undefined>(undefined)
 
@@ -210,7 +210,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         setFileError(fileErrorValue)
     };
 
-    const isSendButtonDisabled = () => !!attempts && submissions.length >= attempts
+    const isSendButtonDisabled = () => !isUserValidTeacher() && !!attempts && submissions.length >= attempts
 
     return (
         <Stack
@@ -524,10 +524,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
             <Button
                 variant='contained'
-                sx={{
-                    padding : '10px',
-                    alignSelf: 'flex-start',
-                }}
+                className="task-submit-button"
                 disabled={ isSendButtonDisabled() }
                 onClick={sendAnswer}
             >
@@ -556,7 +553,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                         </Typography>
                     </Typography>
                 }
-                { attempts && isTokenValid() &&
+                { !isUserValidTeacher() && attempts && isTokenValid() &&
                     <Typography>
                         <Typography
                             component="span"

@@ -7,6 +7,7 @@ import { useParams } from "next/navigation"
 import { Navigate, useNavigate } from "../navigation"
 import { useAuth } from "../context/AuthContext";
 import DeletionDialog from "../components/deletionDialog";
+import ContestMembers from "../components/ContestMembers";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useLocalStorage } from "../localStorage/useLocalStorage";
 
@@ -461,6 +462,8 @@ export default () => {
                 >
                     Удалить контест
                 </Button>
+
+                {accessToken && <ContestMembers key={id} id={id} token={accessToken} />}
 
                 <section aria-labelledby="edit-contest-tasks-title">
                     <h2 id="edit-contest-tasks-title">Изменить задачи</h2>

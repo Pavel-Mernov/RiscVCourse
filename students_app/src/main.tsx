@@ -82,7 +82,10 @@ function App() {
           {access === 'forbidden' && <a href={`${site}/report`}>Моё обучение</a>}
           <a href="https://playground.riscvcourse.ru">Песочница</a>
         </nav>
-        {signedIn ? <button className="quiet-button" onClick={() => void logout()}>Выйти</button>
+        {signedIn ? <div className="actions">
+          <a className="quiet-button account-link" href={`${site}/account`}>Личный кабинет</a>
+          <button className="quiet-button" onClick={() => void logout()}>Выйти</button>
+        </div>
           : access !== 'loading' && <div className="actions">
             <a className="quiet-button" href={loginUrl}>Войти</a>
             <a className="quiet-button" href={`${site}/login?mode=register`}>Регистрация</a>

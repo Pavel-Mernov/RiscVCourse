@@ -13,6 +13,14 @@ const isEmailList = (value: unknown): value is string[] =>
 
 const normalizeEmails = (emails: string[]) => [...new Set(emails.map(email => email.trim().toLowerCase()))]
 
+const canManageMembers = (contest: Contest, email: unknown) =>
+  typeof email === 'string' && isEmailList([email]) &&
+  (!contest.canWrite.length || normalizeEmails(contest.canWrite).includes(email.trim().toLowerCase()))
+
+function publicContest({ canRead: _canRead, canWrite: _canWrite, ...contest }: Contest) {
+  return { ...contest, canWrite: [] }
+}
+
 router.get('/contests', async (_, res) => {
 
   logger.info('GET /contests')
@@ -22,7 +30,7 @@ router.get('/contests', async (_, res) => {
     const contests = await getContests()
 
     logger.info('GET /contests Successful')
-    res.status(200).json(contests)
+    res.status(200).json(contests.map(publicContest))
   }
   catch (err : any) {
     const error = (err as Error).message
@@ -116,7 +124,7 @@ router.get('/contests/:contestId', async (req, res) => {
     }
 
     logger.info(requestString + '. Get Contest Sucessful: ' + JSON.stringify(contest))
-    res.status(200).json(contest)
+    res.status(200).json(publicContest(contest))
   }
   catch (err : any) {
     const error = (err as Error).message
@@ -126,13 +134,26 @@ router.get('/contests/:contestId', async (req, res) => {
   }
 })
 
+router.get('/contests/:contestId/members', authenticateTeacher, async (req, res) => {
+  try {
+    const contest = (await getContests()).find(item => item.id === req.params.contestId)
+    if (!contest) return res.status(404).json({ error: 'Contest not found' })
+    if (!canManageMembers(contest, res.locals.teacherEmail)) {
+      return res.status(403).json({ error: 'Недостаточно прав для управления списками контеста.' })
+    }
+    res.json({ canRead: contest.canRead ?? [], canWrite: contest.canWrite })
+  } catch {
+    res.status(500).json({ error: 'Не удалось загрузить списки контеста.' })
+  }
+})
+
 // Обновить контест по ID
 router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
   const { contestId } = req.params
   const updatedData = req.body
 
   const requestString = 'PUT /contests/' + contestId
-  logger.info(requestString + '. Body: ' + JSON.stringify(updatedData))
+  logger.info(requestString)
 
   const contests = await getContests()
 
@@ -146,6 +167,9 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
 
   try {
     const { title, description, deadline, authorized_only, number, is_active, canRead, canWrite } = updatedData
+    if ((canRead !== undefined || canWrite !== undefined) && !canManageMembers(existing, res.locals.teacherEmail)) {
+      return res.status(403).json({ error: 'Недостаточно прав для управления списками контеста.' })
+    }
     if ((canRead !== undefined && !isEmailList(canRead)) ||
         (canWrite !== undefined && !isEmailList(canWrite))) {
       return res.status(400).json({ error: 'canRead and canWrite must be arrays of emails' })
@@ -161,7 +185,7 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
     await updateContest(updatedContest)
 
     logger.info(requestString + '. Update Successful. ' + JSON.stringify(updateContest))
-    res.status(200).json(updatedContest)
+    res.status(200).json(canRead === undefined && canWrite === undefined ? publicContest(updatedContest) : updatedContest)
   }
   catch (err : any) {
     const error = (err as Error).message

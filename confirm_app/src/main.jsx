@@ -1,9 +1,54 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 
 const MAIN_SITE_URL = 'https://riscvcourse.ru'
 const KEYCLOAK_ORIGIN = 'https://auth.riscvcourse.ru'
+
+function sessionRequest(action) {
+  return fetch(`${KEYCLOAK_ORIGIN}/api/${action}`, {
+    method: 'POST', credentials: 'include', signal: AbortSignal.timeout(8000),
+  })
+}
+
+function Header() {
+  const [signedIn, setSignedIn] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      sessionRequest('refresh').then(response => setSignedIn(response.ok)).catch(() => {})
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  async function signOut() {
+    setPending(true)
+    setError(false)
+    try {
+      if (!(await sessionRequest('logout')).ok) throw new Error('Logout failed')
+      setSignedIn(false)
+    } catch {
+      setError(true)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <header className="site-header">
+      <a className="wordmark" href={MAIN_SITE_URL} aria-label="RiscVCourse — на главную">
+        RiscV<span>Course</span>
+      </a>
+      {signedIn && <div className="account-actions">
+        <a href={`${MAIN_SITE_URL}/account`}>Личный кабинет</a>
+        <button type="button" disabled={pending} onClick={() => void signOut()}>Выйти</button>
+        {error && <p role="alert">Не удалось выйти. Попробуйте ещё раз.</p>}
+      </div>}
+    </header>
+  )
+}
 
 function getConfirmationUrl() {
   const value = new URLSearchParams(window.location.search).get('action')
@@ -25,10 +70,9 @@ function App() {
   const hasAction = params.has('action')
 
   return (
-    <main className="page-shell">
-      <a className="wordmark" href={MAIN_SITE_URL} aria-label="RiscVCourse — на главную">
-        RiscV<span>Course</span>
-      </a>
+    <>
+      <Header />
+      <main className="page-shell">
 
       <section className="confirm-card" aria-labelledby="page-title">
         <div className="code-mark" aria-hidden="true">
@@ -68,7 +112,8 @@ function App() {
       </section>
 
       <p className="footer-note">Практический курс по архитектуре и ассемблеру RISC-V</p>
-    </main>
+      </main>
+    </>
   )
 }
 

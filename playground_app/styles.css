@@ -7,6 +7,9 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem;
 header nav { display: flex; flex-wrap: wrap; gap: .25rem; }
 header nav a { padding: .5rem .65rem; color: #4d6072; font-weight: 650; text-decoration: none; border-radius: .55rem; }
 header nav a:hover { color: #0f5346; background: #ddf4e8; }
+.account-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-inline-start: auto; }
+.account-actions a { color: #0f5346; font-weight: 650; text-decoration: none; }
+.account-actions a:hover { text-decoration: underline; }
 main { width: min(100% - 2rem, 72rem); margin: 2rem auto; }
 h1, h2 { margin-top: 0; }
 h1 { font-size: clamp(1.65rem, 5vw, 2.7rem); text-transform: uppercase; }
@@ -25,6 +28,8 @@ pre { padding: .75rem; border-radius: .55rem; white-space: pre-wrap; overflow-wr
 #error { color: #ffd5ce; }
 button { justify-self: start; padding: .65rem 1rem; border: 0; border-radius: .55rem; color: #fff; background: #136b5a; font-weight: 700; cursor: pointer; }
 button:disabled { opacity: .65; cursor: default; }
+#sign-out { color: #136b5a; background: #edf4ef; }
+#sign-out:hover { background: #ddf4e8; }
 button[hidden], pre:empty, p:empty { display: none; }
 p { margin: 0; color: #4d6072; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid #267e69; outline-offset: 3px; }

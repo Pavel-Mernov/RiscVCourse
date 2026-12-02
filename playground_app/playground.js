@@ -1,5 +1,36 @@
 import { compile } from './compiler.js'
 
+const authApi = 'https://auth.riscvcourse.ru/api'
+const accountActions = document.querySelector('#account-actions')
+const signOut = document.querySelector('#sign-out')
+const signOutError = document.querySelector('#sign-out-error')
+const guestLinks = document.querySelectorAll('[data-guest]')
+
+function showAccount(signedIn) {
+  accountActions.hidden = !signedIn
+  for (const link of guestLinks) link.hidden = signedIn
+}
+
+function sessionRequest(action) {
+  return fetch(`${authApi}/${action}`, {
+    method: 'POST', credentials: 'include', signal: AbortSignal.timeout(8000),
+  })
+}
+
+sessionRequest('refresh').then(response => showAccount(response.ok)).catch(() => {})
+signOut.addEventListener('click', async () => {
+  signOut.disabled = true
+  signOutError.textContent = ''
+  try {
+    if (!(await sessionRequest('logout')).ok) throw new Error('Logout failed')
+    showAccount(false)
+  } catch {
+    signOutError.textContent = 'Не удалось выйти. Попробуйте ещё раз.'
+  } finally {
+    signOut.disabled = false
+  }
+})
+
 const languages = {
   riscv: ['RISC-V', '.s,.asm,.riscv'],
   asm: ['Assembly x64 (NASM)', '.asm,.nasm'],

@@ -34,7 +34,10 @@ export default function Navbar() {
           })}
         </nav>
         {signedIn
-          ? <button className="quiet-button" onClick={signOut}>Выйти</button>
+          ? <div className="actions">
+              <Link className="quiet-button account-link" href="/account">Личный кабинет</Link>
+              <button className="quiet-button" onClick={signOut}>Выйти</button>
+            </div>
           : <div className="actions">
               <Link className="quiet-button" href="/login">Войти</Link>
               <Link className="quiet-button" href="/login?mode=register">Регистрация</Link>

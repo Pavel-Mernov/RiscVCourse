@@ -1,4 +1,4 @@
-import { Stack, Typography, Button, colors, TextField } from "@mui/material"
+import { Stack, Typography, Button, TextField } from "@mui/material"
 import { green, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
@@ -76,7 +76,7 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
 
     const [answerVerdict, setAnswerVerdict] = useState<'OK' | 'WA' | null>(null)
 
-    const { isTokenValid, getLogin } = useAuth()
+    const { isTokenValid, isUserValidTeacher, getLogin } = useAuth()
 
     const [submissions, setSubmissions] = useState<Submission[]>([])
 
@@ -160,7 +160,7 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
             }
     }
 
-    const isSendButtonDisabled = () => !!attempts && submissions.length >= attempts
+    const isSendButtonDisabled = () => !isUserValidTeacher() && !!attempts && submissions.length >= attempts
 
     return (
         <Stack
@@ -204,17 +204,7 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
 
             <Button
                 variant='contained'
-                sx={{
-                    padding : '10px',
-                    background : colors.green[500],
-                    fontWeight : 'bold',
-                    fontSize : '25px',
-                    border : 'solid',
-                    borderWidth : '2px',
-                    borderRadius : '15px',
-                    borderColor : isSendButtonDisabled() ? colors.grey[600] : colors.green[800],
-                    maxWidth : '30%',
-                }}
+                className="task-submit-button"
                 disabled={ isSendButtonDisabled() }
                 onClick={sendAnswer}
             >
@@ -243,7 +233,7 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
                         </Typography>
                     </Typography>
                 }
-                { attempts && isTokenValid() &&
+                { !isUserValidTeacher() && attempts && isTokenValid() &&
                     <Typography>
                         <Typography
                             component="span"

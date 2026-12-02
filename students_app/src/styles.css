@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Unbounded";
+  src: url("./fonts/Unbounded.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 :root { color: #18283b; background: #f4f6f2; font-family: "Segoe UI", system-ui, sans-serif; }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -8,6 +15,14 @@ button:disabled { cursor: default; opacity: .65; }
 :focus-visible { outline: 3px solid #267e69; outline-offset: 3px; }
 .frame { width: min(100% - 2rem, 72rem); margin-inline: auto; }
 .site-header { background: white; border-bottom: 1px solid #dce4e0; }
+.site-header .wordmark, .site-header nav a, .site-header .quiet-button {
+  font-family: "Unbounded", "Segoe UI", system-ui, sans-serif;
+}
+.site-header nav a, .site-header .quiet-button {
+  font-size: .72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
 .header-inner { min-height: 4.5rem; display: flex; align-items: center; gap: .5rem clamp(.65rem, 3vw, 2.5rem); flex-wrap: wrap; padding-block: .55rem; }
 .wordmark { color: inherit; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; text-decoration: none; }
 .wordmark span { color: #136b5a; }
@@ -18,6 +33,8 @@ nav a:hover, nav a[aria-current="page"] { color: #136b5a; background: #ddf4e8; }
 .action, .quiet-button { display: inline-flex; align-items: center; min-height: 2.65rem; padding: .55rem .9rem; border: 0; border-radius: .55rem; font-weight: 750; text-decoration: none; }
 .quiet-button { color: #136b5a; background: #edf4ef; }
 .quiet-button:hover { background: #ddf4e8; }
+.site-header .account-link { background: transparent; color: #0f5346; font-weight: 650; }
+.site-header .account-link:hover { text-decoration: underline; }
 .action { color: white; background: #136b5a; }
 .content { padding-block: clamp(1.5rem, 5vw, 4rem); }
 h1, h2 { margin: 0 0 .75rem; text-transform: uppercase; }

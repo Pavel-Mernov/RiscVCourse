@@ -50,6 +50,8 @@ p { line-height: 1.55; }
 .action:hover { background: #0d5648; }
 .quiet-button { color: var(--teal); background: #edf4ef; }
 .quiet-button:hover { background: var(--mint); }
+.quiet-button.account-link { background: transparent; color: #0f5346; font-weight: 650; }
+.quiet-button.account-link:hover { text-decoration: underline; }
 .hero { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); background: var(--navy); color: white; padding: clamp(1.25rem, 5vw, 4rem); border-radius: 1.35rem; }
 .hero h1 { margin-block: 1rem; }
 .hero p { color: #d1dfeb; }
@@ -107,6 +109,9 @@ p { line-height: 1.55; }
 }
 .teacher-add-student:hover { text-decoration: underline; }
 .editor-save-button { font-weight: 600; }
+.task-submit-button.MuiButton-root { align-self: flex-start; padding: .65rem 1rem; font-weight: 600; }
+.task-submit-button.MuiButton-root:not(.Mui-disabled) { background: #0f5346; color: #fff; }
+.task-submit-button.MuiButton-root:not(.Mui-disabled):hover { background: #0b4036; }
 .editor-save-button:not(.Mui-disabled) { background: #0f5346; color: #fff; }
 .editor-save-button:not(.Mui-disabled):hover { background: #0b4036; }
 .editor-delete-button { border: 0; font-weight: 700; }
@@ -120,6 +125,14 @@ p { line-height: 1.55; }
   text-decoration: none;
 }
 .contest-add-task-link:hover { text-decoration: underline; }
+.contest-members-button {
+  padding: .5rem 0;
+  border: 0;
+  background: transparent;
+  color: #0f5346;
+  font-weight: 600;
+}
+.contest-members-button:hover { text-decoration: underline; }
 .contest-edit-task-list { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .45rem; }
 .contest-edit-task-list li {
   display: grid;

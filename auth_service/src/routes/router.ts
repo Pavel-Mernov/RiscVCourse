@@ -13,6 +13,7 @@ router.post('/register', userController.register)
 
 router.get('/students', authenticate, requireTeacher, userController.getStudents)
 router.post('/students', authenticate, requireTeacher, userController.addStudent)
+router.get('/accounts', authenticate, requireTeacher, userController.listAccounts)
 router.get('/users/:email', authenticate, userController.getUserByEmail)
 
 export default router

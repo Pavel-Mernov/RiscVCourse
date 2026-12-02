@@ -10,9 +10,14 @@
   <nav aria-label="Разделы RiscVCourse">
     <a href="https://riscvcourse.ru/contests">Каталог</a>
     <a href="https://riscvcourse.ru/report">Моё обучение</a>
-    <a href="https://riscvcourse.ru/login">Войти</a>
-    <a href="https://riscvcourse.ru/login?mode=register">Регистрация</a>
+    <a data-guest href="https://riscvcourse.ru/login">Войти</a>
+    <a data-guest href="https://riscvcourse.ru/login?mode=register">Регистрация</a>
   </nav>
+  <div id="account-actions" class="account-actions" hidden>
+    <a href="https://riscvcourse.ru/account">Личный кабинет</a>
+    <button type="button" id="sign-out">Выйти</button>
+    <p id="sign-out-error" role="alert"></p>
+  </div>
 </header>
 <main>
   <h1>Песочница</h1>

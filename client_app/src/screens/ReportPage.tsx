@@ -27,10 +27,11 @@ export default function ReportPage() {
     const params = useSearchParams()
 
     const userIdParam = params.get("userId")
+    const personalView = params.get("view") === "personal"
 
     useEffect(() => {
 
-        if (!getLogin() || !isTokenValid() || (isUserValidTeacher() && !userIdParam)) {
+        if (!getLogin() || !isTokenValid() || (isUserValidTeacher() && !userIdParam && !personalView)) {
             return
         }
 
@@ -147,7 +148,7 @@ export default function ReportPage() {
         return <Navigate to="/login" />
     }
 
-    if (isUserValidTeacher() && !userIdParam) {
+    if (isUserValidTeacher() && !userIdParam && !personalView) {
         redirect("https://students.riscvcourse.ru")
     }
 

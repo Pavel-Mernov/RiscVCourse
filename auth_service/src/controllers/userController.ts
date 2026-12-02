@@ -220,7 +220,38 @@ const addStudent: RequestHandler = async (req, res) => {
 };
 
 
+const listAccounts: RequestHandler = async (req, res) => {
+  const role = req.query.role;
+  if (role !== undefined && role !== "teacher") {
+    res.status(400).json({ error: "Unsupported account role" });
+    return;
+  }
+  try {
+    const headers = keycloakAdminHeaders(await getAdminAccessToken());
+    const path = role === "teacher" ? "roles/teacher/users" : "users";
+    const accounts = new Map<string, { email: string; firstName: unknown; lastName: unknown }>();
+    const pageSize = 100;
+    for (let first = 0; ; first += pageSize) {
+      const { data } = await axios.get<KeycloakUser[]>(`${KEYCLOAK_URL}/admin/realms/${REALM}/${path}`, {
+        ...headers, params: { first, max: pageSize },
+      });
+      if (!Array.isArray(data)) throw new Error("Invalid account directory");
+      for (const user of data) {
+        const email = user.email?.trim().toLowerCase();
+        if (email && user.enabled !== false && !user.serviceAccountClientId) {
+          accounts.set(email, { email, firstName: user.firstName, lastName: user.lastName });
+        }
+      }
+      if (data.length < pageSize) break;
+    }
+    res.json([...accounts.values()]);
+  } catch {
+    res.status(502).json({ error: "Не удалось загрузить список аккаунтов." });
+  }
+};
+
 export default {
+  listAccounts,
   getStudents,
   getUserByEmail,
   register: respondWithCreatedUser,

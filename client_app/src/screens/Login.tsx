@@ -90,10 +90,10 @@ export default function Login() {
           </TextField>
         </>}
         {error && <p role="alert">{error}</p>}
-        <Button type="submit" variant="contained" disabled={pending}>
+        <Button type="submit" variant="contained" disabled={pending} sx={{ fontWeight: 600 }}>
           {pending ? 'Подождите…' : mode === 'login' ? 'Войти' : 'Зарегистрироваться'}
         </Button>
-        <Button type="button" variant="text" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>
+        <Button type="button" variant="text" sx={{ fontWeight: 600 }} onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>
           {mode === 'login' ? 'Создать аккаунт' : 'У меня уже есть аккаунт'}
         </Button>
       </Stack>

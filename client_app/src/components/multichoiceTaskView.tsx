@@ -1,4 +1,4 @@
-import { Stack, Typography, Button, colors, Checkbox } from "@mui/material"
+import { Stack, Typography, Button, Checkbox } from "@mui/material"
 import { green, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
@@ -76,7 +76,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
     const [answerVerdict, setAnswerVerdict] = useState<'OK' | 'WA' | null>(null)
 
-    const { isTokenValid, getLogin } = useAuth()
+    const { isTokenValid, isUserValidTeacher, getLogin } = useAuth()
 
     const [submissions, setSubmissions] = useState<Submission[]>([])
 
@@ -173,7 +173,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
     }
 
-    const isSendButtonDisabled = () => submissions.length >= 1
+    const isSendButtonDisabled = () => !isUserValidTeacher() && submissions.length >= 1
 
     return (
         <Stack
@@ -212,17 +212,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
             <Button
                 variant='contained'
-                sx={{
-                    padding : '10px',
-                    background : colors.green[500],
-                    fontWeight : 'bold',
-                    fontSize : '25px',
-                    border : 'solid',
-                    borderWidth : '2px',
-                    borderRadius : '15px',
-                    borderColor : isSendButtonDisabled() ? colors.grey[600] : colors.green[800],
-                    
-                }}
+                className="task-submit-button"
                 disabled={isSendButtonDisabled()}
                 onClick={sendAnswer}
             >

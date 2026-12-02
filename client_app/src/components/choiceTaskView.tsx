@@ -1,4 +1,4 @@
-import { Button, colors, FormControlLabel, Radio, RadioGroup, Stack, Typography } from "@mui/material"
+import { Button, FormControlLabel, Radio, RadioGroup, Stack, Typography } from "@mui/material"
 import { useEffect, useState } from "react"
 import CorrectIcon from "@mui/icons-material/Done"
 import WrongIcon from "@mui/icons-material/Cancel"
@@ -78,7 +78,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
     const [submissions, setSubmissions] = useState<Submission[]>([])
 
-    const { isTokenValid, getLogin } = useAuth()
+    const { isTokenValid, isUserValidTeacher, getLogin } = useAuth()
 
     const { submissionApiUrl, checkApiUrl } = useServerConnection()
 
@@ -154,7 +154,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
     }
 
-    const isSendButtonDisabled = () => submissions.length >= 1
+    const isSendButtonDisabled = () => !isUserValidTeacher() && submissions.length >= 1
 
     return (
         <Stack
@@ -204,18 +204,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
 
             <Button
                 variant='contained'
-                sx={{
-                    padding : '10px',
-                    background : colors.green[500],
-                    fontWeight : 'bold',
-                    fontSize : '25px',
-                    border : 'solid',
-                    borderWidth : '2px',
-                    borderRadius : '15px',
-                    borderColor : isSendButtonDisabled() ? colors.grey[600] : colors.green[800],
-                    maxWidth : '30%',
-                    
-                }}
+                className="task-submit-button"
                 disabled={ isSendButtonDisabled() }
                 onClick={sendAnswer}
             >

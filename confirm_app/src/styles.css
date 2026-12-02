@@ -17,7 +17,7 @@ body { margin: 0; min-width: 320px; min-height: 100vh; }
 a:focus-visible { outline: 3px solid #267e69; outline-offset: 4px; }
 
 .page-shell {
-  min-height: 100vh;
+  min-height: calc(100vh - 4.5rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -39,6 +39,15 @@ a:focus-visible { outline: 3px solid #267e69; outline-offset: 4px; }
   text-transform: uppercase;
 }
 .wordmark span { color: #136b5a; }
+.site-header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; padding: .75rem max(1rem, calc((100% - 72rem) / 2)); background: #fff; border-bottom: 1px solid #dce4e0; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-inline-start: auto; }
+.account-actions a { color: #0f5346; font-weight: 650; text-decoration: none; }
+.account-actions a:hover { text-decoration: underline; }
+.account-actions button { min-height: 2.65rem; padding: .55rem .9rem; border: 0; border-radius: .55rem; background: #edf4ef; color: #136b5a; font: inherit; font-weight: 750; cursor: pointer; }
+.account-actions button:hover { background: #ddf4e8; }
+.account-actions button:disabled { opacity: .65; cursor: default; }
+.account-actions p { margin: 0; color: #a33a2b; }
+button:focus-visible { outline: 3px solid #267e69; outline-offset: 4px; }
 
 .confirm-card {
   width: min(100%, 37rem);
