@@ -105,7 +105,7 @@ export default function TaskPage() {
               Редактировать задачу
             </Button>
           )}
-          <div><UrlText>{task.text}</UrlText></div>
+          <div className="task-statement"><UrlText>{task.text}</UrlText></div>
           {type === 'choice' && data &&
             <ChoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
           {type === 'multichoice' && data &&
