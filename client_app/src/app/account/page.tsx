@@ -46,7 +46,7 @@ export default function AccountPage() {
       <div className="card-grid">
         <section className="surface">
           <h2>Профиль</h2>
-          <dl>
+          <dl className="account-profile">
             {name && <><dt>Имя</dt><dd>{name}</dd></>}
             {email && <><dt>Email</dt><dd>{email}</dd></>}
             <dt>Роль</dt><dd>{teacher ? 'Преподаватель' : 'Студент'}</dd>

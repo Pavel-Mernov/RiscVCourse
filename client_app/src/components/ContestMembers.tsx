@@ -1,5 +1,6 @@
 import { Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Stack, TextField } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
 
 type List = 'canRead' | 'canWrite'
@@ -20,6 +21,8 @@ export default function ContestMembers({ id, token }: { id: string; token: strin
 
 function MembersDialog({ id, token, list, close }: { id: string; token: string; list: List; close: () => void }) {
   const { authApiUrl, contestApiUrl } = useServerConnection()
+  const { getLogin } = useAuth()
+  const currentEmail = getLogin()?.trim().toLowerCase()
   const [data, setData] = useState<{ accounts: Account[]; owner?: string }>()
   const [selected, setSelected] = useState<string[]>([])
   const [filter, setFilter] = useState('')
@@ -75,6 +78,7 @@ function MembersDialog({ id, token, list, close }: { id: string; token: string; 
 
   const words = filter.toLowerCase().trim().split(/\s+/)
   const visible = data?.accounts.filter(account => {
+    if (account.email.trim().toLowerCase() === currentEmail) return false
     const search = `${fullName(account)} ${account.email}`.toLowerCase()
     return words.every(word => search.includes(word))
   })

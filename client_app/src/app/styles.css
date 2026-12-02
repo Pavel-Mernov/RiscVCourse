@@ -76,6 +76,15 @@ p { line-height: 1.55; }
 .course-card { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
 .course-card .quiet-button { margin-top: auto; }
 .course-card p { margin-top: 0; white-space: pre-line; }
+.account-profile {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: .8rem clamp(.8rem, 3vw, 1.5rem);
+  margin: 1.25rem 0 0;
+}
+.account-profile dt { color: #111; font-weight: 650; }
+.account-profile dd { margin: 0; color: #0f5346; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
 .course-strip { width: 100%; border-radius: .55rem; padding: .65rem .85rem; font-family: Consolas, monospace; font-weight: 700; }
 .mint { background: var(--mint); }
 .violet { background: #eae9fa; }
