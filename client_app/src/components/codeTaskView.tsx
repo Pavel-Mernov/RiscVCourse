@@ -1,4 +1,6 @@
 import CorrectIcon from "@mui/icons-material/Done"
+import { MenuItem } from "@mui/material"
+import { codeLanguages } from "./codeLanguages"
 import WrongIcon from "@mui/icons-material/Cancel"
 import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
@@ -92,9 +94,12 @@ type FileError = '' | 'Файл не выбран или пуст' | 'Превы
 
 type CodeError = '' | 'Код не может быть пустым' | 'Превышен максимальный размер кода: 10 КБайт'
 
-export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, tests_shown, input_data_format, output_data_format },
+export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, tests_shown, input_data_format, output_data_format, languages },
         tests } : Props) => {
 
+    const availableLanguages = codeLanguages.filter(({ id }) => !languages?.length || languages.includes(id))
+    const [preferredLanguage, setPreferredLanguage] = useState('')
+    const language = availableLanguages.find(({ id }) => id === preferredLanguage)?.id ?? availableLanguages[0]?.id
     const [textAnswer, setTextAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 
     const [fileAnswer, setFileAnswer] = useState('')
@@ -154,6 +159,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
     const testsShown = tests_shown ?? 3
 
     const sendAnswer = async () => {
+        if (!language) return
 
         if (codeInputMode == 'here' && (!textAnswer || !textAnswer.trim() || !isTextUnder10KB(textAnswer))) {
             setCodeHereError(!isTextUnder10KB(textAnswer) ? 'Превышен максимальный размер кода: 10 КБайт' : 'Код не может быть пустым')
@@ -177,7 +183,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     answer: codeInputMode == 'here' ? textAnswer : fileAnswer,
-                    language: 'riscv',
+                    language,
                 }),
             })
             const data = await response.json() as Submission & { error?: string }
@@ -354,6 +360,18 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
             </Table>
             </TableContainer>
 
+            <TextField
+                select
+                label="Язык решения"
+                value={language ?? ''}
+                disabled={!language}
+                helperText={!language ? 'Для этой задачи нет подключённого компилятора.' : undefined}
+                onChange={event => setPreferredLanguage(event.target.value)}
+            >
+                {availableLanguages.map(({ id, label }) => (
+                    <MenuItem key={id} value={id}>{label}</MenuItem>
+                ))}
+            </TextField>
             <ButtonGroup
                 variant="contained"
                 
@@ -525,7 +543,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
             <Button
                 variant='contained'
                 className="task-submit-button"
-                disabled={ isSendButtonDisabled() }
+                disabled={ !language || isSendButtonDisabled() }
                 onClick={sendAnswer}
             >
                 Отправить на проверку

@@ -21,6 +21,7 @@ export function compileCode(url: string, request: { code?: string, input?: strin
 export function contestUrl(): string
 export function submissionUrl(): string
 export function compilerUrl(language?: string): string
+export function allowsCodeLanguage(languages?: string[], language?: string): boolean
 export function internalToken(): string
 export function encode(value: string): string
 export function trim(value?: string): string

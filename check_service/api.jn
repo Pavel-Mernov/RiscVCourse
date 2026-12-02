@@ -1,4 +1,4 @@
-import { startServer, requestJson, compileCode, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict } from './host.js'
+import { startServer, requestJson, compileCode, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict, allowsCodeLanguage } from './host.js'
 
 type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'c#' | 'php' | 'go' | 'rust'
 
@@ -17,6 +17,7 @@ type TaskData = {
     answers?: any[]
     tests?: Test[]
     time_limit_ms?: number
+    languages?: Language[]
 }
 
 type Task = { answer_type: string, contest_id: string, task_data: TaskData }
@@ -60,11 +61,14 @@ fun checkCode(task: Task, body: CheckBody): Promise<string> =
             language: body.language,
             timeout: timeoutFor(task.task_data.time_limit_ms)
         })
-        if result.error != null
+        if trim(result.error) != ''
             return 'RE'
         if trim(result.output) != trim(test.expected_output)
             return 'WA'
     return 'OK'
+
+fun acceptsLanguage(task: Task, body: CheckBody): boolean =
+    return allowsCodeLanguage(task.task_data.languages, body.language)
 
 fun handleCheck(request: Request): Promise<any> =
     let taskId = request.query.taskId
@@ -79,6 +83,9 @@ fun handleCheck(request: Request): Promise<any> =
     })
     if task.error != null
         return { status: task.status, body: { error: task.error } }
+    if task.answer_type == 'code'
+        if !acceptsLanguage(task, request.body)
+            return { status: 400, body: { error: 'Язык решения недоступен для этой задачи' } }
 
     let contest = await requestJson(contestUrl() + '/api/contests/' + encode(task.contest_id), {})
     if contest.error != null

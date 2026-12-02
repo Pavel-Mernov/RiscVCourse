@@ -58,6 +58,7 @@ export interface MultichoiceAnswers {
 }
 
 export interface CodeData {
+  languages?: string[]
   time_limit_ms?: number
   memory_limit_kb?: number
   points?: number

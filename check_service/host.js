@@ -129,6 +129,9 @@ module.exports = {
   startServer,
   requestJson,
   compileCode,
+  allowsCodeLanguage: (languages, language = 'riscv') =>
+    (language === 'riscv' || language === 'python3') &&
+    (!Array.isArray(languages) || languages.length === 0 || languages.includes(language)),
   contestUrl: () => env.CONTEST_SERVICE_URL || 'http://contest-service:3002',
   submissionUrl: () => env.SUBMISSION_SERVICE_URL || 'http://submission-service:3004',
   compilerUrl: language => language === 'python3'

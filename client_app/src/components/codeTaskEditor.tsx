@@ -1,6 +1,7 @@
 import CloseIcon from "@mui/icons-material/Close"
-import { Box, TextField, IconButton, Button, Stack } from "@mui/material";
+import { Box, TextField, IconButton, Button, Stack, Checkbox, FormControl, InputLabel, ListItemText, MenuItem, Select } from "@mui/material";
 import type { CodeData, Test } from "../types/types";
+import { codeLanguages } from "./codeLanguages";
 
 
 
@@ -14,6 +15,7 @@ interface Props {
 }
 
 const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAndAttempts, tests, setTests, deleteTest }) => {
+    const languages = taskData.languages ?? [];
   
 
     const handleTestChange = (index: number, output : string, input ?: string) => {
@@ -58,8 +60,29 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
   return (
     <Box display="flex" flexDirection="column" gap={2}>
 
-    
-    
+      <FormControl>
+        <InputLabel id="task-languages-label" shrink>Допустимые языки</InputLabel>
+        <Select<string[]>
+          labelId="task-languages-label"
+          label="Допустимые языки"
+          multiple
+          displayEmpty
+          value={languages}
+          onChange={({ target: { value } }) =>
+            setData({ ...taskData, languages: typeof value === 'string' ? value.split(',').filter(Boolean) : value })}
+          renderValue={selected => selected.length
+            ? selected.map(id => codeLanguages.find(language => language.id === id)?.label ?? id).join(', ')
+            : 'Любой язык'}
+        >
+          {codeLanguages.map(({ id, label }) => (
+            <MenuItem key={id} value={id}>
+              <Checkbox checked={languages.includes(id)} tabIndex={-1} aria-hidden />
+              <ListItemText primary={label} />
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+
       <TextField
         label="Ограничение по времени исполнения, мс"
         value={taskData.time_limit_ms ?? ""}
