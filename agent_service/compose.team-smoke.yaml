@@ -1,0 +1,20 @@
+# Local contract sandbox. Load together with compose.yaml and compose.team.yaml.
+services:
+  keycloak:
+    image: ${BRAVO_IMAGE:?Set the smoke image}
+    pull_policy: never
+    command: [python, /fixtures/team_fixture.py]
+    volumes:
+      - ./examples/team_fixture.py:/fixtures/team_fixture.py:ro
+    networks: [default, team]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  api:
+    depends_on:
+      keycloak: {condition: service_healthy}
+  worker:
+    depends_on:
+      keycloak: {condition: service_healthy}

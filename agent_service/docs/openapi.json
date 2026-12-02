@@ -1,0 +1,3526 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RiscVCourse Agent Service",
+    "version": "0.4.0"
+  },
+  "paths": {
+    "/api/health/": {
+      "get": {
+        "summary": "Database readiness",
+        "description": "Access: public",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/api/agents/status/": {
+      "get": {
+        "summary": "Agent status",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/goals/": {
+      "post": {
+        "summary": "Create a sales goal for a supplied learning signal",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Signal conflict"
+          },
+          "503": {
+            "description": "Policy unavailable"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List business goals and their scheduling state",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OperatorGoal"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "enum": [
+                "sales",
+                "teacher_sales",
+                "team_sales"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "PENDING",
+                "PLANNING",
+                "EXECUTING",
+                "WAITING_APPROVAL",
+                "WAITING_EXTERNAL_EVENT",
+                "RETRYING",
+                "COMPLETED",
+                "FAILED",
+                "CANCELLED",
+                "NEEDS_REVIEW"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          }
+        ]
+      }
+    },
+    "/api/agents/start/": {
+      "post": {
+        "summary": "Start the scheduler",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Switch"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Agent disabled in deployment settings"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/stop/": {
+      "post": {
+        "summary": "Stop the scheduler",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Switch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/tasks/": {
+      "get": {
+        "summary": "List agent tasks",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/actions/": {
+      "get": {
+        "summary": "List agent actions",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Action"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/agents/metrics/": {
+      "get": {
+        "summary": "Measured operational metrics",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/analytics/overview/": {
+      "get": {
+        "summary": "Measured operational metrics",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/tariffs/": {
+      "get": {
+        "summary": "List tariffs",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Tariff"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/offers/": {
+      "get": {
+        "summary": "List offers",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Offer"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/orders/": {
+      "get": {
+        "summary": "List orders",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/payments/": {
+      "get": {
+        "summary": "List payments",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/Payment"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/licenses/": {
+      "get": {
+        "summary": "List licenses",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/License"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/": {
+      "get": {
+        "summary": "Get checkout details",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "description": "Resource unavailable to caller"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/offers/{id}/accept/": {
+      "post": {
+        "summary": "Consent to the offered price and currency",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Existing order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Offer or amount unavailable"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "404": {
+            "description": "Resource unavailable to caller"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Consent"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/offers/{id}/decline/": {
+      "post": {
+        "summary": "Decline the offer",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Offer no longer available"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "description": "Resource unavailable to caller"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/internal/events/": {
+      "post": {
+        "summary": "Record a trusted RiscVCourse event",
+        "description": "Access: service",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Event conflict"
+          },
+          "503": {
+            "description": "Policy unavailable"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformEvent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analytics/cohorts/": {
+      "get": {
+        "summary": "Sales funnel and operating metrics for mature learning cohorts",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Inclusive cohort start"
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Exclusive cohort end, at most 90 days from start"
+          },
+          {
+            "in": "query",
+            "name": "followup_hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 48
+            },
+            "required": false,
+            "description": "Observation window per cohort member"
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "enum": [
+                "chiplab",
+                "riscvcourse"
+              ]
+            },
+            "required": false,
+            "description": "Filter by learning signal source"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, filters, or cohort size"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/analytics/recovery/": {
+      "get": {
+        "summary": "Compare assigned groups over an identical follow-up window",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Inclusive cohort start"
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Exclusive cohort end, at most 90 days from start"
+          },
+          {
+            "in": "query",
+            "name": "followup_hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 48
+            },
+            "required": false,
+            "description": "Observation window per cohort member"
+          },
+          {
+            "in": "query",
+            "name": "experiment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,48}$"
+            },
+            "required": true,
+            "description": "Reminder policy experiment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, filters, or cohort size"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/": {
+      "get": {
+        "summary": "Read an owned agent goal",
+        "description": "Access: buyer",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/agents/pricing/preview/": {
+      "post": {
+        "summary": "Calculate an approved catalog price",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "422": {
+            "description": "Pricing policy blocked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingDenied"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingPreviewInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/pricing/policy/": {
+      "get": {
+        "summary": "Read pricing policy",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Configure permitted pricing",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingPolicyPatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/pricing/catalog/{code}/": {
+      "get": {
+        "summary": "Read catalog item",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Save catalog item",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/licenses/entitlements/": {
+      "post": {
+        "summary": "Check a verified platform subject's entitlements",
+        "description": "Access: platform service",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/licenses/{order_id}/seats/": {
+      "post": {
+        "summary": "Grant or revoke an owned team seat",
+        "description": "Access: platform service",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatAllocation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "404": {
+            "description": "Resource not available"
+          },
+          "409": {
+            "description": "No seats available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/analytics/goals/{id}/": {
+      "get": {
+        "summary": "Read permitted goal features",
+        "description": "Access: analytics service",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeltaFeatures"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource not available"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Publish a bounded analytical hint",
+        "description": "Access: analytics service",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeltaInsightSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "404": {
+            "description": "Resource not available"
+          },
+          "409": {
+            "description": "Planning has already started for this step or the goal has left planning"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeltaInsight"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/pricing/catalog/": {
+      "get": {
+        "summary": "List catalog items including inactive proposals",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/internal/analytics/goals/": {
+      "get": {
+        "summary": "Find goals available for the next analytical hint",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordered goals without a fresh hint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DeltaFeatures"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid limit"
+          },
+          "401": {
+            "description": "Delta token required"
+          }
+        }
+      }
+    },
+    "/api/agents/goals/{id}/": {
+      "patch": {
+        "summary": "Prioritize, pause, resume, or cancel a pre-checkout goal",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorGoal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Goal not found or not accessible"
+          },
+          "409": {
+            "description": "The goal is busy, terminal, or already has a protected order"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalPatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/goals/{id}/explanation/": {
+      "get": {
+        "summary": "Explain the recorded agent decision",
+        "description": "Access: buyer or operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalExplanation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Goal not found or not accessible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/agents/strategy/recovery/": {
+      "get": {
+        "summary": "Inspect active recovery strategy and evidence",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Evaluate and optionally apply a recovery experiment result",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "409": {
+            "description": "Evidence does not support a switch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyResult"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryStrategyInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Restore the standard recovery strategy",
+        "description": "Access: operator",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStrategyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/internal/analytics/experiments/recovery/": {
+      "get": {
+        "summary": "Compare assigned groups over an identical follow-up window",
+        "description": "Access: analytics service",
+        "security": [
+          {
+            "Delta": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Inclusive cohort start"
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "description": "Exclusive cohort end, at most 90 days from start"
+          },
+          {
+            "in": "query",
+            "name": "followup_hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 48
+            },
+            "required": false,
+            "description": "Observation window per cohort member"
+          },
+          {
+            "in": "query",
+            "name": "experiment",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,48}$"
+            },
+            "required": true,
+            "description": "Reminder policy experiment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid period, filters, or cohort size"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "assigned",
+          "attempts",
+          "completed",
+          "key"
+        ]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "status"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Switch": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "AgentStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "enabled_in_environment": {
+            "type": "boolean"
+          },
+          "tasks_by_status": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "enabled_in_environment",
+          "tasks_by_status"
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "phase": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "llm_cost_usd": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          }
+        },
+        "required": [
+          "due_at",
+          "failures",
+          "goal_id",
+          "id",
+          "llm_cost_usd",
+          "phase",
+          "status",
+          "steps"
+        ]
+      },
+      "Action": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "agent": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cost_usd": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "action",
+          "agent",
+          "cost_usd",
+          "created_at",
+          "details",
+          "duration_ms",
+          "goal_id",
+          "outcome",
+          "phase",
+          "task_id"
+        ]
+      },
+      "Tariff": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string"
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "amount",
+          "code",
+          "currency",
+          "days",
+          "name",
+          "description",
+          "segment",
+          "seat_capacity"
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "goal__status": {
+            "type": "string"
+          },
+          "tariff__code": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "base_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "contest_id": {
+            "type": "string"
+          },
+          "goal__agenttask__paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "days",
+          "expires_at",
+          "goal__status",
+          "goal_id",
+          "id",
+          "rationale",
+          "tariff__code",
+          "segment",
+          "base_amount",
+          "discount_percent",
+          "seat_capacity",
+          "contest_id",
+          "goal__agenttask__paused"
+        ]
+      },
+      "Consent": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "const": true
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "const": "RUB"
+          }
+        },
+        "required": [
+          "accepted",
+          "amount",
+          "currency"
+        ]
+      },
+      "ConsentResult": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "status"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "consent_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "consent_at",
+          "currency",
+          "id",
+          "offer_id",
+          "status"
+        ]
+      },
+      "OrderDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,8})?$",
+            "example": "99.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "license_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "checkout_url",
+          "currency",
+          "id",
+          "license_expires_at",
+          "status"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "checked_at",
+          "order_id",
+          "provider_id",
+          "status"
+        ]
+      },
+      "License": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "order__offer__seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "order__offer__contest_id": {
+            "type": "string"
+          },
+          "order__offer__segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          }
+        },
+        "required": [
+          "expires_at",
+          "issued_at",
+          "order_id",
+          "order__offer__seat_capacity",
+          "order__offer__contest_id",
+          "order__offer__segment"
+        ]
+      },
+      "EventData": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "assigned": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "assigned",
+              "attempts",
+              "completed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contest_id": {
+                "type": "string"
+              },
+              "requested_seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              }
+            },
+            "required": [
+              "contest_id"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PlatformEvent": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "kind": {
+            "enum": [
+              "student.progress_updated",
+              "submission.completed",
+              "teacher.contest_created",
+              "teacher.limit_reached"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/EventData"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "payload",
+          "subject"
+        ]
+      },
+      "EventResult": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "goal_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "event_id",
+          "goal_id"
+        ]
+      },
+      "Metrics": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "integer",
+            "number",
+            "string",
+            "null"
+          ]
+        }
+      },
+      "AnalyticsPeriod": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_exclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "followup_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          }
+        },
+        "required": [
+          "start",
+          "end_exclusive",
+          "as_of",
+          "followup_hours"
+        ]
+      },
+      "CohortLatency": {
+        "type": "object",
+        "properties": {
+          "sample_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "p50_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "p95_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sample_count",
+          "p50_seconds",
+          "p95_seconds"
+        ]
+      },
+      "CohortReport": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/AnalyticsPeriod"
+          },
+          "source": {
+            "enum": [
+              "chiplab",
+              "riscvcourse",
+              null
+            ]
+          },
+          "mature_by_source": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "awaiting_full_followup": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "funnel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "enum": [
+                    "signals",
+                    "offers",
+                    "consents",
+                    "dispatch_reserved",
+                    "verified_payments",
+                    "licenses"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from_previous": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "from_signal": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "stage",
+                "count",
+                "from_previous",
+                "from_signal"
+              ]
+            }
+          },
+          "latency": {
+            "type": "object",
+            "properties": {
+              "signal_to_offer": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "offer_to_consent": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "consent_to_verified_payment": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "verified_payment_to_license": {
+                "$ref": "#/components/schemas/CohortLatency"
+              },
+              "signal_to_license": {
+                "$ref": "#/components/schemas/CohortLatency"
+              }
+            },
+            "required": [
+              "signal_to_offer",
+              "offer_to_consent",
+              "consent_to_verified_payment",
+              "verified_payment_to_license",
+              "signal_to_license"
+            ]
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "estimated_deepseek_usd": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+(\\.[0-9]{1,8})?$"
+              },
+              "goals_with_recorded_usage": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests_reserved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests_with_usage": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "usage_coverage_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "estimated_usd_per_verified_payment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+(\\.[0-9]{1,8})?$"
+              }
+            },
+            "required": [
+              "estimated_deepseek_usd",
+              "goals_with_recorded_usage",
+              "requests_reserved",
+              "requests_with_usage",
+              "usage_coverage_rate",
+              "estimated_usd_per_verified_payment"
+            ]
+          },
+          "operations": {
+            "type": "object",
+            "properties": {
+              "orders_escalated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "consented_orders": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "escalation_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "licenses_without_escalation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "license_without_escalation_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "orders_escalated",
+              "consented_orders",
+              "escalation_rate",
+              "licenses_without_escalation",
+              "license_without_escalation_rate"
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "source",
+          "mature_by_source",
+          "awaiting_full_followup",
+          "funnel",
+          "latency",
+          "cost",
+          "operations"
+        ]
+      },
+      "RecoveryGroup": {
+        "type": "object",
+        "properties": {
+          "buyers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_payments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reminders_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "conversion": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "buyers",
+          "verified_payments",
+          "reminders_created",
+          "conversion"
+        ]
+      },
+      "RecoveryReport": {
+        "type": "object",
+        "properties": {
+          "experiment": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,48}$"
+          },
+          "period": {
+            "$ref": "#/components/schemas/AnalyticsPeriod"
+          },
+          "groups": {
+            "type": "object",
+            "properties": {
+              "holdout": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              },
+              "reminder_policy": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              }
+            },
+            "required": [
+              "holdout",
+              "reminder_policy"
+            ]
+          },
+          "awaiting_full_followup": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observed_difference_pp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -100,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "experiment",
+          "period",
+          "groups",
+          "awaiting_full_followup",
+          "observed_difference_pp"
+        ]
+      },
+      "GoalDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "sales",
+              "teacher_sales",
+              "team_sales"
+            ]
+          },
+          "offer": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tariff": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "base_amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "discount_percent": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "seat_capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "segment": {
+                    "enum": [
+                      "free",
+                      "student",
+                      "teacher",
+                      "university"
+                    ]
+                  },
+                  "rationale": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "tariff",
+                  "amount",
+                  "base_amount",
+                  "discount_percent",
+                  "currency",
+                  "days",
+                  "seat_capacity",
+                  "segment",
+                  "rationale",
+                  "expires_at"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "phase": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "phase",
+                "action",
+                "details",
+                "created_at"
+              ]
+            }
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "mode",
+          "offer",
+          "actions",
+          "paused"
+        ]
+      },
+      "PricingPreviewInput": {
+        "type": "object",
+        "properties": {
+          "tariff": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          }
+        },
+        "required": [
+          "tariff",
+          "discount_percent"
+        ]
+      },
+      "PricingPreview": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "const": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "base_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "margin_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "margin_percent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          }
+        },
+        "required": [
+          "allowed",
+          "currency",
+          "base_amount",
+          "amount",
+          "discount_percent",
+          "margin_amount",
+          "margin_percent"
+        ]
+      },
+      "PricingDenied": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "const": false
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowed",
+          "reason"
+        ]
+      },
+      "PricingPolicy": {
+        "type": "object",
+        "properties": {
+          "max_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "min_margin_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "refusal_cooldown_hours": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allow_recovery_discount": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "max_amount",
+          "min_margin_percent",
+          "max_discount_percent",
+          "refusal_cooldown_hours",
+          "allow_recovery_discount"
+        ]
+      },
+      "PricingPolicyPatch": {
+        "type": "object",
+        "properties": {
+          "max_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "min_margin_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "refusal_cooldown_hours": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allow_recovery_discount": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CatalogItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "currency": {
+            "const": "RUB"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "unit_cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "amount",
+          "currency",
+          "days",
+          "segment",
+          "seat_capacity",
+          "unit_cost",
+          "max_discount_percent",
+          "active"
+        ]
+      },
+      "CatalogInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "currency": {
+            "const": "RUB"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segment": {
+            "enum": [
+              "free",
+              "student",
+              "teacher",
+              "university"
+            ]
+          },
+          "seat_capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "unit_cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "max_discount_percent": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "amount",
+          "days"
+        ]
+      },
+      "EntitlementRequest": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contest_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
+      "EntitlementResult": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "free",
+                "student",
+                "teacher",
+                "university"
+              ]
+            }
+          }
+        },
+        "required": [
+          "active",
+          "segments"
+        ]
+      },
+      "SeatRequest": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contest_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "action": {
+            "enum": [
+              "grant",
+              "revoke"
+            ]
+          }
+        },
+        "required": [
+          "actor",
+          "subject",
+          "contest_id",
+          "action"
+        ]
+      },
+      "SeatAllocation": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "capacity",
+          "used"
+        ]
+      },
+      "DeltaFeatures": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "enum": [
+              "sales",
+              "teacher_sales",
+              "team_sales"
+            ]
+          },
+          "features": {
+            "type": "object",
+            "properties": {
+              "assigned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requested_seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              }
+            },
+            "required": []
+          },
+          "accepting_insight": {
+            "type": "boolean"
+          },
+          "planning_due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "goal_id",
+          "mode",
+          "features",
+          "accepting_insight",
+          "planning_due_at"
+        ]
+      },
+      "DeltaInsight": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "enum": [
+              "new",
+              "active",
+              "returning",
+              "educator",
+              "institution"
+            ]
+          },
+          "conversion_band": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ]
+          },
+          "recommended_tariff": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "ttl_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "default": 24
+          },
+          "purchase_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "churn_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "cohort"
+        ]
+      },
+      "DeltaInsightSaved": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "goal_id",
+          "expires_at"
+        ]
+      },
+      "OperatorGoal": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "sales",
+              "teacher_sales",
+              "team_sales"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_status": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "goal_id",
+          "mode",
+          "status",
+          "task_status",
+          "phase",
+          "priority",
+          "paused",
+          "due_at"
+        ]
+      },
+      "GoalPatch": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "action": {
+            "enum": [
+              "pause",
+              "resume",
+              "cancel"
+            ]
+          }
+        },
+        "required": []
+      },
+      "GoalExplanation": {
+        "type": "object",
+        "properties": {
+          "goal_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tariff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_hint_used": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "phase": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "phase",
+                "action",
+                "outcome",
+                "created_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "goal_id",
+          "status",
+          "reason_code",
+          "reason",
+          "tool",
+          "tariff",
+          "discount_percent",
+          "delta_hint_used",
+          "evidence"
+        ]
+      },
+      "RecoveryStrategyInput": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "experiment": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "followup_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "default": 48
+          },
+          "apply": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "experiment"
+        ]
+      },
+      "RecoveryStrategyResult": {
+        "type": "object",
+        "properties": {
+          "experiment": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_exclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "followup_hours": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "object",
+            "properties": {
+              "holdout": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              },
+              "reminder_policy": {
+                "$ref": "#/components/schemas/RecoveryGroup"
+              }
+            },
+            "required": [
+              "holdout",
+              "reminder_policy"
+            ]
+          },
+          "observed_difference_pp": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence_interval_pp": {
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum_buyers_per_arm": {
+            "type": "integer"
+          },
+          "recommended_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reminder_policy",
+                  "holdout"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "applied": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "experiment",
+          "start",
+          "end_exclusive",
+          "followup_hours",
+          "groups",
+          "observed_difference_pp",
+          "confidence_interval_pp",
+          "minimum_buyers_per_arm",
+          "recommended_mode",
+          "reason",
+          "applied"
+        ]
+      },
+      "RecoveryStrategyState": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "reminder_policy",
+              "holdout"
+            ]
+          },
+          "evidence": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "mode",
+          "evidence"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "Service": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Service <token>"
+      },
+      "Delta": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Delta <token>"
+      }
+    }
+  }
+}

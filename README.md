@@ -37,6 +37,7 @@ RiscVCourse объединяет учебные материалы, задани
 | `RiscVCourse-Compile-Services` (отдельный репозиторий) | API компиляции для RARS | Spring Boot, Kotlin, RARS |
 | `mock_auth_service/` | Тестовая аутентификация в текущей конфигурации Compose | Node.js, TypeScript, Express, Redis |
 | `auth_service/`, `keycloak/` | Отдельная реализация аутентификации и конфигурация Keycloak | Node.js, Keycloak |
+| `agent_service/` | Прототип коммерческого агента: предложения по учебным сигналам, тестовая оплата и лицензии | Django, Celery, PostgreSQL, Redis, DeepSeek, MCP ЮKassa |
 | `docker-compose.yml`, `traefik.yml` | Запуск сервисов и маршрутизация HTTP-запросов | Docker Compose, Traefik |
 | `k8s/` | Манифесты Kubernetes для отдельных сервисов | Kubernetes |
 
@@ -97,6 +98,17 @@ docker compose config -q &&
   docker compose up -d --no-build --no-deps traefik frontend
 docker compose logs --tail=50 traefik
 ```
+
+## Agent Service
+
+Agent Service получает агрегаты учебного прогресса и подбирает предложение из серверного каталога с помощью DeepSeek. После согласия пользователя сервис проводит тестовую оплату через MCP ЮKassa и при подтверждении оплаты выдаёт локальную тестовую лицензию. Функции агента и оплаты по умолчанию выключены.
+
+Сервис запускается отдельным проектом Docker Compose из каталога `agent_service/`. В него входят API, миграции, Celery Worker, Celery Beat, PostgreSQL и Redis. Подготовьте `.env` по примеру из этого каталога и заполните параметры по инструкции. После запуска готовность API можно проверить на `http://127.0.0.1:8010/readyz`.
+
+- [README Agent Service: запуск, настройка и тестовый сценарий](agent_service/README.md)
+- [Архитектура](agent_service/docs/architecture.md) и [контракт API](agent_service/docs/api-contract.md)
+- [OpenAPI](agent_service/docs/openapi.json), [интеграция с MCP](agent_service/docs/mcp-integration.md) и [совместный запуск](agent_service/docs/team-run.md)
+- [Концепция фронтенда (PDF)](output/pdf/RiscVCourse-Frontend-Concept.pdf)
 
 ## Документация API
 

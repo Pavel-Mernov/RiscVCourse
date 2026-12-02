@@ -1,0 +1,14 @@
+# Start after creating the team's shared Docker network. Only the Bravo API joins it.
+services:
+  api:
+    environment:
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1},bravo-api
+    networks:
+      default: {}
+      team:
+        aliases: [bravo-api]
+
+networks:
+  team:
+    name: ${RISCVC_TEAM_NETWORK:-riscvcourse-team}
+    external: true
