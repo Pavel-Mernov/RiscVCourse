@@ -1,4 +1,5 @@
 const http = require('node:http')
+const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
 const env = process.env
 const maxBodyBytes = 12 * 1024
@@ -138,13 +139,17 @@ module.exports = {
   requestJson,
   compileCode,
   allowsCodeLanguage: (languages, language = 'riscv') =>
-    (language === 'riscv' || language === 'python3') &&
+    codeLanguages.has(language) &&
     (!Array.isArray(languages) || languages.length === 0 || languages.includes(language)),
   contestUrl: () => env.CONTEST_SERVICE_URL || 'http://contest-service:3002',
   submissionUrl: () => env.SUBMISSION_SERVICE_URL || 'http://submission-service:3004',
-  compilerUrl: language => language === 'python3'
-    ? env.PYTHON_COMPILER_URL || 'https://python.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
-    : env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile',
+  compilerUrl: (language = 'riscv') => {
+    if (language === 'python3')
+      return env.PYTHON_COMPILER_URL || 'https://python.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
+    if (language === 'riscv')
+      return env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
+    return ''
+  },
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
   encode: encodeURIComponent,
   trim: value => String(value ?? '').trim(),

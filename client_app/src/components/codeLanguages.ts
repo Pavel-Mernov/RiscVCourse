@@ -14,8 +14,3 @@ export const codeLanguages = [
     { id: 'go', label: 'Go' },
     { id: 'rust', label: 'Rust' },
 ] as const
-
-export type CodeLanguage = typeof codeLanguages[number]['id']
-
-// Keep in sync with the languages accepted by check_service.
-export const checkableCodeLanguages: ReadonlySet<CodeLanguage> = new Set(['riscv', 'python3'])

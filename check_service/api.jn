@@ -86,6 +86,8 @@ fun handleCheck(request: Request): Promise<any> =
     if task.answer_type == 'code'
         if !acceptsLanguage(task, request.body)
             return { status: 400, body: { error: 'Язык решения недоступен для этой задачи' } }
+        if compilerUrl(request.body.language) == ''
+            return { status: 501, body: { error: 'Автоматическая проверка для этого языка пока не подключена' } }
 
     let contest = await requestJson(contestUrl() + '/api/contests/' + encode(task.contest_id), {})
     if contest.error != null

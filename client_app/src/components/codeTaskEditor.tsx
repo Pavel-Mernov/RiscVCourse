@@ -1,5 +1,7 @@
 import CloseIcon from "@mui/icons-material/Close"
-import { Box, TextField, IconButton, Button, Stack, Checkbox, FormControl, InputLabel, ListItemText, MenuItem, Select } from "@mui/material";
+import { Box, TextField, IconButton, Button, Stack, FormControl, InputLabel, ListItemText, MenuItem, Select } from "@mui/material";
+import CheckBoxIcon from "@mui/icons-material/CheckBox";
+import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
 import type { CodeData, Test } from "../types/types";
 import { codeLanguages } from "./codeLanguages";
 
@@ -76,7 +78,9 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
         >
           {codeLanguages.map(({ id, label }) => (
             <MenuItem key={id} value={id}>
-              <Checkbox checked={languages.includes(id)} tabIndex={-1} aria-hidden />
+              {languages.includes(id)
+                ? <CheckBoxIcon color="primary" sx={{ mr: 1.5 }} />
+                : <CheckBoxOutlineBlankIcon color="action" sx={{ mr: 1.5 }} />}
               <ListItemText primary={label} />
             </MenuItem>
           ))}

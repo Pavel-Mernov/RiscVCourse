@@ -1,6 +1,6 @@
 import CorrectIcon from "@mui/icons-material/Done"
 import { Alert, MenuItem } from "@mui/material"
-import { checkableCodeLanguages, codeLanguages } from "./codeLanguages"
+import { codeLanguages } from "./codeLanguages"
 import WrongIcon from "@mui/icons-material/Cancel"
 import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
@@ -98,9 +98,8 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         tests } : Props) => {
 
     const availableLanguages = codeLanguages.filter(({ id }) => !languages?.length || languages.includes(id))
-    const checkableLanguages = availableLanguages.filter(({ id }) => checkableCodeLanguages.has(id))
     const [preferredLanguage, setPreferredLanguage] = useState('')
-    const language = checkableLanguages.find(({ id }) => id === preferredLanguage)?.id ?? checkableLanguages[0]?.id
+    const language = availableLanguages.find(({ id }) => id === preferredLanguage)?.id ?? availableLanguages[0]?.id
     const [textAnswer, setTextAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 
     const [fileAnswer, setFileAnswer] = useState('')
@@ -112,7 +111,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
     const { isTokenValid, isUserValidTeacher, getLogin } = useAuth()
 
     const [verdict, setVerdict] = useState<Verdict | undefined>(undefined)
-    const [submissionError, setSubmissionError] = useState(false)
+    const [submissionError, setSubmissionError] = useState('')
 
     const [codeHereError, setCodeHereError] = useState<CodeError>('')
 
@@ -168,7 +167,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
     const sendAnswer = async () => {
         if (!language) return
-        setSubmissionError(false)
+        setSubmissionError('')
 
         if (codeInputMode == 'here' && (!textAnswer || !textAnswer.trim() || !isTextUnder10KB(textAnswer))) {
             setCodeHereError(!isTextUnder10KB(textAnswer) ? 'Превышен максимальный размер кода: 10 КБайт' : 'Код не может быть пустым')
@@ -195,6 +194,10 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                     language,
                 }),
             })
+            if (response.status === 501) {
+                setSubmissionError('Для выбранного языка автоматическая проверка пока не подключена.')
+                return
+            }
             const data = await response.json() as Submission & { error?: string }
             if (!response.ok || data.error) throw new Error(data.error || 'Не удалось проверить решение')
 
@@ -202,7 +205,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
             setSubmissions([data, ...submissions])
         } catch (err) {
             console.error(err)
-            setSubmissionError(true)
+            setSubmissionError('Ошибка сервиса проверки. Попробуйте ещё раз позже.')
         }
 
         setCorrectAnswerShown(true)
@@ -374,13 +377,14 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 label="Язык решения"
                 value={language ?? ''}
                 disabled={availableLanguages.length === 0}
-                helperText={!language ? 'Для допустимых языков этой задачи автоматическая проверка пока недоступна.' : undefined}
-                onChange={event => setPreferredLanguage(event.target.value)}
+                helperText={!language ? 'В настройках задачи нет доступных языков.' : undefined}
+                onChange={event => {
+                    setPreferredLanguage(event.target.value)
+                    setSubmissionError('')
+                }}
             >
                 {availableLanguages.map(({ id, label }) => (
-                    <MenuItem key={id} value={id} disabled={!checkableCodeLanguages.has(id)}>
-                        {label}{checkableCodeLanguages.has(id) ? '' : ' — проверка недоступна'}
-                    </MenuItem>
+                    <MenuItem key={id} value={id}>{label}</MenuItem>
                 ))}
             </TextField>
             <ButtonGroup
@@ -542,7 +546,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
             }
 
             {submissionError && (
-                <Alert severity="error">Ошибка сервиса проверки. Попробуйте ещё раз позже.</Alert>
+                <Alert severity="error">{submissionError}</Alert>
             )}
             <Button
                 variant='contained'
