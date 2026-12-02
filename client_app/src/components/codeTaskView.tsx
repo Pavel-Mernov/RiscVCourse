@@ -112,6 +112,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
     const [verdict, setVerdict] = useState<Verdict | undefined>(undefined)
     const [submissionError, setSubmissionError] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
     const [codeHereError, setCodeHereError] = useState<CodeError>('')
 
@@ -166,7 +167,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
     const testsShown = tests_shown ?? 3
 
     const sendAnswer = async () => {
-        if (!language) return
+        if (!language || isSubmitting) return
         setSubmissionError('')
 
         if (codeInputMode == 'here' && (!textAnswer || !textAnswer.trim() || !isTextUnder10KB(textAnswer))) {
@@ -185,9 +186,12 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         const login = getLogin()
         if (!login || !isTokenValid()) return
 
+        const signal = AbortSignal.timeout(Math.max(25_000, Math.min(time_limit_ms ?? 25_000, 60_000)) + 40_000)
+        setIsSubmitting(true)
         try {
             const response = await fetch(`${checkApiUrl}/check?taskId=${encodeURIComponent(taskId)}&studentId=${encodeURIComponent(login)}`, {
                 method: 'POST',
+                signal,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     answer: codeInputMode == 'here' ? textAnswer : fileAnswer,
@@ -198,17 +202,28 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 setSubmissionError('Для выбранного языка автоматическая проверка пока не подключена.')
                 return
             }
+            if (response.status === 504) {
+                setSubmissionError('Сервис не успел выполнить все тесты. Попробуйте ещё раз позже.')
+                return
+            }
+            if (response.status === 422) {
+                setSubmissionError('В настройках задачи указан недопустимый лимит времени (допустимо от 1 до 60000 мс).')
+                return
+            }
             const data = await response.json() as Submission & { error?: string }
             if (!response.ok || data.error) throw new Error(data.error || 'Не удалось проверить решение')
 
             setVerdict(data.verdict)
-            setSubmissions([data, ...submissions])
+            setSubmissions(previous => [data, ...previous])
+            setCorrectAnswerShown(true)
         } catch (err) {
             console.error(err)
-            setSubmissionError('Ошибка сервиса проверки. Попробуйте ещё раз позже.')
+            setSubmissionError(signal.aborted
+                ? 'Сервис проверки не ответил вовремя. Проверьте историю посылок перед повторной отправкой.'
+                : 'Ошибка сервиса проверки. Попробуйте ещё раз позже.')
+        } finally {
+            setIsSubmitting(false)
         }
-
-        setCorrectAnswerShown(true)
 
 
     }
@@ -551,11 +566,12 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
             <Button
                 variant='contained'
                 className="task-submit-button"
-                disabled={ !language || isSendButtonDisabled() }
+                disabled={ isSubmitting || !language || isSendButtonDisabled() }
                 onClick={sendAnswer}
             >
-                Отправить на проверку
+                {isSubmitting ? 'Проверяем…' : 'Отправить на проверку'}
             </Button>
+            {isSubmitting && <Typography role="status">Выполняются тесты задачи.</Typography>}
 
             <Stack
                 spacing='20px'
