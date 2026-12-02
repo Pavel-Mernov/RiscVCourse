@@ -10,6 +10,7 @@ const app = express();
 const allowedOrigins = new Set([
   'https://www.riscvcourse.ru',
   'https://riscvcourse.ru',
+  'https://students.riscvcourse.ru',
   'http://localhost:5173',
   'http://localhost:3000',
 ]);

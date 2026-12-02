@@ -1,9 +1,11 @@
 'use client'
 
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Provider as ReduxProvider } from 'react-redux'
 import { AuthProvider } from '../context/AuthContext'
 import { ServerConnectionProvider } from '../context/ServerConnectionContext'
+import { makeStore } from '../store/store'
 
 const headingTypography = { fontFamily: 'var(--font-display)', fontWeight: 800 }
 
@@ -31,11 +33,15 @@ const theme = createTheme({
 })
 
 export default function Providers({ children }: { children: ReactNode }) {
+  const [store] = useState(makeStore)
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <ServerConnectionProvider>
-        <AuthProvider>{children}</AuthProvider>
+        <ReduxProvider store={store}>
+          <AuthProvider>{children}</AuthProvider>
+        </ReduxProvider>
       </ServerConnectionProvider>
     </ThemeProvider>
   )

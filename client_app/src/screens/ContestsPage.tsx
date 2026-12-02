@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
-import type { Contest } from '../types/types'
+import { useGetContestsQuery } from '../store/contestApi'
 
 const tones = ['mint', 'violet', 'amber'] as const
 
@@ -13,30 +13,16 @@ export default function ContestsPage() {
   const query = params.get('q') ?? ''
   const { isTokenValid, isUserValidTeacher } = useAuth()
   const { contestApiUrl } = useServerConnection()
-  const [result, setResult] = useState<Contest[] | 'error' | null>(null)
-  const [request, retry] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch(`${contestApiUrl}/contests`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Catalog unavailable')
-        const data = response.status === 204 ? [] : await response.json()
-        if (!Array.isArray(data)) throw new Error('Invalid catalog')
-        if (!controller.signal.aborted) setResult(data)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setResult('error')
-      })
-    return () => controller.abort()
-  }, [contestApiUrl, request])
+  const { currentData, isFetching, isError, refetch } = useGetContestsQuery(contestApiUrl, {
+    refetchOnMountOrArgChange: true,
+  })
 
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
-  const courses = Array.isArray(result) ? result
+  const courses = (currentData ?? [])
     .filter((course) => (teacher || (course.is_active && (signedIn || !course.authorized_only))) &&
       course.title.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity)) : []
+    .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity))
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -58,12 +44,12 @@ export default function ContestsPage() {
           {query && <Link className="quiet-button" href="/contests">Сбросить</Link>}
         </div>
       </form>
-      {result === null && <p role="status">Загружаем каталог…</p>}
-      {result === 'error' && <div role="alert">
+      {isFetching && !currentData && <p role="status">Загружаем каталог…</p>}
+      {isError && !isFetching && <div role="alert">
         <p>Не удалось загрузить каталог.</p>
-        <button className="quiet-button" onClick={() => { setResult(null); retry(request + 1) }}>Повторить</button>
+        <button className="quiet-button" onClick={() => void refetch()}>Повторить</button>
       </div>}
-      {Array.isArray(result) && <>
+      {currentData && <>
         <p className="muted" role="status">{courses.length ? `Найдено контестов: ${courses.length}` : 'Пусто.'}</p>
         <div className="card-grid">
           {courses.map((course, index) => (

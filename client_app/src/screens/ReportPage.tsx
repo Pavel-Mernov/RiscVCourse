@@ -1,6 +1,6 @@
 import { Stack, Typography } from "@mui/material";
 import { useAuth } from "../context/AuthContext";
-import { useSearchParams } from "next/navigation"
+import { redirect, useSearchParams } from "next/navigation"
 import { Navigate } from "../navigation"
 import { useEffect, useState } from "react";
 import { useServerConnection } from "../context/ServerConnectionContext";
@@ -148,7 +148,7 @@ export default function ReportPage() {
     }
 
     if (isUserValidTeacher() && !userIdParam) {
-        return <Navigate to="/report/teacher" />
+        redirect("https://students.riscvcourse.ru")
     }
 
     return (

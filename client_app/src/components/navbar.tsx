@@ -16,7 +16,7 @@ export default function Navbar() {
   const links = [
     { href: '/contests', label: 'Каталог' },
     ...(signedIn ? [{
-      href: isUserValidTeacher() ? '/report/teacher' : '/report',
+      href: isUserValidTeacher() ? 'https://students.riscvcourse.ru' : '/report',
       label: isUserValidTeacher() ? 'Студенты' : 'Моё обучение',
     }] : []),
     { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },

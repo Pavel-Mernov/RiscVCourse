@@ -148,6 +148,18 @@ services:
       expose:
         - "80"
 
+  students-frontend:
+    build: ./students_app
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.students.rule=Host(`students.riscvcourse.ru`)"
+      - "traefik.http.routers.students.entrypoints=websecure"
+      - "traefik.http.routers.students.tls.certresolver=myresolver"
+      - "traefik.http.services.students.loadbalancer.server.port=80"
+    expose:
+      - "80"
+
   playground-frontend:
     build: ./playground_app
     restart: unless-stopped

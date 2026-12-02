@@ -1,9 +1,12 @@
 :root { font-family: "Segoe UI", system-ui, sans-serif; color: #18283b; background: #f4f6f2; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-header { background: #fff; border-bottom: 1px solid #dce4e0; padding: 1.35rem max(1rem, calc((100% - 72rem) / 2)); }
-header a { color: inherit; font-size: 1.25rem; font-weight: 900; text-transform: uppercase; text-decoration: none; }
-header span { color: #136b5a; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; background: #fff; border-bottom: 1px solid #dce4e0; padding: 1rem max(1rem, calc((100% - 72rem) / 2)); }
+.wordmark { color: inherit; font-size: 1.25rem; font-weight: 900; text-transform: uppercase; text-decoration: none; }
+.wordmark span { color: #136b5a; }
+header nav { display: flex; flex-wrap: wrap; gap: .25rem; }
+header nav a { padding: .5rem .65rem; color: #4d6072; font-weight: 650; text-decoration: none; border-radius: .55rem; }
+header nav a:hover { color: #0f5346; background: #ddf4e8; }
 main { width: min(100% - 2rem, 72rem); margin: 2rem auto; }
 h1, h2 { margin-top: 0; }
 h1 { font-size: clamp(1.65rem, 5vw, 2.7rem); text-transform: uppercase; }
@@ -12,6 +15,9 @@ h1 { font-size: clamp(1.65rem, 5vw, 2.7rem); text-transform: uppercase; }
 form { display: grid; gap: .65rem; }
 label { font-weight: 650; }
 select, textarea, button, input { font: inherit; min-width: 0; }
+#source-file::file-selector-button { margin-inline-end: .6rem; padding: .4rem 0; border: 0; background: transparent; color: #0f5346; font: inherit; font-weight: 600; cursor: pointer; }
+#source-file:not(:disabled)::file-selector-button:hover { text-decoration: underline; }
+#source-file:disabled::file-selector-button { opacity: .65; cursor: default; }
 select, textarea { border: 1px solid #8fa29b; border-radius: .55rem; padding: .65rem; }
 textarea, pre { font-family: Consolas, monospace; background: #17283d; color: #dcf9e7; }
 textarea { resize: vertical; }
