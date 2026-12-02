@@ -80,6 +80,14 @@ async function requestJson(url, options = {}) {
 }
 
 async function compileCode(url, request) {
+  try {
+    return await callCompiler(url, request)
+  } catch (cause) {
+    throw Object.assign(new Error('Сервис компиляции недоступен', { cause }), { status: 502 })
+  }
+}
+
+async function callCompiler(url, request) {
   const payload = new TextEncoder().encode(JSON.stringify({
     code: request.code,
     input: request.input,
@@ -94,7 +102,7 @@ async function compileCode(url, request) {
     body: frame,
     signal: AbortSignal.timeout(120_000),
   })
-  if (!response.ok) return { error: `Compiler returned HTTP ${response.status}` }
+  if (!response.ok) throw new Error(`Compiler returned HTTP ${response.status}`)
 
   const buffer = await response.arrayBuffer()
   const view = new DataView(buffer)
@@ -103,11 +111,11 @@ async function compileCode(url, request) {
   let message = response.headers.get('grpc-message')
   let result
   for (let offset = 0; offset < buffer.byteLength;) {
-    if (buffer.byteLength - offset < 5) return { error: 'Incomplete gRPC-Web header' }
+    if (buffer.byteLength - offset < 5) throw new Error('Incomplete gRPC-Web header')
     const flags = view.getUint8(offset)
     const size = view.getUint32(offset + 1)
     offset += 5
-    if (size > buffer.byteLength - offset) return { error: 'Incomplete gRPC-Web response' }
+    if (size > buffer.byteLength - offset) throw new Error('Incomplete gRPC-Web response')
     const body = decoder.decode(new Uint8Array(buffer, offset, size))
     offset += size
     if (flags === 0) result = JSON.parse(body)
@@ -121,7 +129,7 @@ async function compileCode(url, request) {
       }
     }
   }
-  if (status !== '0' || !result) return { error: message ? decodeURIComponent(message) : `gRPC status ${status || '?'}` }
+  if (status !== '0' || !result) throw new Error(message ? decodeURIComponent(message) : `gRPC status ${status || '?'}`)
   return { output: result.output || '', error: result.error || '' }
 }
 

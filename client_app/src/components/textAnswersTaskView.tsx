@@ -3,6 +3,7 @@ import { green, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
 import CorrectIcon from "@mui/icons-material/Done"
+import { Alert } from "@mui/material"
 import WrongIcon from "@mui/icons-material/Cancel"
 import type { Submission } from "./codeTaskView"
 import SubmissionsTable from "./submissionsTable"
@@ -115,7 +116,10 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
     }, [])
 
 
+    const [submissionError, setSubmissionError] = useState(false)
+
     const sendAnswer = async () => {
+        setSubmissionError(false)
 
         if (!answer || !answer.trim()) {
             setEmptyCodeError(true)
@@ -138,16 +142,18 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
             const submissionBody1 = { answer: answer.trim() }
 
             try {
-            const text = await fetch(submissionUrl1, {
+            setAnswerVerdict(null)
+            const response = await fetch(submissionUrl1, {
                 method : submissionMethod1,
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body : JSON.stringify(submissionBody1)
             })
-            .then(resp => resp.text())
+            if (!response.ok) throw new Error(`Check returned HTTP ${response.status}`)
 
-            const data = JSON.parse(text)
+            const data = await response.json()
+            if (data.verdict !== 'OK' && data.verdict !== 'WA') throw new Error('Invalid check verdict')
 
             if (!('error' in data)) {
                 setAnswerVerdict(data.verdict === 'OK' || data.verdict === 'WA' ? data.verdict : null)
@@ -157,6 +163,7 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
             }
             catch (err : any) {
                 console.error(err)
+                setSubmissionError(true)
             }
     }
 
@@ -202,6 +209,9 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
             </Stack>
             </Stack>
 
+            {submissionError && (
+                <Alert severity="error">Ошибка сервиса проверки. Попробуйте ещё раз позже.</Alert>
+            )}
             <Button
                 variant='contained'
                 className="task-submit-button"

@@ -156,7 +156,13 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         fetchSubmissions()
     }, [])
 
-    const isAnswerCorrect = () => verdict == 'OK'
+    const verdictFeedback = isCorrectAnswerShown && verdict && (
+        verdict === 'OK' ? <Correct /> :
+        verdict === 'WA' ? <Wrong /> :
+        verdict === 'RE' ? <Alert severity="error">Ошибка выполнения программы</Alert> :
+        verdict === 'TL' ? <Alert severity="error">Превышено ограничение по времени</Alert> :
+        <Alert severity="info">Вердикт: {verdict}</Alert>
+    )
 
     const testsShown = tests_shown ?? 3
 
@@ -494,12 +500,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
                             }
 
-                            {
-                                isCorrectAnswerShown && verdict && isAnswerCorrect() && <Correct />
-                            }
-                            {
-                                isCorrectAnswerShown && verdict && !isAnswerCorrect() && <Wrong />
-                            }
+                            {verdictFeedback}
                     
                     </Box>
             }
@@ -535,18 +536,13 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                                 setCodeHereError('')
                             }}
                         />
-                        {
-                            isCorrectAnswerShown && verdict && isAnswerCorrect() && <Correct />
-                        }
-                        {
-                            isCorrectAnswerShown && verdict && !isAnswerCorrect() && <Wrong />
-                        }
+                        {verdictFeedback}
                     </Stack>
                 </Stack>
             }
 
             {submissionError && (
-                <Alert severity="error">Не удалось отправить решение на проверку. Попробуйте ещё раз.</Alert>
+                <Alert severity="error">Ошибка сервиса проверки. Попробуйте ещё раз позже.</Alert>
             )}
             <Button
                 variant='contained'

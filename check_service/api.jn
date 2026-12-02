@@ -91,6 +91,10 @@ fun handleCheck(request: Request): Promise<any> =
     if contest.error != null
         return { status: contest.status, body: { error: contest.error } }
 
+    let verdict = checkSimpleAnswer(task, request.body)
+    if task.answer_type == 'code'
+        verdict = await checkCode(task, request.body)
+
     let submission = await requestJson(submissionUrl() + '/api/internal/submissions', {
         method: 'POST',
         headers: { 'X-Internal-Token': internalToken() },
@@ -102,10 +106,6 @@ fun handleCheck(request: Request): Promise<any> =
     })
     if submission.error != null
         return { status: submission.status, body: { error: submission.error } }
-
-    let verdict = checkSimpleAnswer(task, request.body)
-    if task.answer_type == 'code'
-        verdict = await checkCode(task, request.body)
 
     let points = calculatePoints(task, contest, verdict)
     let updated = await requestJson(submissionUrl() + '/api/internal/submissions/' + submission.submission_id + '/verdict', {

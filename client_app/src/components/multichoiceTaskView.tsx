@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
 
 import CorrectIcon from "@mui/icons-material/Done"
+import { Alert } from "@mui/material"
 import WrongIcon from "@mui/icons-material/Cancel"
 import type { Submission } from "./codeTaskView"
 import SubmissionsTable from "./submissionsTable"
@@ -133,7 +134,10 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
     
 
 
+    const [submissionError, setSubmissionError] = useState(false)
+
     const sendAnswer = async () => {
+        setSubmissionError(false)
 
 
         if (!isTokenValid()) return
@@ -150,16 +154,18 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
             }
 
             try {
-            const text = await fetch(submissionUrl, {
+            setAnswerVerdict(null)
+            const response = await fetch(submissionUrl, {
                 method : submissionMethod,
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body : JSON.stringify(submissionBody)
             })
-            .then(resp => resp.text())
+            if (!response.ok) throw new Error(`Check returned HTTP ${response.status}`)
 
-            const data = JSON.parse(text)
+            const data = await response.json()
+            if (data.verdict !== 'OK' && data.verdict !== 'WA') throw new Error('Invalid check verdict')
 
             if (!('error' in data)) {
                 setAnswerVerdict(data.verdict === 'OK' || data.verdict === 'WA' ? data.verdict : null)
@@ -169,6 +175,7 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
             }
             catch (err : any) {
                 console.error(err)
+                setSubmissionError(true)
             }
 
     }
@@ -210,6 +217,9 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
                 {answerVerdict === 'WA' && <Wrong />}
             </Stack>
 
+            {submissionError && (
+                <Alert severity="error">Ошибка сервиса проверки. Попробуйте ещё раз позже.</Alert>
+            )}
             <Button
                 variant='contained'
                 className="task-submit-button"
