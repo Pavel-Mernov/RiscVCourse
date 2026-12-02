@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.agents.models import AgentAction, AgentGoal
 from evaluation.metrics import ratio
 
-SIGNALS = ("learning_signal", "student.progress_updated", "submission.completed")
+SIGNALS = ("learning_signal", "student.progress_updated", "submission.completed", "student.course_path_requested")
 MAX_COHORT_SIZE = 10000
 
 

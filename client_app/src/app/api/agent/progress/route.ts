@@ -14,6 +14,13 @@ export async function POST(request: Request) {
   const contestId = body?.contestId
   if (typeof contestId !== 'string' || !/^[a-z0-9_-]{1,96}$/i.test(contestId)) return error('Выберите контест.', 400)
 
+  const budget = body?.budgetRub
+  if (budget !== undefined && (typeof budget !== 'string' || !/^\d{1,8}(?:\.\d{1,2})?$/.test(budget))) {
+    return error('Укажите бюджет в рублях с точностью до копеек.', 400)
+  }
+  const windowId = budget === undefined ? null : Math.floor(Date.now() / 3_600_000)
+  const kind = budget === undefined ? 'student.progress_updated' : 'student.course_path_requested'
+
   const signal = AbortSignal.timeout(15000)
   const authenticated = { headers: { Authorization: authorization }, signal, cache: 'no-store' } as const
   try {
@@ -51,12 +58,15 @@ export async function POST(request: Request) {
         if (rows.some(row => row.verdict === 'OK')) completed++
       }))
     }
-    const payload = { contest_id: contestId, assigned: assignedTasks.length, completed, attempts }
-    const key = createHash('sha256').update(JSON.stringify([user.sub, contestId, payload])).digest('hex')
+    const payload = {
+      contest_id: contestId, assigned: assignedTasks.length, completed, attempts,
+      ...(budget === undefined ? {} : { budget_rub: Number(budget).toFixed(2) }),
+    }
+    const key = createHash('sha256').update(JSON.stringify([user.sub, kind, payload, windowId])).digest('hex')
     const event = await fetch(new URL('api/internal/events/', agentUrl), {
       method: 'POST', signal, redirect: 'error',
       headers: { Authorization: `Service ${secret}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key, kind: 'student.progress_updated', subject: user.sub, payload }),
+      body: JSON.stringify({ key, kind, subject: user.sub, payload }),
     })
     if (!event.ok) return error('Agent Service не принял учебное событие.', event.status)
     return NextResponse.json(await event.json(), { status: 202 })

@@ -1,5 +1,7 @@
 """Product terms shared by quoting, financial validation and buyer APIs."""
 
+from decimal import Decimal
+
 import httpx
 from django.conf import settings
 
@@ -8,7 +10,8 @@ from integrations.riscvcourse.client import RiscVCourseClient
 
 def terms(tariff):
     return {
-        **({"course_id": tariff.course_id, "name": tariff.name} if tariff.course_id else {}),
+        **({"course_id": tariff.course_id, "name": tariff.name,
+            **({"prerequisite_course_id": tariff.prerequisite_course_id} if tariff.prerequisite_course_id else {})} if tariff.course_id else {}),
         "revision": tariff.revision,
         "product_type": tariff.product_type,
         "description": tariff.description,
@@ -17,6 +20,11 @@ def terms(tariff):
         "features": tariff.features,
         "usage_limits": tariff.usage_limits,
     }
+
+
+def buyer_budget(data):
+    amount = data.get("budget_rub")
+    return Decimal(amount) if amount is not None else None
 
 
 def supported_for_sale(tariff):

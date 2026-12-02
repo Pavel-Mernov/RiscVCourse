@@ -6,11 +6,13 @@ from rest_framework.response import Response
 
 from apps.agents.models import BusinessPolicy
 from apps.agents.orchestrator import intake
+from apps.agents.policies import agent_enabled
 from integrations.riscvcourse.auth import ServiceAuthentication, course_user
 
 from .models import BusinessEvent
 
-LEARNING_KINDS = {"student.progress_updated", "submission.completed"}
+COURSE_PATH_REQUEST = "student.course_path_requested"
+LEARNING_KINDS = {"student.progress_updated", "submission.completed", COURSE_PATH_REQUEST}
 TEACHER_KINDS = {"teacher.contest_created", "teacher.limit_reached"}
 
 
@@ -26,6 +28,11 @@ class LearningCounts(serializers.Serializer):
         return data
 
 
+class CoursePathContext(LearningCounts):
+    contest_id = serializers.SlugField(max_length=96)
+    budget_rub = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+
+
 class TeacherContext(serializers.Serializer):
     contest_id = serializers.SlugField(max_length=96)
     requested_seats = serializers.IntegerField(min_value=1, max_value=500, required=False)
@@ -38,11 +45,17 @@ class PlatformEvent(serializers.Serializer):
     payload = serializers.DictField()
 
     def validate(self, data):
-        parser = (LearningCounts if data["kind"] in LEARNING_KINDS else TeacherContext)(data=data["payload"])
+        kind = data["kind"]
+        parser_class = CoursePathContext if kind == COURSE_PATH_REQUEST else (
+            LearningCounts if kind in LEARNING_KINDS else TeacherContext
+        )
+        parser = parser_class(data=data["payload"])
         parser.is_valid(raise_exception=True)
         if set(parser.validated_data) != set(data["payload"]):
             raise serializers.ValidationError("Unexpected payload fields")
-        data["payload"] = parser.validated_data
+        data["payload"] = dict(parser.validated_data)
+        if kind == COURSE_PATH_REQUEST:
+            data["payload"]["budget_rub"] = str(data["payload"]["budget_rub"])
         return data
 
 
@@ -56,6 +69,8 @@ def platform_event(request):
     mode = "sales" if data["kind"] in LEARNING_KINDS else None
     if data["kind"] == "teacher.limit_reached":
         mode = "team_sales" if data["payload"].get("requested_seats", 1) > 1 else "teacher_sales"
+    if data["kind"] == COURSE_PATH_REQUEST and not agent_enabled():
+        return Response({"detail": "Подбор курса сейчас недоступен."}, status=503)
     if mode and not BusinessPolicy.objects.filter(pk="default").exists():
         return Response({"detail": "Business policy unavailable"}, status=503)
     try:

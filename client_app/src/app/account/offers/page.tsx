@@ -4,10 +4,12 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { Navigate } from '../../../navigation'
+import { useServerConnection } from '../../../context/ServerConnectionContext'
 
 type Price = { amount: string; currency: string }
 type Product = {
   course_id?: string
+  prerequisite_course_id?: string
   product_type?: 'access' | 'group' | 'free' | 'consumable'
   duration_hours?: number | null
   teacher_capacity?: number
@@ -33,6 +35,8 @@ type License = {
 }
 type Payment = { order_id: string; status: string; checked_at?: string }
 type Reminder = { key: string; created_at: string; data: { order_id?: string } }
+type LearningSource = { id: string; title: string; is_active: boolean; paid_access?: boolean }
+
 type Data = { courses: CourseProduct[]; offers: Offer[]; orders: Order[]; licenses: License[]; payments: Payment[]; reminders: Reminder[] }
 
 const date = (value: string) => new Date(value).toLocaleString('ru-RU')
@@ -63,7 +67,7 @@ function Benefits({ product }: { product: Product }) {
 }
 const message = (cause: unknown) => cause instanceof Error ? cause.message : 'Ошибка Agent Service.'
 const statuses: Record<string, string> = {
-  open: 'Готовим предложение', no_offer: 'Персональная цена недоступна', failed: 'Предложение не сформировано',
+  open: 'Готовим предложение', no_offer: 'Подходящий платный курс не найден', failed: 'Предложение не сформировано',
   awaiting_consent: 'Ожидает подтверждения', pending: 'Ожидает оплаты', paid: 'Оплачен',
   canceled: 'Отменён', review: 'На ручной проверке', declined: 'Отклонено', accepted: 'Принято',
   consented: 'Заказ принят', confirming: 'Создаём платёж', checkout: 'Оформляется', expired: 'Истекло',
@@ -77,6 +81,8 @@ export default function OffersPage() {
 }
 
 function Offers({ token }: { token: string }) {
+  const { contestApiUrl } = useServerConnection()
+  const [learningCatalog, setLearningCatalog] = useState<LearningSource[]>([])
   const [data, setData] = useState<Data>()
   const [selection, setSelection] = useState<Selection>()
   const reviewHeading = useRef<HTMLHeadingElement>(null)
@@ -117,6 +123,16 @@ function Offers({ token }: { token: string }) {
     }).catch(cause => { if (!controller.signal.aborted) setError(message(cause)) })
     return () => controller.abort()
   }, [api, revision])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(`${contestApiUrl}/contests`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then((value: unknown) => {
+        if (!controller.signal.aborted && Array.isArray(value)) setLearningCatalog(value)
+      }).catch(() => {})
+    return () => controller.abort()
+  }, [contestApiUrl])
 
   useEffect(() => {
     if (!orderId) return
@@ -181,12 +197,12 @@ function Offers({ token }: { token: string }) {
     try { await action() } catch (cause) { setError(message(cause)) } finally { setBusy(false) }
   }
 
-  function recommend(courseId: string) {
+  function recommend(contestId: string, budgetRub: string) {
     void run(async () => {
-      const response = await api<{ goal_id: number }>(`courses/${encodeURIComponent(courseId)}/recommend`, {})
+      const response = await api<{ goal_id: number }>('progress', { contestId, budgetRub })
       setGoal({ id: response.goal_id })
       reloadGoal(value => value + 1)
-      setNotice('Запрос принят. Проверяем, доступно ли предложение для этого курса.')
+      setNotice('Проверяем ваш прогресс и доступные курсы.')
     })
   }
 
@@ -209,6 +225,9 @@ function Offers({ token }: { token: string }) {
   }, [orderId])
 
   const personalOffers = data?.offers.filter(offer => offer.goal__event__kind !== 'catalog_selection' && offer.catalog_snapshot?.course_id) ?? []
+  const prerequisites = new Set(data?.courses.map(course => course.prerequisite_course_id))
+  const sources = learningCatalog.filter(source => source.is_active && prerequisites.has(source.id) &&
+    (!source.paid_access || data?.licenses.some(license => license.order__offer__catalog_snapshot?.course_id === source.id)))
   const courseTitle = (courseId?: string) => data?.courses.find(course => course.course_id === courseId)?.name
   useEffect(() => {
     if (!data?.courses.length) return
@@ -229,6 +248,24 @@ function Offers({ token }: { token: string }) {
     </div>
     {!data && !error && <p role="status">Загружаем данные…</p>}
     {data && <div className="agent-sections" ref={impressionRoot}>
+      <section className="surface" aria-labelledby="recommendation-heading">
+        <h2 id="recommendation-heading">Подобрать следующий курс</h2>
+        {sources.length > 0 && <form className="actions" onSubmit={event => {
+          event.preventDefault()
+          const form = new FormData(event.currentTarget)
+          recommend(String(form.get('source') ?? ''), String(form.get('budget') ?? '').replace(',', '.'))
+        }}>
+          <label>Курс для проверки прогресса <select name="source" required defaultValue="">
+            <option value="">Выберите курс</option>
+            {sources.map(source => <option key={source.id} value={source.id}>{source.title}</option>)}
+          </select></label>
+          <label>Бюджет, ₽ <input name="budget" required type="number" min="0" max="99999999.99" step="0.01" /></label>
+          <button className="action" disabled={busy}>Подобрать курс</button>
+        </form>}
+        {!sources.length && <p>Для подбора нужен курс с настроенным продолжением. <Link href="/contests">Открыть учебный каталог</Link></p>}
+        {goal?.status && <p role="status">Состояние предложения: {statuses[goal.status] ?? goal.status}</p>}
+        {goal?.status === 'no_offer' && <Link href="/contests">Продолжить обучение в каталоге</Link>}
+      </section>
       <section aria-labelledby="catalog-heading">
         <div className="subscription-heading">
           <h2 id="catalog-heading">Платные курсы</h2>
@@ -252,14 +289,10 @@ function Offers({ token }: { token: string }) {
                   <button className="action" disabled={busy} onClick={() => void run(async () => {
                     setSelection(await api<Selection>(`courses/${encodeURIComponent(course.course_id)}/select`, {}))
                   })}>Купить «{course.name}»</button>
-                  <button className="quiet-button" disabled={busy} onClick={() => recommend(course.course_id)}>
-                    Запросить предложение
-                  </button>
                 </div>}
             </article>
           })}
         </div>
-        {goal?.status && <p role="status">Состояние предложения: {statuses[goal.status] ?? goal.status}</p>}
       </section>
       {selection && <section className="surface subscription-review" aria-labelledby="subscription-review-title"
         data-impression-kind="offer.displayed" data-impression-target={selection.id}>

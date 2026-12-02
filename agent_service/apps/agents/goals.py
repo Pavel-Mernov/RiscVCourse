@@ -12,6 +12,8 @@ from .models import RUNNABLE, AgentAction, AgentGoal, AgentTask, TaskStatus
 from .tool_registry import SEGMENTS
 
 REASONS = {
+    "course_path_choice": "Курс продолжает пройденную программу и укладывается в бюджет.",
+    "no_eligible_course": "Нет продолжения, подходящего по учебной истории и бюджету.",
     "no_learning_activity": "У пользователя ещё нет учебной активности.",
     "active_entitlement": "Подходящая лицензия уже активна.",
     "existing_offer_or_checkout": "У пользователя уже есть действующее предложение или заказ.",
@@ -104,6 +106,8 @@ def explain_goal(request, pk):
     plan = goal.agenttask.context.get("plan", {})
     tool = plan.get("tool")
     reason = plan.get("reason")
+    if plan.get("ranked_course_ids") and plan.get("tariff"):
+        reason = "course_path_choice"
     if reason not in REASONS:
         if tool == "defer_offer":
             reason = "model_deferred"
@@ -121,4 +125,5 @@ def explain_goal(request, pk):
         "goal_id": goal.pk, "status": goal.status, "reason_code": reason, "reason": REASONS[reason],
         "tool": tool, "tariff": plan.get("tariff"), "discount_percent": plan.get("discount_percent"),
         "delta_hint_used": bool(plan.get("delta_hint_used")), "evidence": evidence,
+        **({"ranked_course_ids": plan["ranked_course_ids"]} if "ranked_course_ids" in plan else {}),
     })

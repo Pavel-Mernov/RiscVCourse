@@ -704,3 +704,65 @@ def test_agent_recommends_only_the_requested_course(lifecycle, monkeypatch):
     advance(task, 7)
     assert Offer.objects.get(goal=task.goal).contest_id == "assembly"
     assert task.context["plan"]["eligible_tariffs"] == ["assembly"]
+
+
+def test_roadmap_mvp_recommends_different_courses_with_the_same_budget(lifecycle, settings, monkeypatch):
+    from integrations.riscvcourse.auth import course_user
+
+    _, provider, _, _ = lifecycle
+    settings.INTERNAL_SERVICE_TOKEN = "s" * 32
+    settings.KEYCLOAK_ISSUER = "https://auth.example.test/realms/riscvcourse"
+    settings.DELTA_SERVICE_TOKEN = ""
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": True,
+    })
+    for code, previous in [("memory", "intro"), ("stack", "memory")]:
+        Tariff.objects.create(code=code, course_id=code, prerequisite_course_id=previous,
+                              name=code, amount=99, days=0)
+    service = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    ingress = "/api/internal/events/"
+
+    def request_path(subject, finished_course, budget, key, *, completed=4):
+        payload = {"contest_id": finished_course, "assigned": 4, "completed": completed, "attempts": 5,
+                   "budget_rub": budget}
+        event = {"kind": "student.course_path_requested", "subject": subject, "key": key, "payload": payload}
+        response = APIClient().post(ingress, event, format="json", **service)
+        assert response.status_code == 202
+        task = AgentTask.objects.get(goal_id=response.data["goal_id"])
+        advance(task, 7)
+        return task
+
+    beginner = request_path("beginner", "intro", "120.00", "beginner-request")
+    experienced = request_path("experienced", "memory", "120.00", "experienced-request")
+    assert Offer.objects.get(goal=beginner.goal).contest_id == "memory"
+    assert Offer.objects.get(goal=experienced.goal).contest_id == "stack"
+    insufficient = request_path("low-budget", "intro", "98.99", "budget-request")
+    assert insufficient.goal.status == "no_offer"
+    assert insufficient.context["plan"]["reason"] == "no_eligible_course"
+    assert not Offer.objects.filter(goal=insufficient.goal).exists()
+    unfinished = request_path("unfinished", "intro", "120.00", "unfinished-request", completed=2)
+    assert not unfinished.context["plan"]["model_called"]
+    assert not Offer.objects.filter(goal=unfinished.goal).exists()
+
+    buyer = APIClient()
+    user = course_user("beginner")
+    buyer.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_token(user)}")
+    offer = Offer.objects.get(goal=beginner.goal)
+    assert accept(buyer, offer).status_code == 202
+    advance(beginner)
+    assert provider.sent == 1
+    provider.status = "succeeded"
+    reconcile(provider)
+    assert buyer.get("/api/courses/memory/access/").data["allowed"] is True
+    assert buyer.get("/api/courses/stack/access/").data["allowed"] is False
+
+
+def test_checkout_rechecks_the_buyer_budget(lifecycle):
+    from apps.agents.policies import CheckoutPolicyRejected, validate_checkout
+
+    client, _, _, policy = lifecycle
+    offer_id = client.post("/api/tariffs/week/select/").data["id"]
+    offer = Offer.objects.select_related("tariff", "goal__event").get(pk=offer_id)
+    offer.goal.event.data = {**offer.goal.event.data, "budget_rub": "98.99"}
+    with pytest.raises(CheckoutPolicyRejected):
+        validate_checkout(policy, offer.tariff, offer, offer.amount, offer.currency)

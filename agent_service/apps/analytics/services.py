@@ -83,7 +83,7 @@ def metrics():
     policy_attempts = AgentAction.objects.filter(action__in=["policy_violation_attempt", "buyer_consented"])
     return {
         "learning_signals": BusinessEvent.objects.filter(kind__in=[
-            "learning_signal", "student.progress_updated", "submission.completed",
+            "learning_signal", "student.progress_updated", "submission.completed", "student.course_path_requested",
         ]).count(),
         "task_success_rate": ratio(completed, count),
         "autonomous_completion_rate": ratio(completed, count),

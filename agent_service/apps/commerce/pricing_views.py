@@ -75,6 +75,7 @@ class BusinessPricingPolicy(serializers.ModelSerializer):
 
 class CatalogTariff(serializers.ModelSerializer):
     course_id = serializers.SlugField(max_length=96, allow_blank=True, required=False)
+    prerequisite_course_id = serializers.SlugField(max_length=96, allow_blank=True, required=False)
     features = serializers.ListField(child=serializers.SlugField(max_length=40), max_length=30, required=False)
     usage_limits = serializers.DictField(child=serializers.IntegerField(min_value=1, max_value=100000), required=False)
 
@@ -82,6 +83,7 @@ class CatalogTariff(serializers.ModelSerializer):
         model = Tariff
         fields = (
             "code", "name", "description", "amount", "currency", "days", "segment", "seat_capacity", "course_id",
+            "prerequisite_course_id",
             "unit_cost", "max_discount_percent", "active", "product_type", "commission_rate", "minimum_margin",
             "duration_hours", "teacher_capacity", "features", "usage_limits", "revision",
         )
@@ -110,6 +112,9 @@ class CatalogTariff(serializers.ModelSerializer):
         course_id = value("course_id")
         if self.instance and self.instance.course_id != course_id:
             raise serializers.ValidationError({"course_id": "Create a new item instead of changing the associated course"})
+        prerequisite = value("prerequisite_course_id")
+        if prerequisite and (not course_id or course_id == prerequisite):
+            raise serializers.ValidationError({"prerequisite_course_id": "Link a different platform course"})
         if course_id:
             if segment != Tariff.Segment.STUDENT or kind != Tariff.ProductType.ACCESS:
                 raise serializers.ValidationError({"course_id": "A course uses individual access"})

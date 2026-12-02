@@ -20,7 +20,7 @@ const views = [
 type Goal = { goal_id: number; mode: string; status: string; priority: number; paused: boolean }
 type View = typeof views[number][0]
 type CoursePricing = {
-  code: string; course_id: string; name: string; description: string; amount: string; days: number
+  code: string; course_id: string; prerequisite_course_id?: string; name: string; description: string; amount: string; days: number
   duration_hours?: number | null; active: boolean; unit_cost: string | null; commission_rate: string
   max_discount_percent: string; minimum_margin: string
 }
@@ -129,7 +129,8 @@ function Operator({ token }: { token: string }) {
       const read = (key: string) => String(values.get(key) ?? '').trim()
       const hours = read('duration_hours')
       void change(`${view}/${encodeURIComponent(code)}`, 'PUT', {
-        course_id: read('course_id'), name: read('name'), description: read('description'),
+        course_id: read('course_id'), prerequisite_course_id: read('prerequisite_course_id'),
+        name: read('name'), description: read('description'),
         amount: read('amount'), unit_cost: read('unit_cost') || null,
         duration_hours: hours ? Number(hours) : null, days: 0,
         commission_rate: read('commission_rate'), max_discount_percent: read('max_discount_percent'),
@@ -217,6 +218,8 @@ function Operator({ token }: { token: string }) {
           {editingCatalog ? <>
             <label>Код позиции <input name="code" required pattern="[A-Za-z0-9_\\-]{1,40}" defaultValue={course?.code} readOnly={!!course} /></label>
             <label>ID курса на платформе <input name="course_id" required maxLength={96} defaultValue={course?.course_id} readOnly={!!course} /></label>
+            <label>ID курса-предпосылки <input name="prerequisite_course_id" maxLength={96}
+              defaultValue={course?.prerequisite_course_id} /></label>
             <label>Название курса <input name="name" required maxLength={100} defaultValue={course?.name} /></label>
             <label>Описание <textarea name="description" maxLength={240} defaultValue={course?.description} /></label>
             <label>Цена, ₽ <input name="amount" type="number" required min="0.01" step="0.01" defaultValue={course?.amount} /></label>

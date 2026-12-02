@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.utils import timezone
 
+from apps.commerce.catalog import buyer_budget
 from apps.licenses.models import License
 from apps.licenses.usage import feature_access
 
@@ -16,7 +17,10 @@ def sales_context(event, mode="sales"):
     last = summary.data.get("outcome") if summary else None
     context = {"previous_outcome": last if last in OUTCOMES else None}
     if mode == "sales":
-        if contest_id := event.data.get("contest_id"):
+        budget = buyer_budget(event.data)
+        if budget is not None:
+            context.update(prerequisite_course_id=event.data["contest_id"], budget_rub=str(budget))
+        elif contest_id := event.data.get("contest_id"):
             context["course_id"] = contest_id
         if context.get("course_id") and event.data.get("course_interest") is True:
             context["course_interest"] = True

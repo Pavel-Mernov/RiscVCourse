@@ -16,6 +16,7 @@ class Tariff(models.Model):
         CONSUMABLE = "consumable"
         FREE = "free"
 
+    prerequisite_course_id = models.SlugField(max_length=96, blank=True)
     course_id = models.SlugField(max_length=96, blank=True)
     code = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=100)

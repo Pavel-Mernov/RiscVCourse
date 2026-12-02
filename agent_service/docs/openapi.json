@@ -2335,6 +2335,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
           }
         },
         "description": "Terms frozen at offer creation. Legacy offers may have an empty snapshot."
@@ -2799,6 +2803,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 100000
+              },
+              "contest_id": {
+                "type": "string",
+                "maxLength": 96
               }
             },
             "required": [
@@ -2824,6 +2832,42 @@
               "contest_id"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "assigned": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "contest_id": {
+                "type": "string",
+                "maxLength": 96
+              },
+              "budget_rub": {
+                "type": "string",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
+              }
+            },
+            "required": [
+              "assigned",
+              "attempts",
+              "completed",
+              "contest_id",
+              "budget_rub"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -2843,7 +2887,8 @@
               "student.progress_updated",
               "submission.completed",
               "teacher.contest_created",
-              "teacher.limit_reached"
+              "teacher.limit_reached",
+              "student.course_path_requested"
             ]
           },
           "payload": {
@@ -3773,6 +3818,10 @@
           "course_id": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
           }
         },
         "required": [
@@ -3877,6 +3926,10 @@
           "course_id": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
           }
         },
         "required": [
@@ -4030,6 +4083,38 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "budget_rub": {
+            "type": "string",
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
+          },
+          "course_candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "course_id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "name": {
+                  "type": "string"
+                },
+                "minimum_quote_rub": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
+                }
+              },
+              "required": [
+                "course_id",
+                "name",
+                "minimum_quote_rub"
+              ]
+            }
           }
         },
         "required": [
@@ -4084,6 +4169,15 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "ranked_courses": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 96
+            }
           }
         },
         "required": [

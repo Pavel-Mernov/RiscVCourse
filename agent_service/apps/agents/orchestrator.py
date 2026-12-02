@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.analytics.models import RecoveryStrategy
 from apps.analytics.recovery import enroll
 from apps.analytics.strategy import active_mode
-from apps.commerce.catalog import course_can_be_sold, terms
+from apps.commerce.catalog import buyer_budget, course_can_be_sold, terms
 from apps.commerce.models import Offer, Order, Tariff
 from apps.commerce.pricing import quote_tariff
 from apps.commerce.services import CATALOG_SELECTION
@@ -29,7 +29,7 @@ from integrations.yookassa import ProviderUnavailable, VerificationError, YooKas
 from .insights import insight_for
 from .models import RUNNABLE, AgentAction, AgentGoal, AgentTask, BusinessPolicy, TaskStatus
 from .policies import allowed
-from .tool_registry import SEGMENTS, offer_tools
+from .tool_registry import SEGMENTS, offer_tools, path_course_ids
 
 
 @transaction.atomic
@@ -87,7 +87,10 @@ def suppression_reason(goal, context, policy):
         order__offer__segment=SEGMENTS[goal.mode],
     )
     if goal.mode == "sales":
-        active = active.filter(order__offer__contest_id=context.get("course_id", ""))
+        if context.get("prerequisite_course_id") and not context.get("course_id"):
+            active = active.none()
+        else:
+            active = active.filter(order__offer__contest_id=context.get("course_id", ""))
     if not context.get("course_id"):
         active = active.filter(expires_at__isnull=False)
     if goal.mode == "team_sales":
@@ -102,7 +105,10 @@ def suppression_reason(goal, context, policy):
         | Q(order__status__in=["consented", "confirming", "pending"]),
     )
     if goal.mode == "sales":
-        existing_offers = existing_offers.filter(contest_id=context.get("course_id", ""))
+        if context.get("prerequisite_course_id") and not context.get("course_id"):
+            existing_offers = existing_offers.none()
+        else:
+            existing_offers = existing_offers.filter(contest_id=context.get("course_id", ""))
     if goal.mode == "team_sales":
         existing_offers = existing_offers.filter(contest_id=goal.event.data["contest_id"],
                                                 seat_capacity__gte=context["requested_seats"])
@@ -129,9 +135,14 @@ def plan(task):
     if blocked:
         return {"tool": "no_offer", "tariff": None, "model_called": False, "reason": blocked}
     insight = insight_for(goal)
+    prerequisite = observation.get("prerequisite_course_id")
+    candidates = path_course_ids(goal.event.user_id, prerequisite, observation["learning"]) if prerequisite else None
+    if candidates is not None and "ranked_courses" in insight:
+        candidates = tuple(code for code in insight["ranked_courses"] if code in candidates)
     tools = offer_tools(
         policy, mode=goal.mode, requested_seats=observation.get("requested_seats", 1),
         recommended_tariff=insight.get("recommended_tariff"), course_id=observation.get("course_id", ""),
+        course_candidates=candidates, buyer_max=buyer_budget(observation), ranked_courses=insight.get("ranked_courses", ()),
         recovery_tariff=goal.constraints.get("recovery_tariff"),
         previous_discount=Decimal(goal.constraints["previous_discount"]) if "previous_discount" in goal.constraints
         else None,
@@ -143,12 +154,14 @@ def plan(task):
     eligible = sorted({(tool.tariff.amount, tool.tariff.code) for tool in tools.values()})
     learning = observation.get("learning")
     completed = learning and learning["completed"] == learning["assigned"]
-    baseline = eligible[0][1] if eligible and not completed else None
+    baseline = eligible[0][1] if eligible and (prerequisite or not completed) else None
     context = {**observation, **purchase_context(goal), "product_segment": SEGMENTS[goal.mode]}
     if insight:
         context["analytical_hint"] = insight
     selected = choose(context, options, task=task) if tools else "no_offer"
     tool = tools.get(selected)
+    if prerequisite and not tools:
+        return {"tool": "no_offer", "tariff": None, "model_called": False, "reason": "no_eligible_course"}
     return {
         "tool": selected, "tariff": tool.tariff.code if tool else None,
         "strategy": tool.action if tool else ("wait" if selected == "defer_offer" else "no_offer"),
@@ -160,6 +173,8 @@ def plan(task):
         "eligible_tariffs": [code for _, code in eligible], "baseline_tariff": baseline,
         "model_called": bool(tools), "model": settings.DEEPSEEK_MODEL if tools else None,
         "delta_hint_used": bool(insight),
+        **({"ranked_course_ids": list(dict.fromkeys(tool.tariff.course_id for tool in tools.values()))}
+           if prerequisite else {}),
     }
 
 
@@ -172,11 +187,17 @@ def act(task):
     tariff = Tariff.objects.filter(code=plan["tariff"], segment=SEGMENTS[goal.mode]).first()
     observation = task.context["observation"]
     if tariff is None or tariff.seat_capacity < observation.get("requested_seats", 1) or (
-        goal.mode == "sales" and tariff.course_id != observation.get("course_id", "")
+        goal.mode == "sales" and not observation.get("prerequisite_course_id")
+        and tariff.course_id != observation.get("course_id", "")
     ):
         raise ValueError("Catalog changed")
     # Serialize offers across different goals for the same buyer.
     get_user_model().objects.select_for_update().get(pk=goal.event.user_id)
+    if prerequisite := observation.get("prerequisite_course_id"):
+        candidates = path_course_ids(goal.event.user_id, prerequisite, observation["learning"])
+        if tariff.course_id not in candidates:
+            return None
+        observation = {**observation, "course_id": tariff.course_id}
     if suppression_reason(goal, observation, policy):
         return None
     discount = Decimal(plan.get("discount_percent", "0"))
@@ -187,6 +208,9 @@ def act(task):
     if tariff.course_id and not course_can_be_sold(tariff.course_id):
         raise ValueError("Course is unavailable")
     quote = quote_tariff(policy, tariff, discount)
+    maximum = buyer_budget(observation)
+    if maximum is not None and quote.amount > maximum:
+        raise ValueError("Price exceeds the buyer budget")
     selected_quote = plan.get("selected_quote")
     if selected_quote and (
         tariff.revision != selected_quote.get("revision", tariff.revision)
@@ -205,7 +229,9 @@ def act(task):
         rationale = f"Тариф «{tariff.name}»: {duration} ч. доступа."
     else:
         rationale = f"Тариф «{tariff.name}»: {duration // 24 if duration else tariff.days} дн. доступа."
-    if learning := observation.get("learning"):
+    if observation.get("prerequisite_course_id"):
+        rationale += " Подготовительный курс пройден. Цена в пределах указанного бюджета."
+    elif learning := observation.get("learning"):
         rationale += f" Выполнено задач: {learning['completed']} из {learning['assigned']}."
     if goal.mode == "team_sales":
         rationale += f" Пакет на {tariff.seat_capacity} мест."
@@ -271,7 +297,7 @@ def recovery_plan(task):
     if policy.allow_recovery_discount and not task.goal.constraints.get("recovery_tariff") and offer_tools(
         policy, mode=task.goal.mode, requested_seats=order.offer.seat_capacity,
         recovery_tariff=order.offer.tariff.code, previous_discount=order.offer.discount_percent,
-        course_id=order.offer.catalog_snapshot.get("course_id", ""),
+        course_id=order.offer.catalog_snapshot.get("course_id", ""), buyer_max=buyer_budget(task.goal.event.data),
     ):
         options["discount_after_cancel"] = (
             "Wait for confirmed cancellation before creating a new offer eligible for a larger discount."
