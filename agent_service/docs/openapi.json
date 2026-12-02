@@ -401,6 +401,25 @@
         }
       }
     },
+    "/api/tariffs/{code}/select/": {
+      "post": {
+        "summary": "Prepare a quote for a selected student tariff",
+        "security": [{ "Bearer": [] }],
+        "parameters": [{
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "maxLength": 40 }
+        }],
+        "responses": {
+          "200": { "description": "Existing valid quote", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CatalogQuote" } } } },
+          "201": { "description": "New unconfirmed quote", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CatalogQuote" } } } },
+          "401": { "description": "Missing or invalid credentials" },
+          "404": { "description": "Active student tariff not found" },
+          "409": { "description": "Tariff or checkout unavailable" }
+        }
+      }
+    },
     "/api/offers/": {
       "get": {
         "summary": "List offers",
@@ -1872,6 +1891,18 @@
           "phase",
           "task_id"
         ]
+      },
+      "CatalogQuote": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "tariff": { "type": "string" },
+          "amount": { "type": "string" },
+          "currency": { "type": "string" },
+          "days": { "type": "integer" },
+          "expires_at": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "tariff", "amount", "currency", "days", "expires_at"]
       },
       "Tariff": {
         "type": "object",

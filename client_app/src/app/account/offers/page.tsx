@@ -1,17 +1,22 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { useServerConnection } from '../../../context/ServerConnectionContext'
 import { Navigate } from '../../../navigation'
 import type { Contest } from '../../../types/types'
 
 type Price = { amount: string; currency: string }
-type Tariff = Price & { code: string; name: string; description: string; days: number; seat_capacity: number }
+type Tariff = Price & {
+  code: string; name: string; description: string; days: number; seat_capacity: number
+  segment: 'free' | 'student' | 'teacher' | 'university'
+}
+type Selection = Price & { id: string; tariff: string; days: number; expires_at: string }
 type Offer = Price & {
   id: string; goal_id: number; goal__status: string; tariff__code: string; base_amount: string
   discount_percent: string; days: number; seat_capacity: number; expires_at: string; goal__agenttask__paused: boolean
+  goal__event__kind?: string
 }
 type Order = Price & { id: string; status: string; checkout_url?: string }
 type License = { order_id: string; expires_at: string; order__offer__segment: string; order__offer__seat_capacity: number }
@@ -20,11 +25,14 @@ type Reminder = { key: string; created_at: string; data: { order_id?: string } }
 type Data = { tariffs: Tariff[]; offers: Offer[]; orders: Order[]; licenses: License[]; payments: Payment[]; reminders: Reminder[] }
 
 const date = (value: string) => new Date(value).toLocaleString('ru-RU')
-const price = (value: Price) => `${value.amount} ${value.currency}`
+const price = (value: Price) => new Intl.NumberFormat('ru-RU', {
+  style: 'currency', currency: value.currency, maximumFractionDigits: 2, minimumFractionDigits: 0,
+}).format(Number(value.amount))
 const message = (cause: unknown) => cause instanceof Error ? cause.message : 'Ошибка Agent Service.'
 const statuses: Record<string, string> = {
   awaiting_consent: 'Ожидает подтверждения', pending: 'Ожидает оплаты', paid: 'Оплачен',
   canceled: 'Отменён', review: 'На ручной проверке', declined: 'Отклонено', accepted: 'Принято',
+  consented: 'Заказ принят', confirming: 'Создаём платёж', checkout: 'Оформляется', expired: 'Истекло',
 }
 
 export default function OffersPage() {
@@ -37,6 +45,9 @@ export default function OffersPage() {
 function Offers({ token, teacher }: { token: string; teacher: boolean }) {
   const { contestApiUrl } = useServerConnection()
   const [data, setData] = useState<Data>()
+  const [selection, setSelection] = useState<Selection>()
+  const reviewHeading = useRef<HTMLHeadingElement>(null)
+  const orderHeading = useRef<HTMLHeadingElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState<Order>()
@@ -139,15 +150,26 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
     })
   }
 
-  async function accept(offer: Offer) {
+  async function accept(offer: Price & { id: string }) {
     const result = await api<{ order_id: string }>(`offers/${offer.id}/accept`, {
       accepted: true, amount: offer.amount, currency: offer.currency,
     })
     setOrder(undefined)
     setOrderId(result.order_id)
+    setSelection(undefined)
     reload(value => value + 1)
   }
 
+  useEffect(() => {
+    if (selection) reviewHeading.current?.focus()
+  }, [selection])
+
+  useEffect(() => {
+    if (orderId) orderHeading.current?.focus()
+  }, [orderId])
+
+  const personalOffers = data?.offers.filter(offer => offer.goal__event__kind !== 'catalog_selection') ?? []
+  const studentLicense = data?.licenses.some(license => license.order__offer__segment === 'student')
   const paymentLink = checkoutLink(order?.checkout_url)
   return <section className="frame content">
     <Link href="/account">← Личный кабинет</Link>
@@ -162,6 +184,40 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
     </div>
     {!data && !error && <p role="status">Загружаем данные…</p>}
     {data && <div className="agent-sections">
+      <section aria-labelledby="catalog-heading">
+        <div className="subscription-heading">
+          <h2 id="catalog-heading">Выберите тариф</h2>
+          <p className="muted">Оплата один раз за указанный срок доступа.</p>
+        </div>
+        {!data.tariffs.length && <p>Активных тарифов пока нет.</p>}
+        <div className="card-grid">
+          {data.tariffs.map(tariff => <article className="surface subscription-plan" key={tariff.code}>
+            <h3>{tariff.name}</h3>
+            <p className="subscription-price">{price(tariff)}</p>
+            <p className="muted">{tariff.segment === 'free' ? 'Базовый доступ' : `Доступ на ${tariff.days} дн.`}
+              {tariff.seat_capacity > 1 && ` · ${tariff.seat_capacity} мест`}</p>
+            {tariff.description && <p>{tariff.description}</p>}
+            {tariff.segment === 'free' && <Link className="quiet-button" href="/contests">Открыть каталог задач</Link>}
+            {tariff.segment === 'student' && <button className="action" disabled={busy || studentLicense}
+              onClick={() => void run(async () => {
+                setSelection(await api<Selection>(`tariffs/${encodeURIComponent(tariff.code)}/select`, {}))
+              })}>{studentLicense ? 'Доступ уже активен' : `Выбрать ${tariff.name}`}</button>}
+            {(tariff.segment === 'teacher' || tariff.segment === 'university') &&
+              <p className="muted">Оформляется через предложение для преподавателя или организации.</p>}
+          </article>)}
+        </div>
+      </section>
+      {selection && <section className="surface subscription-review" aria-labelledby="subscription-review-title">
+        <h2 id="subscription-review-title" ref={reviewHeading} tabIndex={-1}>Подтвердите выбор</h2>
+        <p><strong>{data.tariffs.find(tariff => tariff.code === selection.tariff)?.name ?? selection.tariff}</strong>
+          {' · '}{selection.days} дн. · {price(selection)}</p>
+        <p className="muted">Предложение действительно до {date(selection.expires_at)}.</p>
+        <div className="actions">
+          <button className="action" disabled={busy || Date.parse(selection.expires_at) <= Date.now()}
+            onClick={() => void run(() => accept(selection))}>Подтвердить {price(selection)}</button>
+          <button className="quiet-button" disabled={busy} onClick={() => setSelection(undefined)}>Выбрать другой тариф</button>
+        </div>
+      </section>}
       {!teacher && contests.length > 0 && <form className="surface actions" onSubmit={recommend}>
         <label htmlFor="agent-contest">Контест для рекомендации</label>
         <select id="agent-contest" name="contestId" required defaultValue="">
@@ -173,18 +229,9 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
       </form>}
       <div className="card-grid">
         <section className="surface">
-          <h2>Тарифы</h2>
-          {!data.tariffs.length && <p>Активных тарифов пока нет.</p>}
-          {data.tariffs.map(tariff => <article className="agent-item" key={tariff.code}>
-            <strong>{tariff.name}</strong>
-            <p>{price(tariff)} · {tariff.days} дн. · {tariff.seat_capacity} мест</p>
-            {tariff.description && <p>{tariff.description}</p>}
-          </article>)}
-        </section>
-        <section className="surface">
-          <h2>Предложения</h2>
-          {!data.offers.length && <p>Предложений пока нет.</p>}
-          {data.offers.map(offer => {
+          <h2>Персональные предложения</h2>
+          {!personalOffers.length && <p>Предложений пока нет.</p>}
+          {personalOffers.map(offer => {
             const available = offer.goal__status === 'awaiting_consent' && !offer.goal__agenttask__paused && Date.parse(offer.expires_at) > Date.now()
             return <article className="agent-item" key={offer.id}>
               <strong>{data.tariffs.find(tariff => tariff.code === offer.tariff__code)?.name ?? offer.tariff__code}</strong>
@@ -209,7 +256,7 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
           })}
         </section>
         <section className="surface">
-          <h2>Заказы и платежи</h2>
+          <h2 ref={orderHeading} tabIndex={-1}>Заказы и платежи</h2>
           {!data.orders.length && <p>Заказов пока нет.</p>}
           {data.orders.map(item => <div className="agent-item" key={item.id}>
             <p>{price(item)} · {statuses[item.status] ?? item.status}</p>

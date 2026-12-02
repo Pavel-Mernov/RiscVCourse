@@ -20,7 +20,7 @@ from apps.analytics.services import metrics
 from apps.commerce import views as commerce_views
 from apps.commerce.models import Offer, Order
 from apps.commerce.pricing_views import catalog, catalog_item, preview, pricing_policy
-from apps.commerce.services import consent
+from apps.commerce.services import StudentPurchaseUnavailable, consent
 from apps.events.models import BusinessEvent
 from apps.events.views import LearningCounts, platform_event
 from apps.licenses import views as license_views
@@ -113,6 +113,8 @@ def accept_offer(request, pk):
             AgentAction.objects.create(goal=offer.goal, task=offer.goal.agenttask, agent="finance", phase="checkout",
                                        action="policy_violation_attempt", outcome="blocked")
         return Response({"detail": "Offer or consent terms are unavailable"}, status=409)
+    except StudentPurchaseUnavailable as exc:
+        return Response({"detail": str(exc)}, status=409)
     except (ValueError, BusinessPolicy.DoesNotExist):
         return Response({"detail": "Offer or consent terms are unavailable"}, status=409)
     return Response({"order_id": order.pk, "status": order.status}, status=202 if created else 200)
@@ -188,6 +190,7 @@ urlpatterns = [
     path("api/goals/<int:pk>/", goal_detail),
     path("api/goals/<int:pk>/explanation/", goal_views.explain_goal),
     path("api/tariffs/", commerce_views.tariffs),
+    path("api/tariffs/<slug:code>/select/", commerce_views.choose_tariff),
     path("api/offers/", commerce_views.offers),
     path("api/offers/<uuid:pk>/accept/", accept_offer),
     path("api/offers/<uuid:pk>/decline/", commerce_views.decline_offer),

@@ -6,7 +6,8 @@ from rest_framework.response import Response
 from apps.payments.models import Payment
 
 from .models import Offer, Order, Tariff
-from .services import decline
+from .pricing import PricingRejected
+from .services import StudentPurchaseUnavailable, decline, select_tariff
 
 
 def price_rows(queryset):
@@ -32,9 +33,28 @@ def tariffs(request):
 def offers(request):
     result = Offer.objects.filter(goal__event__user=request.user).order_by("-created_at").values(
         "id", "goal_id", "goal__status", "tariff__code", "amount", "currency", "days", "rationale", "expires_at",
-                "segment", "base_amount", "discount_percent", "seat_capacity", "contest_id", "goal__agenttask__paused",
+                "segment", "base_amount", "discount_percent", "seat_capacity", "contest_id",
+                "goal__agenttask__paused", "goal__event__kind",
     )
     return Response(price_rows(result))
+
+
+@api_view(["POST"])
+def choose_tariff(request, code):
+    try:
+        offer, created = select_tariff(code, request.user)
+    except Tariff.DoesNotExist:
+        raise NotFound from None
+    except PricingRejected:
+        return Response({"detail": "Тариф пока недоступен для покупки."}, status=409)
+    except ObjectDoesNotExist:
+        return Response({"detail": "Каталог ещё не настроен."}, status=409)
+    except StudentPurchaseUnavailable as exc:
+        return Response({"detail": str(exc)}, status=409)
+    return Response({
+        "id": str(offer.pk), "tariff": offer.tariff.code, "amount": str(offer.amount),
+        "currency": offer.currency, "days": offer.days, "expires_at": offer.expires_at,
+    }, status=201 if created else 200)
 
 
 @api_view(["POST"])

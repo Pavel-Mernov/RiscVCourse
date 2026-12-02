@@ -31,6 +31,10 @@
 3. На карточке берите `base_amount`, `amount`, `discount_percent`, `currency`, `days`, `seat_capacity` и `expires_at` из ответа. Деньги и скидка приходят строками. Кнопка покупки доступна при `status=awaiting_consent`, действующем сроке предложения и `paused=false`.
 4. Для объяснения рекомендации вызывайте **`GET /api/goals/{goal_id}/explanation/`**. Для отказа покупателя используйте **`POST /api/offers/{offer_id}/decline/`**.
 
+### Выбор тарифа из каталога
+
+`POST /api/tariffs/{code}/select/` с Bearer создаёт или возвращает предложение по выбранному активному студенческому тарифу. Цена, валюта и срок берутся из Bravo. В ответе есть `id` предложения, `tariff`, `amount`, `currency`, `days` и `expires_at`. После выбора покажите покупателю цену и запросите отдельное согласие через существующий маршрут оплаты.
+
 ## 2. Согласие → заказ → оплата
 
 1. **`POST /api/offers/{offer_id}/accept/`** с Bearer после действия покупателя. Подставьте точную сумму из `offer.amount`:

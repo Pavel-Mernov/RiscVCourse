@@ -14,6 +14,7 @@ from apps.analytics.recovery import enroll
 from apps.analytics.strategy import active_mode
 from apps.commerce.models import Offer, Order, Tariff
 from apps.commerce.pricing import quote_tariff
+from apps.commerce.services import CATALOG_SELECTION
 from apps.events.models import BusinessEvent
 from apps.licenses.models import License
 from apps.memory.context_builder import purchase_context, sales_context
@@ -90,7 +91,7 @@ def suppression_reason(goal, context, policy):
         return "active_entitlement"
     existing_offers = Offer.objects.filter(
         goal__event__user_id=goal.event.user_id, goal__mode=goal.mode,
-    ).exclude(goal_id=goal.pk).filter(
+    ).exclude(goal_id=goal.pk).exclude(goal__event__kind=CATALOG_SELECTION, order__isnull=True).filter(
         Q(order__isnull=True, goal__status__in=["open", "awaiting_consent"], expires_at__gt=timezone.now())
         | Q(order__status__in=["consented", "confirming", "pending"]),
     )

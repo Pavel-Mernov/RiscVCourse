@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const read = new RegExp(`^(tariffs|offers|orders|orders/${uuid}|payments|licenses|v1/reminders|goals/[0-9]+(?:/explanation)?|agents/(?:goals|tasks|actions|pricing/(?:catalog|policy))|analytics/(?:overview|cohorts|recovery))$`, 'i')
-const write = new RegExp(`^(offers/${uuid}/(?:accept|decline)|agents/pricing/preview)$`, 'i')
+const write = new RegExp(`^(offers/${uuid}/(?:accept|decline)|tariffs/[a-z0-9_-]{1,40}/select|agents/pricing/preview)$`, 'i')
 const patch = /^agents\/(?:goals\/[0-9]+|pricing\/policy)$/
 const put = /^agents\/pricing\/catalog\/[a-z0-9_-]{1,40}$/i
 

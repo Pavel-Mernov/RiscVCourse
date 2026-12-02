@@ -19,6 +19,20 @@ describe('Agent Service proxy', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('forwards a catalog selection only to the matching Bravo route', async () => {
+    vi.stubEnv('AGENT_API_UPSTREAM', 'http://bravo-api:8000')
+    const fetch = vi.fn().mockResolvedValue(Response.json({ id: 'quote-id', amount: '99.00' }, { status: 201 }))
+    vi.stubGlobal('fetch', fetch)
+    const path = 'http://localhost/api/agent/tariffs/lab-week/select'
+    const token = { Authorization: 'Bearer buyer-token' }
+    const response = await POST(new Request(path, { method: 'POST', headers: token, body: '{}' }),
+      context('tariffs', 'lab-week', 'select'))
+    expect(response.status).toBe(201)
+    expect(fetch).toHaveBeenCalledWith(new URL('http://bravo-api:8000/api/tariffs/lab-week/select/'),
+      expect.objectContaining({ method: 'POST', headers: { ...token, 'Content-Type': 'application/json' } }))
+    expect((await GET(new Request(path, { headers: token }), context('tariffs', 'lab-week', 'select'))).status).toBe(404)
+  })
+
   it('requires a bearer token for buyer data', async () => {
     const response = await GET(new Request('http://localhost/api/agent/orders'), context('orders'))
     expect(response.status).toBe(401)

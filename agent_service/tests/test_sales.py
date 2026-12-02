@@ -107,6 +107,61 @@ def accept(client, offer):
     }, format="json")
 
 
+def test_catalog_selection_requires_consent_and_keeps_one_open_student_order(lifecycle, settings):
+    client, provider, _, _ = lifecycle
+    Tariff.objects.create(code="other", name="Longer practice", amount=149, days=30)
+    Tariff.objects.create(code="teacher", name="Teacher", amount=99, days=30, segment=Tariff.Segment.TEACHER)
+    url = "/api/tariffs/week/select/"
+    assert APIClient().post(url).status_code == 401
+    assert client.post("/api/tariffs/teacher/select/").status_code == 404
+
+    chosen = client.post(url, {"amount": "0.01"}, format="json")
+    assert chosen.status_code == 201
+    assert chosen.data["amount"] == "99.00"
+    assert client.post(url).data["id"] == chosen.data["id"]
+    assert not Order.objects.exists() and provider.sent == 0
+
+    offer = Offer.objects.get(pk=chosen.data["id"])
+    assert offer.goal.agenttask.status == "WAITING_APPROVAL"
+    other = client.post("/api/tariffs/other/select/")
+    other_offer = Offer.objects.get(pk=other.data["id"])
+    unrelated = APIClient()
+    unrelated.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_token(get_user_model().objects.create_user(username='other'))}")
+    assert accept(unrelated, offer).status_code == 404
+
+    settings.PAYMENTS_ENABLED = False
+    assert accept(client, offer).status_code == 409
+    settings.PAYMENTS_ENABLED = True
+    order = accept(client, offer)
+    assert order.status_code == 202
+    assert accept(client, offer).data["order_id"] == order.data["order_id"]
+    assert client.post(f"/api/offers/{other_offer.pk}/accept/", {
+        "accepted": True, "amount": "149.00", "currency": "RUB",
+    }, format="json").status_code == 409
+
+    task = AgentTask.objects.get(goal=offer.goal)
+    advance(task)
+    assert provider.sent == 1
+    provider.status = "succeeded"
+    reconcile(provider)
+    assert License.objects.filter(order_id=order.data["order_id"]).count() == 1
+    assert client.post("/api/tariffs/week/select/").status_code == 409
+    assert client.post(f"/api/offers/{other_offer.pk}/accept/", {
+        "accepted": True, "amount": "149.00", "currency": "RUB",
+    }, format="json").status_code == 409
+
+
+def test_catalog_quote_is_refreshed_after_price_change(lifecycle):
+    client, _, _, _ = lifecycle
+    path = "/api/tariffs/week/select/"
+    old_offer = client.post(path).data
+    Tariff.objects.filter(code="week").update(amount=Decimal("105.00"))
+    new_offer = client.post(path).data
+    assert new_offer["amount"] == "105.00"
+    assert old_offer["id"] != new_offer["id"]
+    assert accept(client, Offer.objects.get(pk=old_offer["id"])).status_code == 409
+
+
 def test_sales_recovery_and_repeat_delivery(lifecycle):
     client, provider, user, _ = lifecycle
     task, offer = get_offer(client)
