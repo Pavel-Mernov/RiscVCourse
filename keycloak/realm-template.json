@@ -31,7 +31,19 @@
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "redirectUris": ["https://confirm.riscvcourse.ru/*"],
-      "defaultClientScopes": ["profile", "email", "roles", "web-origins"]
+      "defaultClientScopes": ["profile", "email", "roles", "web-origins"],
+      "protocolMappers": [
+        {
+          "name": "riscvcourse-agent-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "riscvcourse-agent",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [

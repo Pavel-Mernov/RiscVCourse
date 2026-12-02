@@ -1,0 +1,10 @@
+services:
+  frontend:
+    networks:
+      default: {}
+      agent-team: {}
+
+networks:
+  agent-team:
+    name: ${RISCVC_TEAM_NETWORK:-riscvcourse-team}
+    external: true

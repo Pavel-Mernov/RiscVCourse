@@ -74,7 +74,7 @@ services:
 
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.keycloak-email.rule=Host(`auth.riscvcourse.ru`) && (PathPrefix(`/realms/riscvcourse/login-actions/`) || PathPrefix(`/resources/`))"
+      - "traefik.http.routers.keycloak-email.rule=Host(`auth.riscvcourse.ru`) && (PathPrefix(`/realms/riscvcourse/login-actions/`) || PathPrefix(`/resources/`) || Path(`/realms/riscvcourse/protocol/openid-connect/certs`) || Path(`/realms/riscvcourse/protocol/openid-connect/userinfo`))"
       - "traefik.http.routers.keycloak-email.priority=100"
       - "traefik.http.routers.keycloak-email.entrypoints=websecure"
       - "traefik.http.routers.keycloak-email.tls.certresolver=myresolver"
@@ -119,6 +119,12 @@ services:
         context: ./client_app
         args:
           CONTEST_API_UPSTREAM: http://contest-service:3002/api
+      environment:
+        AGENT_API_UPSTREAM: ${AGENT_API_UPSTREAM:-}
+        AGENT_INTERNAL_SERVICE_TOKEN: ${AGENT_INTERNAL_SERVICE_TOKEN:-}
+        AGENT_CONTEST_API: http://contest-service:3002/api
+        AGENT_SUBMISSION_API: http://submission-service:3004/api
+        AGENT_KEYCLOAK_USERINFO_URL: http://keycloak:8080/realms/riscvcourse/protocol/openid-connect/userinfo
       container_name: riscvcourse-frontend
       restart: unless-stopped
       labels:

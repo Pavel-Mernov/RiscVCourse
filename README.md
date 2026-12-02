@@ -105,6 +105,25 @@ Agent Service получает агрегаты учебного прогрес�
 
 Сервис запускается отдельным проектом Docker Compose из каталога `agent_service/`. В него входят API, миграции, Celery Worker, Celery Beat, PostgreSQL и Redis. Подготовьте `.env` по примеру из этого каталога и заполните параметры по инструкции. После запуска готовность API можно проверить на `http://127.0.0.1:8010/readyz`.
 
+### Интеграция с личным кабинетом
+
+- В [личном кабинете](https://riscvcourse.ru/account) откройте **Тарифы и предложения**. На странице доступны активные тарифы, персональные предложения, их объяснения, история заказов и платежей, лицензии и напоминания.
+- Студент может выбрать контест и запросить рекомендацию. Сервер фронтенда проверяет сессию, получает реальные посылки и отправляет агенту только сводку: число заданий, решённых задач и попыток. Повтор с тем же прогрессом использует тот же ключ события.
+- Для оформления покупатель явно подтверждает сумму и валюту предложения. Статус заказа обновляется автоматически. Когда Bravo возвращает проверенную ссылку ЮKassa, её можно открыть для тестовой оплаты. Оплата требует настроенного тестового магазина и включённого `PAYMENTS_ENABLED`.
+- В **Кабинете оператора** доступны очередь целей, приоритет, пауза, возобновление и отмена, журнал, каталог, правила цены, расчёт скидки и отчёты. Права проверяет Bravo по локальному флагу `is_staff`.
+
+Для общего Docker-стенда настройте Keycloak audience `riscvcourse-agent` по [инструкции команды](agent_service/docs/team-run.md#alpha-и-keycloak). В `agent_service/.env` установите доверенный issuer и JWKS URL, `KEYCLOAK_AUDIENCE=riscvcourse-agent` и отдельный `INTERNAL_SERVICE_TOKEN`. В корневом `.env` задайте `AGENT_API_UPSTREAM=http://bravo-api:8000` и `AGENT_INTERNAL_SERVICE_TOKEN` с тем же значением, что у агента. Этот секрет используется только между серверами и не передаётся браузеру.
+
+```bash
+docker network inspect riscvcourse-team >/dev/null 2>&1 || docker network create riscvcourse-team
+(cd agent_service && docker compose -f compose.yaml -f compose.team.yaml up -d --build --wait)
+docker compose -f docker-compose.yml -f compose.agent-network.yml up -d --build --no-deps frontend
+```
+
+Для вынесенного стенда в `AGENT_API_UPSTREAM` можно указать HTTPS-адрес Bravo. Сигнал о достижении лимита преподавателем, выдача командных мест и применение коммерческих лицензий к учебным правам описаны в [контракте Alpha и Bravo](agent_service/docs/team-integration.md). Эти сценарии требуют правил лимитов и защищённых функций на стороне платформы и пока не подключены.
+
+Для нового realm Audience mapper уже есть в шаблоне Keycloak. Для существующего realm добавьте его вручную и войдите заново, чтобы получить токен с новой аудиторией. При первом обновлении пересоздайте контейнер Keycloak через Compose, чтобы Traefik применил маршруты JWKS и UserInfo. Для публичного JWKS используйте `https://auth.riscvcourse.ru/realms/riscvcourse/protocol/openid-connect/certs`.
+
 - [README Agent Service: запуск, настройка и тестовый сценарий](agent_service/README.md)
 - [Архитектура](agent_service/docs/architecture.md) и [контракт API](agent_service/docs/api-contract.md)
 - [OpenAPI](agent_service/docs/openapi.json), [интеграция с MCP](agent_service/docs/mcp-integration.md) и [совместный запуск](agent_service/docs/team-run.md)

@@ -85,6 +85,11 @@ p { line-height: 1.55; }
 }
 .account-profile dt { color: #111; font-weight: 650; }
 .account-profile dd { margin: 0; color: #0f5346; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.agent-sections { display: grid; gap: 1rem; margin-top: 1rem; }
+.agent-item { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .75rem; }
+.agent-item .actions { margin-top: .65rem; }
+.agent-json { max-height: 28rem; overflow: auto; white-space: pre-wrap; }
+.agent-sections textarea { display: block; width: 100%; }
 .course-strip { width: 100%; border-radius: .55rem; padding: .65rem .85rem; font-family: Consolas, monospace; font-weight: 700; }
 .mint { background: var(--mint); }
 .violet { background: #eae9fa; }
