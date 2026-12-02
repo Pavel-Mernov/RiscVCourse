@@ -4,6 +4,7 @@
   "registrationAllowed": false,
   "duplicateEmailsAllowed": false,
   "verifyEmail": true,
+  "emailTheme": "riscvcourse",
   "smtpServer": {
     "host": "${KC_SMTP_HOST}",
     "port": "${KC_SMTP_PORT}",
@@ -29,7 +30,7 @@
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "redirectUris": ["https://riscvcourse.ru/registration-confirmed"],
+      "redirectUris": ["https://confirm.riscvcourse.ru/*"],
       "defaultClientScopes": ["profile", "email", "roles", "web-origins"]
     }
   ],

@@ -1,0 +1,95 @@
+import { compile } from './compiler.js'
+
+const languages = {
+  riscv: ['RISC-V', '.s,.asm,.riscv'],
+  asm: ['Assembly (RISC-V)', '.asm,.s'],
+  python3: ['Python 3', '.py'],
+  js: ['JavaScript', '.js,.mjs,.cjs'],
+  ts: ['TypeScript', '.ts,.mts,.cts'],
+  jn: ['JunoScript', '.jn'],
+  java: ['Java', '.java'],
+  kotlin: ['Kotlin', '.kt,.kts'],
+  c: ['C', '.c,.h'],
+  'c++': ['C++', '.cpp,.cc,.cxx,.hpp,.h'],
+  'c#': ['C#', '.cs'],
+  php: ['PHP', '.php'],
+  go: ['Go', '.go'],
+  rust: ['Rust', '.rs'],
+}
+
+const form = document.querySelector('#playground')
+const language = document.querySelector('#language')
+const code = document.querySelector('#code')
+const input = document.querySelector('#input')
+const file = document.querySelector('#source-file')
+const fileStatus = document.querySelector('#file-status')
+const runStatus = document.querySelector('#run-status')
+const output = document.querySelector('#output')
+const error = document.querySelector('#error')
+const registers = document.querySelector('#registers')
+const button = form.querySelector('button')
+const maxBytes = 10 * 1024
+const encoder = new TextEncoder()
+const endpoint = '/api/compiler'
+
+for (const [id, [label]] of Object.entries(languages)) language.add(new Option(label, id))
+
+function updateLanguage() {
+  file.accept = languages[language.value][1]
+  const supported = ['riscv', 'asm'].includes(language.value)
+  button.disabled = !supported
+  runStatus.textContent = supported ? '' : 'Для этого языка пока не подключён компилятор. Код можно загрузить и отредактировать.'
+}
+
+language.addEventListener('change', updateLanguage)
+updateLanguage()
+
+file.addEventListener('change', async () => {
+  const source = file.files[0]
+  if (!source) return
+  file.value = ''
+  try {
+    if (source.size > maxBytes) throw new Error('Файл превышает 10 КиБ.')
+    const extension = source.name.slice(source.name.lastIndexOf('.')).toLowerCase()
+    const matches = Object.keys(languages).filter(id => languages[id][1].split(',').includes(extension))
+    if (!matches.length) throw new Error('Расширение файла не поддерживается.')
+    const sourceCode = new TextDecoder('utf-8', { fatal: true }).decode(await source.arrayBuffer())
+    if (!sourceCode.trim()) throw new Error('Файл пуст.')
+    if (!matches.includes(language.value)) language.value = matches[0]
+    updateLanguage()
+    code.value = sourceCode
+    fileStatus.textContent = `Загружен файл ${source.name}`
+  } catch (cause) {
+    fileStatus.textContent = cause instanceof TypeError ? 'Файл должен быть в кодировке UTF-8.' : cause.message
+  }
+})
+
+form.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (button.disabled) return
+  if (!code.value.trim() || encoder.encode(code.value).length > maxBytes) {
+    runStatus.textContent = 'Введите код размером до 10 КиБ.'
+    return
+  }
+  for (const field of form.elements) field.disabled = true
+  output.textContent = ''
+  error.hidden = true
+  registers.hidden = true
+  runStatus.textContent = 'Выполняется…'
+  try {
+    const result = await compile(endpoint, code.value, input.value)
+    output.textContent = result.output ?? ''
+    error.textContent = result.error ?? ''
+    error.hidden = !result.error
+    registers.hidden = !result.registers?.length
+    document.querySelector('#register-values').textContent = (result.registers ?? [])
+      .map(register => `${register.bank} · ${register.name}: ${register.hexValue}`).join('\n')
+    runStatus.textContent = result.error ? 'Ошибка выполнения.' : 'Выполнение завершено.'
+  } catch (cause) {
+    error.textContent = cause.message
+    error.hidden = false
+    runStatus.textContent = 'Не удалось выполнить программу.'
+  } finally {
+    for (const field of form.elements) field.disabled = false
+  }
+})

@@ -12,6 +12,7 @@
 | `KEYCLOAK_URL` | Адрес Keycloak, доступный сервису. В Compose используется `http://keycloak:8080` |
 | `KEYCLOAK_REALM` | Realm, по умолчанию в Compose `riscvcourse` |
 | `KEYCLOAK_CLIENT_ID` | Идентификатор клиента, в Compose `riscvcourse-auth-service` |
+| `CONFIRM_APP_URL` | Публичный адрес микрофронта подтверждения, по умолчанию `https://confirm.riscvcourse.ru` |
 | `CLIENT_SECRET` | Секрет клиента. Compose передаёт его из `AUTH_CLIENT_SECRET` |
 
 При запуске через Compose задайте `AUTH_CLIENT_SECRET` в окружении Compose или в корневом `.env`. Из корня репозитория выполните:

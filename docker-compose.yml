@@ -19,6 +19,7 @@ services:
       CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-change-me-in-production}
       # Enable only after SMTP is configured; otherwise Keycloak cannot send the action email.
       EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-false}
+      CONFIRM_APP_URL: https://confirm.riscvcourse.ru
       
     depends_on:
       - keycloak
@@ -69,6 +70,7 @@ services:
 
     volumes:
       - ./keycloak/realm-template.json:/opt/keycloak/data/import/riscvcourse-realm.json:ro
+      - ./keycloak/themes/riscvcourse:/opt/keycloak/themes/riscvcourse:ro
 
     labels:
       - "traefik.enable=true"
@@ -77,6 +79,18 @@ services:
       - "traefik.http.routers.keycloak-email.entrypoints=websecure"
       - "traefik.http.routers.keycloak-email.tls.certresolver=myresolver"
       - "traefik.http.services.keycloak-email.loadbalancer.server.port=8080"
+
+  keycloak-config:
+    image: quay.io/keycloak/keycloak:latest
+    depends_on:
+      - keycloak
+    entrypoint: ["/bin/sh", "/opt/keycloak/configure-confirmation.sh"]
+    environment:
+      KEYCLOAK_ADMIN: ${KC_BOOTSTRAP_ADMIN_USERNAME:-${KEYCLOAK_ADMIN:?Set KC_BOOTSTRAP_ADMIN_USERNAME in the root .env}}
+      KEYCLOAK_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-${KEYCLOAK_ADMIN_PASSWORD:?Set KC_BOOTSTRAP_ADMIN_PASSWORD in the root .env}}
+    volumes:
+      - ./keycloak/configure-confirmation.sh:/opt/keycloak/configure-confirmation.sh:ro
+    restart: "no"
 
   traefik:
       image: traefik:v2.11
@@ -120,6 +134,31 @@ services:
         - "traefik.http.services.frontend.loadbalancer.server.port=3000"
       expose:
         - "3000"
+
+  confirm-frontend:
+      build: ./confirm_app
+      container_name: riscvcourse-confirm-frontend
+      restart: unless-stopped
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.confirm-frontend.rule=Host(`confirm.riscvcourse.ru`)"
+        - "traefik.http.routers.confirm-frontend.entrypoints=websecure"
+        - "traefik.http.routers.confirm-frontend.tls.certresolver=myresolver"
+        - "traefik.http.services.confirm-frontend.loadbalancer.server.port=80"
+      expose:
+        - "80"
+
+  playground-frontend:
+    build: ./playground_app
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.playground.rule=Host(`playground.riscvcourse.ru`)"
+      - "traefik.http.routers.playground.entrypoints=websecure"
+      - "traefik.http.routers.playground.tls.certresolver=myresolver"
+      - "traefik.http.services.playground.loadbalancer.server.port=80"
+    expose:
+      - "80"
 
   contest-service:
       build: ./contest_service

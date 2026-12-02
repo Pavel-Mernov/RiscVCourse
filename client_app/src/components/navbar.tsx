@@ -19,7 +19,7 @@ export default function Navbar() {
       href: isUserValidTeacher() ? '/report/teacher' : '/report',
       label: isUserValidTeacher() ? 'Студенты' : 'Моё обучение',
     }] : []),
-    { href: '/playground', label: 'Песочница' },
+    { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },
   ]
 
   return (

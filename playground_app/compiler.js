@@ -1,26 +1,8 @@
-interface CompileRequest {
-    code: string
-    input?: string
-    timeout?: number
-}
-
-interface RegisterState {
-    bank: string
-    name: string
-    hexValue: string
-}
-
-interface CompileResult {
-    output: string
-    error: string
-    registers: RegisterState[]
-}
-
-export async function compile(url: string, request: CompileRequest): Promise<CompileResult> {
+export async function compile(url, code, input) {
     const payload = new TextEncoder().encode(JSON.stringify({
-        code: request.code,
-        input: request.input,
-        timeoutMs: request.timeout,
+        code: code,
+        input: input,
+        timeoutMs: 5000,
     }))
     const frame = new Uint8Array(5 + payload.length)
     new DataView(frame.buffer).setUint32(1, payload.length)
@@ -29,7 +11,7 @@ export async function compile(url: string, request: CompileRequest): Promise<Com
         method: 'POST',
         headers: { 'Content-Type': 'application/grpc-web+json', 'X-Grpc-Web': '1' },
         body: frame,
-        signal: AbortSignal.timeout(120_000),
+        signal: AbortSignal.timeout(30_000),
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
@@ -38,7 +20,7 @@ export async function compile(url: string, request: CompileRequest): Promise<Com
     const decoder = new TextDecoder()
     let status = response.headers.get('grpc-status')
     let message = response.headers.get('grpc-message')
-    let result: Partial<CompileResult> | undefined
+    let result
     for (let offset = 0; offset < buffer.byteLength;) {
         if (buffer.byteLength - offset < 5) throw new Error('Неполный заголовок gRPC-Web')
         const flags = view.getUint8(offset)

@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { RequestHandler } from "express";
-import { CLIENT_ID, EMAIL_VERIFICATION_ENABLED, KEYCLOAK_URL, REALM } from "../env";
+import { CLIENT_ID, CONFIRM_APP_URL, EMAIL_VERIFICATION_ENABLED, KEYCLOAK_URL, REALM } from "../env";
 import { getAdminAccessToken, keycloakAdminHeaders, type CourseRole } from "../keycloak";
 
 interface KeycloakUser {
@@ -165,7 +165,7 @@ const createUser = async (body: CreateUserBody, forcedRole?: CourseRole, addedBy
         params: {
           lifespan: 86400,
           client_id: CLIENT_ID,
-          redirect_uri: "https://riscvcourse.ru/registration-confirmed",
+          redirect_uri: `${CONFIRM_APP_URL}/?status=success`,
         },
       });
     }

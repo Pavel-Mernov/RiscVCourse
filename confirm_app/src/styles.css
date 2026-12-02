@@ -1,0 +1,96 @@
+@font-face {
+  font-family: "Unbounded";
+  src: url("/Unbounded.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #18283b;
+  background: #f4f6f2;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+a:focus-visible { outline: 3px solid #267e69; outline-offset: 4px; }
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background:
+    radial-gradient(circle at 15% 15%, #ddf4e8 0 8rem, transparent 8.1rem),
+    radial-gradient(circle at 88% 88%, #fff0d3 0 10rem, transparent 10.1rem),
+    #f4f6f2;
+}
+
+.wordmark {
+  color: #18283b;
+  font-family: "Unbounded", "Segoe UI", sans-serif;
+  font-size: clamp(1.1rem, 3vw, 1.4rem);
+  font-weight: 900;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.wordmark span { color: #136b5a; }
+
+.confirm-card {
+  width: min(100%, 37rem);
+  padding: clamp(1.5rem, 5vw, 3.25rem);
+  border: 1px solid #dce4e0;
+  border-radius: 1.35rem;
+  background: #fff;
+  box-shadow: 0 1.25rem 3.5rem rgb(23 40 61 / 10%);
+}
+
+.code-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  margin-bottom: 2rem;
+  padding: .55rem .75rem;
+  border-radius: .55rem;
+  color: #b8f0ce;
+  background: #17283d;
+}
+.code-mark span { font-size: 1.15rem; font-weight: 900; }
+.code-mark code { font-size: .82rem; }
+
+.eyebrow, h1, .primary-button, .secondary-button {
+  font-family: "Unbounded", "Segoe UI", sans-serif;
+  text-transform: uppercase;
+}
+.eyebrow { margin: 0 0 .75rem; color: #136b5a; font-size: .72rem; font-weight: 800; }
+.error-label { color: #a33a2b; }
+h1 { margin: 0; font-size: clamp(1.65rem, 6vw, 2.65rem); line-height: 1.12; letter-spacing: -.04em; }
+.description { margin: 1.25rem 0 1.75rem; color: #4d6072; font-size: 1.05rem; line-height: 1.65; }
+.hint { margin: 1rem 0 0; color: #6b7c89; font-size: .88rem; }
+
+.primary-button, .secondary-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: .7rem 1rem;
+  border-radius: .6rem;
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.primary-button { color: #fff; background: #136b5a; }
+.primary-button:hover { background: #0d5648; }
+.secondary-button { color: #136b5a; background: #edf4ef; }
+.secondary-button:hover { background: #ddf4e8; }
+.footer-note { margin: 0; color: #4d6072; font-size: .85rem; text-align: center; }
+
+@media (max-width: 480px) {
+  .page-shell { justify-content: flex-start; padding-top: 2rem; }
+  .confirm-card { border-radius: 1rem; }
+  .primary-button, .secondary-button { width: 100%; text-align: center; }
+}
