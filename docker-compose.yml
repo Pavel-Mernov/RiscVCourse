@@ -266,7 +266,7 @@ services:
         CONTEST_SERVICE_URL: http://contest-service:3002
         SUBMISSION_SERVICE_URL: http://submission-service:3004
         COMPILER_URL: https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile
-        PYTHON_COMPILER_URL: https://python.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile
+        PYTHON_COMPILER_URL: ${PYTHON_COMPILER_URL:-}
         INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
 
   contest-mongo:

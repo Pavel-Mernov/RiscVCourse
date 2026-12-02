@@ -78,6 +78,16 @@ docker compose up --build
 
 В состав Compose входят Traefik, фронтенд, сервисы контестов, проверки и посылок с базами данных, Redis и сервис аутентификации. `check_service` читает задания через внутренний API `contest_service` и записывает посылки и вердикты через внутренний API `submission_service`; прямой доступ к MongoDB ему не требуется. Сервисы компиляции развёрнуты отдельно по адресам `riscv.riscvcourse.ru` и `python.riscvcourse.ru`.
 
+### Приватный адрес Python-компилятора
+
+Для проверки Python-решений на сервере укажите `PYTHON_COMPILER_URL` в корневом `.env` проекта `RiscVCourse`. Адрес должен быть доступен из контейнера `check-service` по приватной сети. Например, если WireGuard-адрес VM компиляторов — `10.50.0.2`:
+
+```dotenv
+PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compile
+```
+
+Для локального запуска Compose переменную можно оставить пустой. Проверка Python требует доступного RPC. После изменения адреса примените настройки командой `docker compose up -d --no-deps check-service`.
+
 ### Сертификат TLS на VM
 
 Для `riscvcourse.ru` Traefik загружает сертификат REG.RU через файловый провайдер. Роутеры поддоменов, включая `check.riscvcourse.ru` и `submission.riscvcourse.ru`, получают сертификаты через Let’s Encrypt.
