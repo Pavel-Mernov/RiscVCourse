@@ -11,5 +11,6 @@ export async function createSubmission(submission : Submission, connection : Poo
         VALUES ($1, $2, $3, $4, $5, $6, $7);
     `
 
-    await connection.query(query, [submission_id, task_id, student_id, timestamp, text, verdict, points])
+    // pg sends strings and arrays as SQL values. The text column expects JSON.
+    await connection.query(query, [submission_id, task_id, student_id, timestamp, JSON.stringify(text), verdict, points])
 }

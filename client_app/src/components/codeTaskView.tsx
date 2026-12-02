@@ -1,5 +1,5 @@
 import CorrectIcon from "@mui/icons-material/Done"
-import { MenuItem } from "@mui/material"
+import { Alert, MenuItem } from "@mui/material"
 import { checkableCodeLanguages, codeLanguages } from "./codeLanguages"
 import WrongIcon from "@mui/icons-material/Cancel"
 import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
@@ -112,6 +112,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
     const { isTokenValid, isUserValidTeacher, getLogin } = useAuth()
 
     const [verdict, setVerdict] = useState<Verdict | undefined>(undefined)
+    const [submissionError, setSubmissionError] = useState(false)
 
     const [codeHereError, setCodeHereError] = useState<CodeError>('')
 
@@ -161,6 +162,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
     const sendAnswer = async () => {
         if (!language) return
+        setSubmissionError(false)
 
         if (codeInputMode == 'here' && (!textAnswer || !textAnswer.trim() || !isTextUnder10KB(textAnswer))) {
             setCodeHereError(!isTextUnder10KB(textAnswer) ? 'Превышен максимальный размер кода: 10 КБайт' : 'Код не может быть пустым')
@@ -194,7 +196,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
             setSubmissions([data, ...submissions])
         } catch (err) {
             console.error(err)
-            setVerdict('RE')
+            setSubmissionError(true)
         }
 
         setCorrectAnswerShown(true)
@@ -543,6 +545,9 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 </Stack>
             }
 
+            {submissionError && (
+                <Alert severity="error">Не удалось отправить решение на проверку. Попробуйте ещё раз.</Alert>
+            )}
             <Button
                 variant='contained'
                 className="task-submit-button"
