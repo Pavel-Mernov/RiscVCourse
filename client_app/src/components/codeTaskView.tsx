@@ -1,6 +1,6 @@
 import CorrectIcon from "@mui/icons-material/Done"
 import { MenuItem } from "@mui/material"
-import { codeLanguages } from "./codeLanguages"
+import { checkableCodeLanguages, codeLanguages } from "./codeLanguages"
 import WrongIcon from "@mui/icons-material/Cancel"
 import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ButtonGroup, Box } from "@mui/material"
 import { green, grey, red } from "@mui/material/colors"
@@ -98,8 +98,9 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         tests } : Props) => {
 
     const availableLanguages = codeLanguages.filter(({ id }) => !languages?.length || languages.includes(id))
+    const checkableLanguages = availableLanguages.filter(({ id }) => checkableCodeLanguages.has(id))
     const [preferredLanguage, setPreferredLanguage] = useState('')
-    const language = availableLanguages.find(({ id }) => id === preferredLanguage)?.id ?? availableLanguages[0]?.id
+    const language = checkableLanguages.find(({ id }) => id === preferredLanguage)?.id ?? checkableLanguages[0]?.id
     const [textAnswer, setTextAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 
     const [fileAnswer, setFileAnswer] = useState('')
@@ -364,12 +365,14 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 select
                 label="Язык решения"
                 value={language ?? ''}
-                disabled={!language}
-                helperText={!language ? 'Для этой задачи нет подключённого компилятора.' : undefined}
+                disabled={availableLanguages.length === 0}
+                helperText={!language ? 'Для допустимых языков этой задачи автоматическая проверка пока недоступна.' : undefined}
                 onChange={event => setPreferredLanguage(event.target.value)}
             >
                 {availableLanguages.map(({ id, label }) => (
-                    <MenuItem key={id} value={id}>{label}</MenuItem>
+                    <MenuItem key={id} value={id} disabled={!checkableCodeLanguages.has(id)}>
+                        {label}{checkableCodeLanguages.has(id) ? '' : ' — проверка недоступна'}
+                    </MenuItem>
                 ))}
             </TextField>
             <ButtonGroup
