@@ -14,7 +14,7 @@ from evaluation.metrics import ratio
 def tariff_performance():
     paid = Q(order__status="paid", order__currency="RUB")
     margin = NullIf(KeyTextTransform("margin_amount", "pricing_snapshot"), Value("null"))
-    rows = Offer.objects.values("tariff__code", "discount_percent").annotate(
+    rows = Offer.objects.values("tariff__code", "tariff__name", "tariff__course_id", "discount_percent").annotate(
         offers=Count("pk"), paid=Count("order", filter=paid),
         average_paid=Avg("order__amount", filter=paid),
         known_margin_count=Count(margin, filter=paid),

@@ -220,3 +220,6 @@ p { line-height: 1.55; }
 .agent-kpis dd { margin: .35rem 0 0; font-weight: 750; }
 .agent-audit li { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
 .agent-audit li :last-child { margin-inline-start: auto; }
+
+.agent-proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); gap: .65rem 1rem; }
+.agent-proof dd { margin: 0; text-align: end; overflow-wrap: anywhere; }

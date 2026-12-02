@@ -637,7 +637,8 @@ def test_buying_a_course_grants_only_its_lessons_and_allows_other_purchases(life
         "id": identifier, "paid_access": True, "is_active": True,
     })
     for code in ("assembly", "memory"):
-        Tariff.objects.create(code=code, course_id=code, name=code, amount=99, days=0)
+        Tariff.objects.create(code=code, course_id=code, name=code, amount=99, days=0,
+                              unit_cost=30, commission_rate=Decimal("3.5"))
     catalog = APIClient().get("/api/courses/")
     assert catalog.status_code == 200
     assert {item["course_id"] for item in catalog.data} == {"assembly", "memory"}
@@ -673,6 +674,19 @@ def test_buying_a_course_grants_only_its_lessons_and_allows_other_purchases(life
     assert {row["goal_id"] for row in trace.data} == {offer.goal_id}
     assert any(row["action"] == "mcp_tool" for row in trace.data)
     assert client.get("/api/agents/actions/", {"order_id": accepted.data["order_id"]}).status_code == 403
+    proof_url = f"/api/agents/orders/{accepted.data['order_id']}/evidence/"
+    assert client.get(proof_url).status_code == 403
+    proof = admin.get(proof_url)
+    assert proof.status_code == 200
+    assert proof.data["confirmed_test_amount"] == "99.00"
+    assert proof.data["pricing"]["unit_cost"] == "30.00"
+    assert proof.data["pricing"]["commission"] == "3.47"
+    assert proof.data["pricing"]["margin_amount"] == "65.53"
+    assert proof.data["license"]["active"] is True
+    assert proof.data["payment"]["provider_id"] == provider.identifier
+    assert "checkout_url" not in proof.data["payment"]
+    Tariff.objects.filter(code="assembly").update(unit_cost=80)
+    assert admin.get(proof_url).data["pricing"]["unit_cost"] == "30.00"
     assert client.get("/api/courses/assembly/access/").data == {"course_id": "assembly", "allowed": True}
     assert client.get("/api/courses/memory/access/").data["allowed"] is False
     alien = APIClient()

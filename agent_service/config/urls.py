@@ -25,6 +25,7 @@ from apps.events.views import LearningCounts, platform_event
 from apps.licenses import views as license_views
 from apps.licenses.models import License
 from apps.payments.models import ReconciliationIssue
+from apps.payments.views import order_evidence
 
 
 class LearningSignal(LearningCounts):
@@ -179,6 +180,7 @@ urlpatterns = [
     path("api/agents/stop/", agent_views.agent_stop),
     path("api/agents/tasks/", agent_views.tasks),
     path("api/agents/actions/", agent_views.actions),
+    path("api/agents/orders/<uuid:pk>/evidence/", order_evidence),
     path("api/agents/metrics/", analytics),
     path("api/agents/pricing/preview/", preview),
     path("api/agents/pricing/policy/", pricing_policy),

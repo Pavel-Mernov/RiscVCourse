@@ -25,10 +25,17 @@ class Quote:
     margin_percent: Decimal | None
     commission: Decimal
     minimum_price: Decimal | None
+    unit_cost: Decimal | None
+    commission_rate: Decimal
+    min_margin_percent: Decimal
 
     def audit_terms(self):
         return {
             "commission": str(self.commission),
+            "commission_rate": str(self.commission_rate),
+            "min_margin_percent": str(self.min_margin_percent),
+            "minimum_price": str(self.minimum_price) if self.minimum_price is not None else None,
+            "unit_cost": str(self.unit_cost) if self.unit_cost is not None else None,
             "margin_amount": str(self.margin_amount) if self.margin_amount is not None else None,
             "margin_percent": str(self.margin_percent) if self.margin_percent is not None else None,
         }
@@ -65,7 +72,10 @@ def calculate(*, base_amount, unit_cost, discount_percent, max_discount_percent,
         if margin_amount is not None else None
     )
     minimum = (unit_cost / denominator).quantize(CENT, rounding=ROUND_CEILING) if unit_cost is not None else None
-    return Quote(base_amount, amount, discount_percent, margin_amount, margin_percent, commission, minimum)
+    return Quote(
+        base_amount, amount, discount_percent, margin_amount, margin_percent, commission, minimum,
+        unit_cost, commission_rate, min_margin_percent,
+    )
 
 
 def expected_profit(quote, probability, agent_cost):

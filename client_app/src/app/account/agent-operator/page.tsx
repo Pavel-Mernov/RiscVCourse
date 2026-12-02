@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { Navigate } from '../../../navigation'
-import { OperationEvidence, SalesEvidence, type AuditRow, type Overview } from './evidence'
+import { OperationEvidence, SalesEvidence, OrderEvidence, type AuditRow, type OrderProof, type Overview } from './evidence'
 
 const views = [
   ['agents/goals', 'Очередь целей'],
   ['agents/tasks', 'Задачи'],
   ['agents/actions', 'Журнал операций'],
+  ['agents/order-evidence', 'Разбор заказа'],
   ['agents/pricing/catalog', 'Курсы и цены'],
   ['agents/pricing/policy', 'Правила продажи курсов'],
   ['analytics/overview', 'Метрики'],
@@ -82,19 +83,22 @@ function Operator({ token }: { token: string }) {
   const [revision, reload] = useState(0)
   const [reportQuery, setReportQuery] = useState('')
   const [operationQuery, setOperationQuery] = useState('')
+  const [orderId, setOrderId] = useState('')
+  const viewingOrder = view === 'agents/order-evidence'
   const viewingOperations = view === 'agents/actions'
   const editingCatalog = view === 'agents/pricing/catalog'
   const needsPeriod = view === 'analytics/cohorts' || view === 'analytics/recovery'
 
   useEffect(() => {
-    if (needsPeriod && !reportQuery) return
+    if ((needsPeriod && !reportQuery) || (viewingOrder && !orderId)) return
     const controller = new AbortController()
     api(token, needsPeriod ? `${view}?${reportQuery}` : editingCatalog ? `${view}?courses=1` :
-      viewingOperations && operationQuery ? `${view}?${operationQuery}` : view, 'GET', undefined, controller.signal)
+      viewingOperations && operationQuery ? `${view}?${operationQuery}` :
+      viewingOrder ? `agents/orders/${orderId}/evidence` : view, 'GET', undefined, controller.signal)
       .then(result => { if (!controller.signal.aborted) setData(result) })
       .catch(cause => { if (!controller.signal.aborted) setError(cause.message) })
     return () => controller.abort()
-  }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery])
+  }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery, viewingOrder, orderId])
 
   async function change(path: string, method: string, body: object) {
     setBusy(true)
@@ -149,8 +153,20 @@ function Operator({ token }: { token: string }) {
     <Link href="/account/offers">← Покупки курсов</Link>
     <div className="page-heading"><h1>Кабинет оператора</h1></div>
     <label>Раздел <select value={view} onChange={event => {
-      setData(undefined); setError(''); setPreview(undefined); setSelectedCourse(''); setReportQuery(''); setOperationQuery(''); setView(event.target.value as View)
+      setData(undefined); setError(''); setPreview(undefined); setSelectedCourse(''); setReportQuery(''); setOperationQuery(''); setOrderId(''); setView(event.target.value as View)
     }}>{views.map(([path, label]) => <option key={path} value={path}>{label}</option>)}</select></label>
+    {viewingOrder && <form className="actions agent-item" onSubmit={event => {
+      event.preventDefault()
+      const id = String(new FormData(event.currentTarget).get('orderId') ?? '').trim()
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+        setError('Скопируйте UUID из раздела «Заказы и платежи».')
+        return
+      }
+      setError(''); setData(undefined); setOrderId(id); reload(count => count + 1)
+    }}>
+      <label>UUID заказа <input name="orderId" maxLength={36} required /></label>
+      <button className="quiet-button">Показать заказ</button>
+    </form>}
     {viewingOperations && <form className="actions agent-item" onSubmit={event => {
       event.preventDefault()
       const value = String(new FormData(event.currentTarget).get('trace') ?? '').trim()
@@ -185,7 +201,7 @@ function Operator({ token }: { token: string }) {
       <button className="quiet-button">Построить отчёт</button>
     </form>}
     {error && <p role="alert">{error}</p>}
-    {data === undefined && !error && (!needsPeriod || reportQuery) && <p role="status">Загружаем данные…</p>}
+    {data === undefined && !error && (!needsPeriod || reportQuery) && (!viewingOrder || orderId) && <p role="status">Загружаем данные…</p>}
     {data !== undefined && <section className="surface agent-item">
       {view === 'agents/goals' ? <>
         {!goals.length && <p>Целей пока нет.</p>}
@@ -207,6 +223,7 @@ function Operator({ token }: { token: string }) {
           </form>
         </article>)}
       </> : view === 'analytics/overview' ? <SalesEvidence data={data as Overview} />
+        : viewingOrder ? <OrderEvidence data={data as OrderProof} />
         : viewingOperations ? <OperationEvidence rows={data as AuditRow[]} />
         : !editingCatalog && view !== 'agents/pricing/policy' && <pre className="agent-json">{JSON.stringify(data, null, 2)}</pre>}
       {(view === 'agents/pricing/catalog' || view === 'agents/pricing/policy') && <>

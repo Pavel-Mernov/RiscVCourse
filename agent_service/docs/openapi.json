@@ -280,6 +280,48 @@
         }
       }
     },
+    "/api/agents/orders/{order_id}/evidence/": {
+      "get": {
+        "summary": "Read the immutable price snapshot, test payment and access trace",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operator-only evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEvidence"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Operator permission required"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        }
+      }
+    },
     "/api/agents/actions/": {
       "get": {
         "summary": "List agent actions",
@@ -2378,6 +2420,193 @@
           }
         ]
       },
+      "OrderEvidence": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goal_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "course": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "base_amount": {
+            "type": "string"
+          },
+          "discount_percent": {
+            "type": "string"
+          },
+          "budget_rub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "unit_cost": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commission": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commission_rate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "margin_amount": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "margin_percent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "min_margin_percent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "minimum_price": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "confirmed_test_amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "llm_cost_usd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "dispatched_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "checked_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "license": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "issued_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expires_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reconciliation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            }
+          }
+        }
+      },
       "CatalogQuote": {
         "type": "object",
         "properties": {
@@ -2984,6 +3213,12 @@
                     "string",
                     "null"
                   ]
+                },
+                "tariff__name": {
+                  "type": "string"
+                },
+                "tariff__course_id": {
+                  "type": "string"
                 }
               }
             }
@@ -2993,7 +3228,10 @@
             "minimum": 0
           },
           "test_average_order_rub": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "course_sales_funnel": {
             "type": "array",
