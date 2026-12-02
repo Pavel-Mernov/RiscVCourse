@@ -785,6 +785,35 @@ describe('POST contests/:id/tasks', () => {
       expect(editable.body.task_data.correct_answer).toBe(1)
     })
 
+    test('checks paid course access on the lesson and course program', async () => {
+      mockedGetContests.mockResolvedValue([{
+        id: 'assembly', title: 'Assembly', canWrite: ['author@example.com'], is_active: true, paid_access: true,
+      }])
+      mockedGetTasks.mockResolvedValue([{
+        id: 'lesson', contest_id: 'assembly', name: 'Lesson', text: 'Course content', answer_type: 'theory',
+      }])
+      jest.mocked(verifyToken).mockResolvedValue({ realm_access: { roles: ['student'] } })
+      const env = jest.replaceProperty(process, 'env', { ...process.env, AGENT_API_UPSTREAM: 'http://bravo-api:8000' })
+      const agent = jest.spyOn(global, 'fetch')
+      try {
+        expect((await request(app).get('/tasks/lesson')).status).toBe(401)
+        expect(agent).not.toHaveBeenCalled()
+        agent.mockResolvedValueOnce(Response.json({ course_id: 'assembly', allowed: false }))
+        expect((await request(app).get('/tasks/lesson').set('Authorization', 'Bearer student')).status).toBe(403)
+        agent.mockResolvedValueOnce(Response.json({ course_id: 'other', allowed: true }))
+        expect((await request(app).get('/tasks/lesson').set('Authorization', 'Bearer student')).status).toBe(503)
+        agent.mockResolvedValueOnce(Response.json({ course_id: 'assembly', allowed: true }))
+        const program = await request(app).get('/contests/assembly/tasks').set('Authorization', 'Bearer student')
+        expect(program.status).toBe(200)
+        expect(program.body[0].id).toBe('lesson')
+        expect(agent).toHaveBeenCalledWith(new URL('http://bravo-api:8000/api/courses/assembly/access/'),
+          expect.objectContaining({ headers: { Authorization: 'Bearer student' } }))
+      } finally {
+        agent.mockRestore()
+        env.restore()
+      }
+    })
+
     test('returns only configured examples to viewers and all tests to teachers', async () => {
       mockedGetContests.mockResolvedValue([{ id: '1', title: 'Contest', canWrite: [], is_active: true }])
       mockedGetTasks.mockResolvedValue([{

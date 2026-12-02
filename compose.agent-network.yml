@@ -3,6 +3,10 @@ services:
     networks:
       default: {}
       agent-team: {}
+  contest-service:
+    networks:
+      default: {}
+      agent-team: {}
 
 networks:
   agent-team:

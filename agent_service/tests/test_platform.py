@@ -109,6 +109,30 @@ def test_delta_handoff_is_scoped_and_rejects_unrecognized_fields(platform):
     assert insight_for(AgentGoal.objects.get(pk=goal_id)) == {"cohort": "active", "conversion_band": "medium"}
 
 
+def test_delta_can_recommend_the_paid_course_linked_to_the_goal(platform):
+    from apps.agents.insights import insight_for
+    from apps.agents.models import AgentGoal
+    from apps.commerce.models import Tariff
+
+    settings, payload, _ = platform
+    settings.DELTA_SERVICE_TOKEN = "d" * 32
+    client = APIClient()
+    alpha = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    delta = {"HTTP_AUTHORIZATION": f"Delta {settings.DELTA_SERVICE_TOKEN}"}
+    Tariff.objects.create(code="assembly-course", course_id="assembly", name="Assembly", amount=99, days=0)
+    Tariff.objects.create(code="memory-course", course_id="memory", name="Memory", amount=99, days=0)
+    payload = {**payload, "payload": {**payload["payload"], "contest_id": "assembly"}}
+    goal_id = client.post("/api/internal/events/", payload, format="json", **alpha).data["goal_id"]
+    url = f"/api/internal/analytics/goals/{goal_id}/"
+    assert client.get(url, **delta).data["course_id"] == "assembly"
+    assert client.put(url, {"cohort": "active", "recommended_course": "memory"}, format="json", **delta).status_code == 400
+    response = client.put(url, {"cohort": "active", "recommended_course": "assembly"}, format="json", **delta)
+    assert response.status_code == 200
+    assert insight_for(AgentGoal.objects.get(pk=goal_id)) == {
+        "cohort": "active", "recommended_course": "assembly", "recommended_tariff": "assembly-course",
+    }
+
+
 def test_university_event_routes_and_seat_grants_are_scoped(platform):
     from datetime import timedelta
     from decimal import Decimal

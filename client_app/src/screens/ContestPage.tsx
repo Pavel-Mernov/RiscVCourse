@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import type { Contest, Task } from '../types/types'
 
-type CourseState = { course: Contest; steps: Task[]; recent: string | null } | 'missing' | 'forbidden' | 'error'
+type CourseState = { course: Contest; steps: Task[]; recent: string | null; locked?: boolean } | 'missing' | 'forbidden' | 'error'
 
 export default function ContestPage() {
   const { id } = useParams<{ id: string }>()
@@ -25,12 +25,16 @@ export default function ContestPage() {
       if (!response.ok) return 'error'
       const course: Contest | { error: unknown } = await response.json()
       if ('error' in course) return 'missing'
+      if (course.paid_access && course.is_active && !signedIn) return { course, steps: [], recent: null, locked: true }
       if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
 
       const stepsResponse = await fetch(url + '/tasks', {
         signal: controller.signal,
         headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
       })
+      if (stepsResponse.status === 403 && course.paid_access && course.is_active) {
+        return { course, steps: [], recent: null, locked: true }
+      }
       if (stepsResponse.status === 401 || stepsResponse.status === 403) return 'forbidden'
       if (!stepsResponse.ok) return 'error'
       const steps: Task[] = await stepsResponse.json()
@@ -66,7 +70,14 @@ export default function ContestPage() {
     </section>
   }
 
-  const { course, steps, recent } = state
+  const { course, steps, recent, locked } = state
+  if (locked) return <section className="frame content">
+    <Link href="/contests">← Каталог курсов</Link>
+    <div className="page-heading"><h1>{course.title}</h1></div>
+    {course.description && <p>{course.description}</p>}
+    <p>Доступ к занятиям открывается после разовой покупки курса.</p>
+    <Link className="action" href={`/account/offers?course=${encodeURIComponent(id)}`}>Посмотреть цену и купить</Link>
+  </section>
   if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) {
     return <section className="frame content">
       <Link href="/contests">← Каталог</Link>
@@ -108,7 +119,7 @@ export default function ContestPage() {
         {!teacher && <aside className="surface sidebar">
           <h2>Ваше обучение</h2>
           <p>{lastStep ? `Последний открытый шаг: ${lastStep.name}` : 'Начните с первого шага программы.'}</p>
-          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать контест'}</Link>}
+          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать курс'}</Link>}
           {signedIn && <Link className="quiet-button" href="/report">Посмотреть оценки</Link>}
           {course.deadline && <p className="muted">Дедлайн <time dateTime={course.deadline}>{new Date(course.deadline).toLocaleString('ru-RU')}</time></p>}
         </aside>}

@@ -1,6 +1,8 @@
+from django.conf import settings
 from django.utils import timezone
 
 from apps.licenses.models import License
+from apps.licenses.usage import feature_access
 
 from .models import AgentMemory
 
@@ -14,6 +16,11 @@ def sales_context(event, mode="sales"):
     last = summary.data.get("outcome") if summary else None
     context = {"previous_outcome": last if last in OUTCOMES else None}
     if mode == "sales":
+        if contest_id := event.data.get("contest_id"):
+            context["course_id"] = contest_id
+        if context.get("course_id") and event.data.get("course_interest") is True:
+            context["course_interest"] = True
+            return context
         learning = {
             name: value for name in ("assigned", "completed", "attempts")
             if type(value := event.data.get(name)) is int and 0 <= value <= 100000
@@ -28,7 +35,10 @@ def sales_context(event, mode="sales"):
 
 def purchase_context(goal):
     licenses = License.objects.filter(order__offer__goal__event__user_id=goal.event.user_id)
-    return {"previous_purchases": licenses.count(),
-            "active_segments": sorted(set(licenses.filter(expires_at__gt=timezone.now()).values_list(
-                "order__offer__segment", flat=True,
-            )))}
+    context = {"previous_purchases": licenses.count(), "active_segments": sorted(set(
+        licenses.active().filter(expires_at__isnull=False).values_list("order__offer__segment", flat=True),
+    ))}
+    if goal.mode == "sales" and "ai_hints" in settings.PRICING_ENABLED_FEATURES:
+        balances = feature_access(goal.event.user, "ai_hints")
+        context["ai_hints_remaining"] = sum(balance for _, balance in balances) if balances is not None else None
+    return context

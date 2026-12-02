@@ -8,11 +8,13 @@ const auth = vi.hoisted(() => ({
   isUserValidTeacher: vi.fn(),
   setAccessToken: vi.fn(),
 }))
+const path = vi.hoisted(() => vi.fn())
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/tasks/example' }))
+vi.mock('next/navigation', () => ({ usePathname: path }))
 
 beforeEach(() => {
+  path.mockReturnValue('/tasks/example')
   auth.isTokenValid.mockReturnValue(false)
   auth.isUserValidTeacher.mockReturnValue(false)
 })
@@ -29,7 +31,8 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Войти' }).getAttribute('href')).toBe('/login')
     expect(screen.getByRole('link', { name: 'Регистрация' }).getAttribute('href')).toBe('/login?mode=register')
     expect(screen.queryByRole('link', { name: 'Личный кабинет' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Каталог' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByRole('link', { name: 'Покупки' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Курсы' }).getAttribute('aria-current')).toBe('page')
   })
 
   it.each([
@@ -42,6 +45,14 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href)
     expect(screen.getByRole('link', { name: 'Личный кабинет' }).getAttribute('href')).toBe('/account')
     expect(screen.queryByRole('link', { name: 'Войти' })).toBeNull()
+  })
+
+  it('marks the purchases link active on the offers page', () => {
+    path.mockReturnValue('/account/offers')
+    auth.isTokenValid.mockReturnValue(true)
+    render(<Navbar />)
+    expect(screen.getByRole('link', { name: 'Покупки' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Курсы' }).hasAttribute('aria-current')).toBe(false)
   })
 
   it('calls logout with cookies and clears the local access token', async () => {

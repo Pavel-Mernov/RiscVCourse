@@ -15,6 +15,7 @@ TEACHER_KINDS = {"teacher.contest_created", "teacher.limit_reached"}
 
 
 class LearningCounts(serializers.Serializer):
+    contest_id = serializers.SlugField(max_length=96, required=False)
     assigned = serializers.IntegerField(min_value=1, max_value=10000)
     completed = serializers.IntegerField(min_value=0, max_value=10000)
     attempts = serializers.IntegerField(min_value=0, max_value=100000)

@@ -4,13 +4,14 @@ import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { Navigate } from '../../../navigation'
+import { OperationEvidence, SalesEvidence, type AuditRow, type Overview } from './evidence'
 
 const views = [
   ['agents/goals', 'Очередь целей'],
   ['agents/tasks', 'Задачи'],
-  ['agents/actions', 'Журнал'],
-  ['agents/pricing/catalog', 'Каталог и черновики'],
-  ['agents/pricing/policy', 'Правила цены'],
+  ['agents/actions', 'Журнал операций'],
+  ['agents/pricing/catalog', 'Курсы и цены'],
+  ['agents/pricing/policy', 'Правила продажи курсов'],
   ['analytics/overview', 'Метрики'],
   ['analytics/cohorts', 'Когорты'],
   ['analytics/recovery', 'Напоминания'],
@@ -18,6 +19,38 @@ const views = [
 
 type Goal = { goal_id: number; mode: string; status: string; priority: number; paused: boolean }
 type View = typeof views[number][0]
+type CoursePricing = {
+  code: string; course_id: string; name: string; description: string; amount: string; days: number
+  duration_hours?: number | null; active: boolean; unit_cost: string | null; commission_rate: string
+  max_discount_percent: string; minimum_margin: string
+}
+type PricingPreview =
+  | { allowed: false; reason: string }
+  | { allowed: true; active: boolean; entitlements_enabled: boolean; amount: string; currency: string;
+      base_amount: string; commission: string; unit_cost: string | null; minimum_price: string | null;
+      margin_amount: string | null; margin_percent: string | null; expected_profit_simulation: string | null }
+
+function PricingResult({ result }: { result: PricingPreview }) {
+  if (!result.allowed) return <p role="status">Предложение заблокировано. {result.reason}</p>
+  const money = (value: string | null) => value === null ? 'Нет данных' :
+    new Intl.NumberFormat('ru-RU', { style: 'currency', currency: result.currency }).format(Number(value))
+  return <div role="status" className="agent-item">
+    <p>{result.active ? 'Курс в продаже.' : 'Черновик цены курса.'}
+      {!result.entitlements_enabled && ' Для активации требуется поддержка платформы.'}</p>
+    <dl>
+      <dt>Базовая цена</dt><dd>{money(result.base_amount)}</dd>
+      <dt>Цена покупателя</dt><dd>{money(result.amount)}</dd>
+      <dt>Себестоимость</dt><dd>{money(result.unit_cost)}</dd>
+      <dt>Комиссия</dt><dd>{money(result.commission)}</dd>
+      <dt>Расчётный минимум цены</dt><dd>{money(result.minimum_price)}</dd>
+      <dt>Маржинальная прибыль</dt><dd>{money(result.margin_amount)}</dd>
+      <dt>Маржа</dt><dd>{result.margin_percent === null ? 'Нет данных' : result.margin_percent + '%'}</dd>
+      {result.expected_profit_simulation !== null && <>
+        <dt>Ожидаемая прибыль по заданной вероятности</dt><dd>{money(result.expected_profit_simulation)}</dd>
+      </>}
+    </dl>
+  </div>
+}
 
 export default function AgentOperatorPage() {
   const auth = useAuth()
@@ -34,6 +67,7 @@ async function api(token: string, path: string, method = 'GET', body?: object, s
   })
   const result = await response.json()
   if (response.status === 403) throw new Error('Кабинет доступен только оператору Agent Service.')
+  if (path === 'agents/pricing/preview' && response.status === 422 && result.allowed === false) return result
   if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : JSON.stringify(result))
   return result
 }
@@ -41,25 +75,31 @@ async function api(token: string, path: string, method = 'GET', body?: object, s
 function Operator({ token }: { token: string }) {
   const [view, setView] = useState<View>('agents/goals')
   const [data, setData] = useState<unknown>()
-  const [preview, setPreview] = useState<unknown>()
+  const [preview, setPreview] = useState<PricingPreview>()
+  const [selectedCourse, setSelectedCourse] = useState<string>("")
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [revision, reload] = useState(0)
   const [reportQuery, setReportQuery] = useState('')
+  const [operationQuery, setOperationQuery] = useState('')
+  const viewingOperations = view === 'agents/actions'
+  const editingCatalog = view === 'agents/pricing/catalog'
   const needsPeriod = view === 'analytics/cohorts' || view === 'analytics/recovery'
 
   useEffect(() => {
     if (needsPeriod && !reportQuery) return
     const controller = new AbortController()
-    api(token, needsPeriod ? `${view}?${reportQuery}` : view, 'GET', undefined, controller.signal)
+    api(token, needsPeriod ? `${view}?${reportQuery}` : editingCatalog ? `${view}?courses=1` :
+      viewingOperations && operationQuery ? `${view}?${operationQuery}` : view, 'GET', undefined, controller.signal)
       .then(result => { if (!controller.signal.aborted) setData(result) })
       .catch(cause => { if (!controller.signal.aborted) setError(cause.message) })
     return () => controller.abort()
-  }, [token, view, revision, needsPeriod, reportQuery])
+  }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery])
 
   async function change(path: string, method: string, body: object) {
     setBusy(true)
     setError('')
+    if (method === 'POST') setPreview(undefined)
     try {
       const result = await api(token, path, method, body)
       if (method === 'POST') setPreview(result)
@@ -75,24 +115,56 @@ function Operator({ token }: { token: string }) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
     try {
-      const body = JSON.parse(String(values.get('json')))
-      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error()
+      if (!editingCatalog) {
+        const body = JSON.parse(String(values.get('json')))
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error()
+        void change(view, 'PATCH', body)
+        return
+      }
       const code = String(values.get('code') ?? '').trim()
-      if (view === 'agents/pricing/policy') void change(view, 'PATCH', body)
-      else if (/^[a-z0-9_-]{1,40}$/i.test(code)) void change(`${view}/${code}`, 'PUT', body)
-      else setError('Укажите код тарифа.')
+      if (!/^[a-z0-9_-]{1,40}$/i.test(code)) {
+        setError('Укажите код позиции каталога.')
+        return
+      }
+      const read = (key: string) => String(values.get(key) ?? '').trim()
+      const hours = read('duration_hours')
+      void change(`${view}/${encodeURIComponent(code)}`, 'PUT', {
+        course_id: read('course_id'), name: read('name'), description: read('description'),
+        amount: read('amount'), unit_cost: read('unit_cost') || null,
+        duration_hours: hours ? Number(hours) : null, days: 0,
+        commission_rate: read('commission_rate'), max_discount_percent: read('max_discount_percent'),
+        minimum_margin: read('minimum_margin'), active: values.has('active'),
+        currency: 'RUB', segment: 'student', product_type: 'access', seat_capacity: 1,
+      })
     } catch {
       setError('Введите JSON-объект с настройками.')
     }
   }
 
+  const courses = editingCatalog && Array.isArray(data) ? data as CoursePricing[] : []
+  const course = courses.find(item => item.code === selectedCourse)
   const goals = view === 'agents/goals' && data ? (data as { items: Goal[] }).items : []
   return <section className="frame content">
-    <Link href="/account/offers">← Тарифы и предложения</Link>
+    <Link href="/account/offers">← Покупки курсов</Link>
     <div className="page-heading"><h1>Кабинет оператора</h1></div>
     <label>Раздел <select value={view} onChange={event => {
-      setData(undefined); setError(''); setPreview(undefined); setReportQuery(''); setView(event.target.value as View)
+      setData(undefined); setError(''); setPreview(undefined); setSelectedCourse(''); setReportQuery(''); setOperationQuery(''); setView(event.target.value as View)
     }}>{views.map(([path, label]) => <option key={path} value={path}>{label}</option>)}</select></label>
+    {viewingOperations && <form className="actions agent-item" onSubmit={event => {
+      event.preventDefault()
+      const value = String(new FormData(event.currentTarget).get('trace') ?? '').trim()
+      const param = /^[0-9]{1,19}$/.test(value) ? 'goal_id' :
+        /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? 'order_id' : ''
+      if (value && !param) {
+        setError('Введите номер цели или UUID заказа.')
+        return
+      }
+      setError(''); setData(undefined); setOperationQuery(value ? new URLSearchParams({ [param]: value }).toString() : '')
+      reload(count => count + 1)
+    }}>
+      <label>Номер цели или ID заказа <input name="trace" maxLength={36} /></label>
+      <button className="quiet-button">Показать операции</button>
+    </form>}
     {needsPeriod && <form className="actions agent-item" key={view} onSubmit={event => {
       event.preventDefault()
       const values = new FormData(event.currentTarget)
@@ -133,24 +205,49 @@ function Operator({ token }: { token: string }) {
             }}>Отменить цель</button>
           </form>
         </article>)}
-      </> : <pre className="agent-json">{JSON.stringify(data, null, 2)}</pre>}
+      </> : view === 'analytics/overview' ? <SalesEvidence data={data as Overview} />
+        : viewingOperations ? <OperationEvidence rows={data as AuditRow[]} />
+        : !editingCatalog && view !== 'agents/pricing/policy' && <pre className="agent-json">{JSON.stringify(data, null, 2)}</pre>}
       {(view === 'agents/pricing/catalog' || view === 'agents/pricing/policy') && <>
-        <form className="agent-sections" onSubmit={savePricing}>
-          {view === 'agents/pricing/catalog' && <label>Код тарифа <input name="code" required /></label>}
-          <label>Настройки (JSON)<textarea key={view} name="json" rows={6} required
-            defaultValue={view === 'agents/pricing/policy' ? JSON.stringify(data, null, 2) : ''} /></label>
+        {editingCatalog && <label>Позиция каталога <select value={selectedCourse} onChange={event => setSelectedCourse(event.target.value)}>
+          <option value="">Новый курс</option>
+          {courses.map(item => <option key={item.code} value={item.code}>{item.name}{!item.active && ' · черновик'}</option>)}
+        </select></label>}
+        <form className="agent-sections" key={course?.code ?? view} onSubmit={savePricing}>
+          {editingCatalog ? <>
+            <label>Код позиции <input name="code" required pattern="[A-Za-z0-9_\\-]{1,40}" defaultValue={course?.code} readOnly={!!course} /></label>
+            <label>ID курса на платформе <input name="course_id" required maxLength={96} defaultValue={course?.course_id} readOnly={!!course} /></label>
+            <label>Название курса <input name="name" required maxLength={100} defaultValue={course?.name} /></label>
+            <label>Описание <textarea name="description" maxLength={240} defaultValue={course?.description} /></label>
+            <label>Цена, ₽ <input name="amount" type="number" required min="0.01" step="0.01" defaultValue={course?.amount} /></label>
+            <label>Себестоимость, ₽ <input name="unit_cost" type="number" min="0" step="0.01" defaultValue={course?.unit_cost ?? ''} /></label>
+            <label>Срок доступа, часы <input name="duration_hours" type="number" min="1" max="87600" placeholder="Без срока"
+              defaultValue={course?.duration_hours ?? (course?.days ? course.days * 24 : '')} /></label>
+            <label>Комиссия, % <input name="commission_rate" type="number" min="0" max="99.99" step="0.01" defaultValue={course?.commission_rate ?? '0'} required /></label>
+            <label>Максимальная скидка, % <input name="max_discount_percent" type="number" min="0" max="99.99" step="0.01" defaultValue={course?.max_discount_percent ?? '0'} required /></label>
+            <label>Минимальная маржа, % <input name="minimum_margin" type="number" min="0" max="100" step="0.01" defaultValue={course?.minimum_margin ?? '0'} required /></label>
+            <label><input name="active" type="checkbox" defaultChecked={course?.active} /> Открыть продажи</label>
+          </> : <label>Правила (JSON)<textarea name="json" rows={6} required defaultValue={JSON.stringify(data, null, 2)} /></label>}
           <button className="action" disabled={busy}>Сохранить</button>
         </form>
         <form className="actions agent-item" onSubmit={event => {
           event.preventDefault()
           const values = new FormData(event.currentTarget)
-          void change('agents/pricing/preview', 'POST', { tariff: values.get('tariff'), discount_percent: values.get('discount') })
+          const probability = String(values.get('probability') ?? '')
+          const cost = String(values.get('operation_cost') ?? '')
+          void change('agents/pricing/preview', 'POST', {
+            tariff: values.get('tariff'), discount_percent: values.get('discount'),
+            ...(probability ? { purchase_probability: (Number(probability) / 100).toFixed(6) } : {}),
+            ...(cost ? { operation_cost: cost } : {}),
+          })
         }}>
-          <label>Тариф <input name="tariff" required /></label>
+          <label>Код позиции курса <input key={selectedCourse} name="tariff" defaultValue={selectedCourse} required /></label>
           <label>Скидка, % <input name="discount" type="number" min="0" max="99.99" step=".01" required /></label>
+          <label>Вероятность покупки, % <input name="probability" type="number" min="0" max="100" step=".01" /></label>
+          <label>Стоимость операции, ₽ <input name="operation_cost" type="number" min="0" step=".01" /></label>
           <button className="quiet-button" disabled={busy}>Рассчитать цену</button>
         </form>
-        {preview !== undefined && <pre className="agent-json">{JSON.stringify(preview, null, 2)}</pre>}
+        {preview && <PricingResult result={preview} />}
       </>}
     </section>}
   </section>

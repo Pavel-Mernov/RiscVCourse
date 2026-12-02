@@ -105,6 +105,8 @@ export default () => {
     const [titleError, setTitleError] = useState(false)
 
     const [description, setDescription, removeDescription] = useLocalStorage(`contests:${id}:description`, '')
+    const [publishedPaid, setPublishedPaid] = useState(false)
+    const [enablePaid, setEnablePaid] = useState(false)
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] 
         = useLocalStorage<boolean | undefined>(`contests:${id}:authorized_only`, undefined)
 
@@ -193,6 +195,7 @@ export default () => {
             }
             if (!description) setDescription(response.description || '')
 
+            setPublishedPaid(response.paid_access === true)
             if (authorized_only == undefined) {
                 setAuthorizedOnly(response.authorized_only)
             }
@@ -295,6 +298,7 @@ export default () => {
                             description,
                             number,
                             authorized_only,
+                            ...(enablePaid && !publishedPaid ? { paid_access: true } : {}),
                             deadline : deadlineTimestampTz
                         }
 
@@ -419,6 +423,12 @@ export default () => {
                         onChange={(e) => { setAuthorizedOnly(e.target.checked) }}
                     />
                 </Stack>
+
+                <label>
+                    <Checkbox checked={publishedPaid || enablePaid} disabled={publishedPaid}
+                        onChange={event => setEnablePaid(event.target.checked)} />
+                    Доступ после покупки курса
+                </label>
 
                 <TextField
                     label="Введите дедлайн"

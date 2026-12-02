@@ -11,6 +11,7 @@ from apps.agents.models import AgentAction
 from integrations.riscvcourse.auth import ServiceAuthentication, course_user, existing_course_user
 
 from .models import License, LicenseSeat
+from .usage import consume_feature, feature_access
 
 
 class VerifiedSubject(serializers.Serializer):
@@ -21,11 +22,21 @@ class VerifiedSubject(serializers.Serializer):
 class SeatChange(VerifiedSubject):
     actor = serializers.RegexField(r"^[\x21-\x7e]+$", max_length=128)
     action = serializers.ChoiceField(choices=["grant", "revoke"])
+    seat_role = serializers.ChoiceField(choices=LicenseSeat.Role.choices, default=LicenseSeat.Role.STUDENT)
 
     def validate(self, data):
         if not data.get("contest_id"):
             raise serializers.ValidationError("contest_id is required")
         return data
+
+
+@api_view(["GET"])
+def course_access(request, course_id):
+    granted = License.objects.active().filter(
+        order__offer__goal__event__user=request.user, order__offer__contest_id=course_id,
+        order__offer__catalog_snapshot__course_id=course_id,
+    ).exists()
+    return Response({"course_id": course_id, "allowed": granted}, headers={"Cache-Control": "private, no-store"})
 
 
 @api_view(["POST"])
@@ -38,10 +49,10 @@ def entitlements(request):
     member = existing_course_user(data["subject"])
     if member is None:
         return Response({"active": False, "segments": []})
-    eligible = Q(order__offer__goal__event__user=member, order__offer__seat_capacity=1)
+    eligible = Q(order__offer__goal__event__user=member, order__offer__contest_id="") & ~Q(order__offer__segment="university")
     if contest := data.get("contest_id"):
         eligible |= Q(seats__member=member, order__offer__contest_id=contest)
-    active = License.objects.filter(eligible, expires_at__gt=timezone.now(), order__status="paid").values_list(
+    active = License.objects.active().filter(eligible, expires_at__isnull=False).values_list(
         "order__offer__segment", flat=True,
     ).distinct()
     segments = sorted(active)
@@ -66,15 +77,19 @@ def change_seat(request, order_id):
         ).select_related("order__offer__goal").first()
         if license_ is None:
             raise NotFound
-        capacity = license_.order.offer.seat_capacity
+        role = data["seat_role"]
+        offer = license_.order.offer
+        capacity = offer.catalog_snapshot.get("teacher_capacity", 0) if role == LicenseSeat.Role.TEACHER else offer.seat_capacity
         member = existing_course_user(data["subject"])
         existing = LicenseSeat.objects.filter(license=license_, member=member).first() if member else None
-        used = license_.seats.count()
+        if existing and existing.role != role:
+            return Response({"detail": "Member already has a seat with a different role"}, status=409)
+        used = license_.seats.filter(role=role).count()
         if data["action"] == "grant" and existing is None:
             if used >= capacity:
                 return Response({"detail": "No seats available"}, status=409)
             member = member or course_user(data["subject"])
-            LicenseSeat.objects.create(license=license_, member=member)
+            LicenseSeat.objects.create(license=license_, member=member, role=role)
             audit_seat(license_, "team_seat_granted")
             used += 1
         elif data["action"] == "revoke" and existing:
@@ -87,3 +102,41 @@ def change_seat(request, order_id):
 def audit_seat(license_, action):
     goal = license_.order.offer.goal
     AgentAction.objects.create(goal=goal, task=goal.agenttask, action=action, agent="commerce", phase="license")
+
+
+
+class FeatureCheck(VerifiedSubject):
+    feature = serializers.SlugField(max_length=40)
+
+
+class UsageRequest(FeatureCheck):
+    request_key = serializers.SlugField(max_length=96)
+
+
+@api_view(["POST"])
+@authentication_classes([ServiceAuthentication])
+@permission_classes([AllowAny])
+def check_feature(request):
+    serializer = FeatureCheck(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    member = existing_course_user(data["subject"])
+    wallets = feature_access(member, data["feature"], data.get("contest_id"))
+    if wallets is None:
+        return Response({"allowed": True, "remaining": None})
+    return Response({"allowed": bool(wallets), "remaining": sum(balance for _, balance in wallets)})
+
+
+@api_view(["POST"])
+@authentication_classes([ServiceAuthentication])
+@permission_classes([AllowAny])
+def use_feature(request):
+    serializer = UsageRequest(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    user = course_user(data["subject"])
+    try:
+        allowed, remaining = consume_feature(user, data["feature"], data["request_key"], data.get("contest_id"))
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=409)
+    return Response({"allowed": allowed, "remaining": remaining}, status=200 if allowed else 409)

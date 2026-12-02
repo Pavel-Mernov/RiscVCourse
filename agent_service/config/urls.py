@@ -2,7 +2,6 @@ from django.conf import settings
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import path
-from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound
@@ -92,7 +91,7 @@ def goal_detail(request, pk):
             "currency": offer.currency, "days": offer.days, "base_amount": str(offer.base_amount or offer.amount),
             "discount_percent": str(offer.discount_percent), "seat_capacity": offer.seat_capacity,
             "segment": offer.segment,
-            "rationale": offer.rationale, "expires_at": offer.expires_at,
+            "rationale": offer.rationale, "expires_at": offer.expires_at, "product": offer.catalog_snapshot,
         } if offer else None,
         "actions": list(goal.actions.order_by("-id").values("phase", "action", "details", "created_at")[:100]),
     })
@@ -138,10 +137,8 @@ def order_detail(request, pk):
 
 @api_view(["GET"])
 def licenses(request):
-    records = License.objects.filter(
-        order__offer__goal__event__user=request.user, expires_at__gt=timezone.now(),
-    ).values("order_id", "issued_at", "expires_at", "order__offer__seat_capacity",
-             "order__offer__contest_id", "order__offer__segment")
+    records = License.objects.active().filter(order__offer__goal__event__user=request.user).values("order_id", "issued_at", "expires_at", "order__offer__seat_capacity",
+             "order__offer__contest_id", "order__offer__segment", "order__offer__catalog_snapshot")
     return Response(list(records[:100]))
 
 
@@ -189,7 +186,12 @@ urlpatterns = [
     path("api/agents/pricing/catalog/<slug:code>/", catalog_item),
     path("api/goals/<int:pk>/", goal_detail),
     path("api/goals/<int:pk>/explanation/", goal_views.explain_goal),
+    path("api/courses/", commerce_views.courses),
+    path("api/courses/<slug:course_id>/select/", commerce_views.choose_course),
+    path("api/courses/<slug:course_id>/recommend/", commerce_views.recommend_course),
+    path("api/courses/<slug:course_id>/access/", license_views.course_access),
     path("api/tariffs/", commerce_views.tariffs),
+    path("api/commerce/impressions/", commerce_views.record_impression),
     path("api/tariffs/<slug:code>/select/", commerce_views.choose_tariff),
     path("api/offers/", commerce_views.offers),
     path("api/offers/<uuid:pk>/accept/", accept_offer),
@@ -207,6 +209,8 @@ urlpatterns = [
     path("api/internal/analytics/experiments/recovery/", analytics_views.delta_recovery_report),
     path("api/internal/analytics/goals/<int:pk>/", goal_insight),
     path("api/internal/licenses/entitlements/", license_views.entitlements),
+    path("api/internal/licenses/features/", license_views.check_feature),
+    path("api/internal/licenses/usage/", license_views.use_feature),
     path("api/internal/licenses/<uuid:order_id>/seats/", license_views.change_seat),
     path("readyz", ready),
     path("api/v1/signals/", signals),

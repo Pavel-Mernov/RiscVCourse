@@ -10,6 +10,13 @@ class Tariff(models.Model):
         TEACHER = "teacher"
         UNIVERSITY = "university"
 
+    class ProductType(models.TextChoices):
+        ACCESS = "access"
+        GROUP = "group"
+        CONSUMABLE = "consumable"
+        FREE = "free"
+
+    course_id = models.SlugField(max_length=96, blank=True)
     code = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=240, blank=True)
@@ -19,8 +26,22 @@ class Tariff(models.Model):
     seat_capacity = models.PositiveSmallIntegerField(default=1)
     max_discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     unit_cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    product_type = models.CharField(max_length=12, choices=ProductType.choices, default=ProductType.ACCESS)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    minimum_margin = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    duration_hours = models.PositiveIntegerField(null=True, blank=True)
+    teacher_capacity = models.PositiveSmallIntegerField(default=0)
+    features = models.JSONField(default=list)
+    usage_limits = models.JSONField(default=dict)
+    revision = models.PositiveIntegerField(default=1)
     days = models.PositiveIntegerField()
     active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["course_id"], condition=~models.Q(course_id=""),
+                                    name="commerce_one_product_per_course"),
+        ]
 
 
 class Offer(models.Model):
@@ -35,6 +56,8 @@ class Offer(models.Model):
     segment = models.CharField(max_length=16, choices=Tariff.Segment.choices, default=Tariff.Segment.STUDENT)
     seat_capacity = models.PositiveSmallIntegerField(default=1)
     contest_id = models.CharField(max_length=96, blank=True)
+    catalog_snapshot = models.JSONField(default=dict)
+    pricing_snapshot = models.JSONField(default=dict)
     rationale = models.CharField(max_length=240)
     expires_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)

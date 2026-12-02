@@ -1,35 +1,69 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../context/AuthContext'
-import { useServerConnection } from '../../../context/ServerConnectionContext'
 import { Navigate } from '../../../navigation'
-import type { Contest } from '../../../types/types'
 
 type Price = { amount: string; currency: string }
-type Tariff = Price & {
-  code: string; name: string; description: string; days: number; seat_capacity: number
-  segment: 'free' | 'student' | 'teacher' | 'university'
+type Product = {
+  course_id?: string
+  product_type?: 'access' | 'group' | 'free' | 'consumable'
+  duration_hours?: number | null
+  teacher_capacity?: number
+  features?: string[]
+  usage_limits?: Record<string, number>
+  description?: string
+  name?: string
 }
-type Selection = Price & { id: string; tariff: string; days: number; expires_at: string }
+type CourseProduct = Price & Product & {
+  code: string; name: string; description: string; course_id: string
+}
+type Segment = 'free' | 'student' | 'teacher' | 'university'
+type Selection = Price & { id: string; tariff: string; course_id?: string; days: number; expires_at: string; product?: Product }
 type Offer = Price & {
   id: string; goal_id: number; goal__status: string; tariff__code: string; base_amount: string
   discount_percent: string; days: number; seat_capacity: number; expires_at: string; goal__agenttask__paused: boolean
-  goal__event__kind?: string
+  goal__event__kind?: string; catalog_snapshot?: Product
 }
-type Order = Price & { id: string; status: string; checkout_url?: string }
-type License = { order_id: string; expires_at: string; order__offer__segment: string; order__offer__seat_capacity: number }
+type Order = Price & { id: string; status: string; checkout_url?: string; offer__catalog_snapshot?: Product }
+type License = {
+  order_id: string; expires_at: string | null; order__offer__segment: Segment
+  order__offer__seat_capacity: number; order__offer__catalog_snapshot?: Product
+}
 type Payment = { order_id: string; status: string; checked_at?: string }
 type Reminder = { key: string; created_at: string; data: { order_id?: string } }
-type Data = { tariffs: Tariff[]; offers: Offer[]; orders: Order[]; licenses: License[]; payments: Payment[]; reminders: Reminder[] }
+type Data = { courses: CourseProduct[]; offers: Offer[]; orders: Order[]; licenses: License[]; payments: Payment[]; reminders: Reminder[] }
 
 const date = (value: string) => new Date(value).toLocaleString('ru-RU')
 const price = (value: Price) => new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: value.currency, maximumFractionDigits: 2, minimumFractionDigits: 0,
 }).format(Number(value.amount))
+const benefitLabels: Record<string, string> = {
+  open_tasks: 'Открытые задачи', basic_compiler: 'Базовый компилятор', solution_history: 'История решений',
+  extended_tasks: 'Расширенная библиотека задач', exam_materials: 'Материалы к экзаменам',
+  recommendations: 'Рекомендации по учёбе', personal_analytics: 'Личная аналитика',
+  extended_playground: 'Расширенный Playground', private_contests: 'Закрытые контесты',
+  groups: 'Управление группами', student_analytics: 'Аналитика студентов', report_export: 'Экспорт отчётов',
+  corporate_licenses: 'Корпоративное управление лицензиями', advanced_analytics: 'Расширенная аналитика',
+}
+function accessLabel(product: Product | undefined, days: number) {
+  const hours = product?.duration_hours
+  if (product?.product_type === 'consumable') return 'Расходуемый пакет'
+  if (product?.product_type === 'free' || !hours && !days) return 'Бессрочный доступ'
+  if (hours === 24 || hours && hours % 24 !== 0) return `Доступ на ${hours} ч.`
+  return `Доступ на ${hours ? hours / 24 : days} дн.`
+}
+function Benefits({ product }: { product: Product }) {
+  const benefits = (product.features ?? []).flatMap(key => benefitLabels[key] ? [benefitLabels[key]] : [])
+  if (product.usage_limits?.ai_hints) {
+    benefits.push(`${product.usage_limits.ai_hints} ИИ‑подсказок${product.product_type === 'free' ? ' в месяц' : ''}`)
+  }
+  return benefits.length ? <ul className="subscription-benefits">{benefits.map(item => <li key={item}>{item}</li>)}</ul> : null
+}
 const message = (cause: unknown) => cause instanceof Error ? cause.message : 'Ошибка Agent Service.'
 const statuses: Record<string, string> = {
+  open: 'Готовим предложение', no_offer: 'Персональная цена недоступна', failed: 'Предложение не сформировано',
   awaiting_consent: 'Ожидает подтверждения', pending: 'Ожидает оплаты', paid: 'Оплачен',
   canceled: 'Отменён', review: 'На ручной проверке', declined: 'Отклонено', accepted: 'Принято',
   consented: 'Заказ принят', confirming: 'Создаём платёж', checkout: 'Оформляется', expired: 'Истекло',
@@ -39,15 +73,16 @@ export default function OffersPage() {
   const auth = useAuth()
   if (!auth.ready) return <p className="frame content" role="status">Проверяем сессию…</p>
   if (!auth.accessToken || !auth.isTokenValid()) return <Navigate to="/login" />
-  return <Offers token={auth.accessToken} teacher={auth.isUserValidTeacher()} />
+  return <Offers token={auth.accessToken} />
 }
 
-function Offers({ token, teacher }: { token: string; teacher: boolean }) {
-  const { contestApiUrl } = useServerConnection()
+function Offers({ token }: { token: string }) {
   const [data, setData] = useState<Data>()
   const [selection, setSelection] = useState<Selection>()
   const reviewHeading = useRef<HTMLHeadingElement>(null)
   const orderHeading = useRef<HTMLHeadingElement>(null)
+  const impressionRoot = useRef<HTMLDivElement>(null)
+  const recordedImpressions = useRef(new Set<string>())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState<Order>()
@@ -55,7 +90,6 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
   const [orderRevision, reloadOrder] = useState(0)
   const [notice, setNotice] = useState('')
   const [explanations, setExplanations] = useState<Record<number, string>>({})
-  const [contests, setContests] = useState<Contest[]>([])
   const [goal, setGoal] = useState<{ id: number; status?: string }>()
   const [goalRevision, reloadGoal] = useState(0)
   const [revision, reload] = useState(0)
@@ -66,6 +100,7 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body && JSON.stringify(body),
     })
+    if (response.status === 204) return undefined as T
     const payload = await response.json()
     if (!response.ok) throw new Error(typeof payload.detail === 'string' ? payload.detail : `Ошибка агента (${response.status}).`)
     return payload
@@ -75,24 +110,13 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
     const controller = new AbortController()
     const request = <T,>(path: string) => api<T>(path, undefined, controller.signal)
     Promise.all([
-      request<Tariff[]>('tariffs'), request<Offer[]>('offers'), request<Order[]>('orders'),
+      request<CourseProduct[]>('courses'), request<Offer[]>('offers'), request<Order[]>('orders'),
       request<License[]>('licenses'), request<Payment[]>('payments'), request<Reminder[]>('v1/reminders'),
-    ]).then(([tariffs, offers, orders, licenses, payments, reminders]) => {
-      if (!controller.signal.aborted) setData({ tariffs, offers, orders, licenses, payments, reminders })
+    ]).then(([courses, offers, orders, licenses, payments, reminders]) => {
+      if (!controller.signal.aborted) setData({ courses, offers, orders, licenses, payments, reminders })
     }).catch(cause => { if (!controller.signal.aborted) setError(message(cause)) })
     return () => controller.abort()
   }, [api, revision])
-
-  useEffect(() => {
-    if (teacher) return
-    const controller = new AbortController()
-    fetch(`${contestApiUrl}/contests`, { signal: controller.signal })
-      .then(response => response.ok ? response.json() : [])
-      .then((items: Contest[]) => {
-        if (!controller.signal.aborted && Array.isArray(items)) setContests(items.filter(contest => contest.is_active))
-      }).catch(() => {})
-    return () => controller.abort()
-  }, [contestApiUrl, teacher])
 
   useEffect(() => {
     if (!orderId) return
@@ -112,6 +136,24 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
     void poll()
     return () => { controller.abort(); clearTimeout(timer) }
   }, [api, orderId, orderRevision])
+
+  useEffect(() => {
+    if (!data || !impressionRoot.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.4) continue
+        const { impressionKind, impressionTarget } = (entry.target as HTMLElement).dataset
+        if (!impressionKind || !impressionTarget) continue
+        const key = `${impressionKind}:${impressionTarget}`
+        if (recordedImpressions.current.has(key)) continue
+        recordedImpressions.current.add(key)
+        void api('commerce/impressions', { kind: impressionKind, target: impressionTarget })
+          .catch(() => recordedImpressions.current.delete(key))
+      }
+    }, { threshold: 0.4 })
+    for (const element of impressionRoot.current.querySelectorAll('[data-impression-kind]')) observer.observe(element)
+    return () => observer.disconnect()
+  }, [api, data, selection])
 
   const goalId = goal?.id
   useEffect(() => {
@@ -139,14 +181,12 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
     try { await action() } catch (cause) { setError(message(cause)) } finally { setBusy(false) }
   }
 
-  function recommend(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const contestId = new FormData(event.currentTarget).get('contestId')
+  function recommend(courseId: string) {
     void run(async () => {
-      const response = await api<{ goal_id: number }>('progress', { contestId })
+      const response = await api<{ goal_id: number }>(`courses/${encodeURIComponent(courseId)}/recommend`, {})
       setGoal({ id: response.goal_id })
       reloadGoal(value => value + 1)
-      setNotice('Учебный прогресс отправлен. Обновляем состояние рекомендации.')
+      setNotice('Запрос принят. Проверяем, доступно ли предложение для этого курса.')
     })
   }
 
@@ -168,12 +208,17 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
     if (orderId) orderHeading.current?.focus()
   }, [orderId])
 
-  const personalOffers = data?.offers.filter(offer => offer.goal__event__kind !== 'catalog_selection') ?? []
-  const studentLicense = data?.licenses.some(license => license.order__offer__segment === 'student')
+  const personalOffers = data?.offers.filter(offer => offer.goal__event__kind !== 'catalog_selection' && offer.catalog_snapshot?.course_id) ?? []
+  const courseTitle = (courseId?: string) => data?.courses.find(course => course.course_id === courseId)?.name
+  useEffect(() => {
+    if (!data?.courses.length) return
+    const id = new URLSearchParams(window.location.search).get('course')
+    if (id) document.getElementById(`paid-course-${id}`)?.focus()
+  }, [data?.courses])
   const paymentLink = checkoutLink(order?.checkout_url)
   return <section className="frame content">
     <Link href="/account">← Личный кабинет</Link>
-    <div className="page-heading"><h1>Тарифы и предложения</h1></div>
+    <div className="page-heading"><h1>Покупки курсов</h1></div>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <div className="actions">
@@ -183,67 +228,75 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
       <Link className="quiet-button" href="/account/agent-operator">Кабинет оператора</Link>
     </div>
     {!data && !error && <p role="status">Загружаем данные…</p>}
-    {data && <div className="agent-sections">
+    {data && <div className="agent-sections" ref={impressionRoot}>
       <section aria-labelledby="catalog-heading">
         <div className="subscription-heading">
-          <h2 id="catalog-heading">Выберите тариф</h2>
-          <p className="muted">Оплата один раз за указанный срок доступа.</p>
+          <h2 id="catalog-heading">Платные курсы</h2>
+          <p className="muted">Каждый курс оплачивается один раз.</p>
         </div>
-        {!data.tariffs.length && <p>Активных тарифов пока нет.</p>}
+        {!data.courses.length && <p>Платных курсов в продаже пока нет. <Link href="/contests">Открыть каталог курсов</Link></p>}
         <div className="card-grid">
-          {data.tariffs.map(tariff => <article className="surface subscription-plan" key={tariff.code}>
-            <h3>{tariff.name}</h3>
-            <p className="subscription-price">{price(tariff)}</p>
-            <p className="muted">{tariff.segment === 'free' ? 'Базовый доступ' : `Доступ на ${tariff.days} дн.`}
-              {tariff.seat_capacity > 1 && ` · ${tariff.seat_capacity} мест`}</p>
-            {tariff.description && <p>{tariff.description}</p>}
-            {tariff.segment === 'free' && <Link className="quiet-button" href="/contests">Открыть каталог задач</Link>}
-            {tariff.segment === 'student' && <button className="action" disabled={busy || studentLicense}
-              onClick={() => void run(async () => {
-                setSelection(await api<Selection>(`tariffs/${encodeURIComponent(tariff.code)}/select`, {}))
-              })}>{studentLicense ? 'Доступ уже активен' : `Выбрать ${tariff.name}`}</button>}
-            {(tariff.segment === 'teacher' || tariff.segment === 'university') &&
-              <p className="muted">Оформляется через предложение для преподавателя или организации.</p>}
-          </article>)}
+          {data.courses.map(course => {
+            const owned = data.licenses.some(license => license.order__offer__catalog_snapshot?.course_id === course.course_id)
+            return <article className="surface subscription-plan" key={course.course_id}
+              id={`paid-course-${course.course_id}`} tabIndex={-1}
+              data-impression-kind="course.viewed" data-impression-target={course.course_id}>
+              <h3>{course.name}</h3>
+              <p className="subscription-price">{price(course)}</p>
+              <p className="muted">{accessLabel(course, 0)}</p>
+              {course.description && <p>{course.description}</p>}
+              <Benefits product={course} />
+              {owned
+                ? <Link className="action" href={`/contests/${encodeURIComponent(course.course_id)}`}>Продолжить курс</Link>
+                : <div className="actions">
+                  <button className="action" disabled={busy} onClick={() => void run(async () => {
+                    setSelection(await api<Selection>(`courses/${encodeURIComponent(course.course_id)}/select`, {}))
+                  })}>Купить «{course.name}»</button>
+                  <button className="quiet-button" disabled={busy} onClick={() => recommend(course.course_id)}>
+                    Запросить предложение
+                  </button>
+                </div>}
+            </article>
+          })}
         </div>
+        {goal?.status && <p role="status">Состояние предложения: {statuses[goal.status] ?? goal.status}</p>}
       </section>
-      {selection && <section className="surface subscription-review" aria-labelledby="subscription-review-title">
+      {selection && <section className="surface subscription-review" aria-labelledby="subscription-review-title"
+        data-impression-kind="offer.displayed" data-impression-target={selection.id}>
         <h2 id="subscription-review-title" ref={reviewHeading} tabIndex={-1}>Подтвердите выбор</h2>
-        <p><strong>{data.tariffs.find(tariff => tariff.code === selection.tariff)?.name ?? selection.tariff}</strong>
-          {' · '}{selection.days} дн. · {price(selection)}</p>
+        <p><strong>{courseTitle(selection.course_id) ?? selection.product?.name ?? selection.tariff}</strong>
+          {' · '}{accessLabel(selection.product, selection.days)} · {price(selection)}</p>
+        {selection.product?.description && <p>{selection.product.description}</p>}
+        {selection.product && <Benefits product={selection.product} />}
         <p className="muted">Предложение действительно до {date(selection.expires_at)}.</p>
         <div className="actions">
           <button className="action" disabled={busy || Date.parse(selection.expires_at) <= Date.now()}
             onClick={() => void run(() => accept(selection))}>Подтвердить {price(selection)}</button>
-          <button className="quiet-button" disabled={busy} onClick={() => setSelection(undefined)}>Выбрать другой тариф</button>
+          <button className="quiet-button" disabled={busy} onClick={() => setSelection(undefined)}>Выбрать другой курс</button>
         </div>
       </section>}
-      {!teacher && contests.length > 0 && <form className="surface actions" onSubmit={recommend}>
-        <label htmlFor="agent-contest">Контест для рекомендации</label>
-        <select id="agent-contest" name="contestId" required defaultValue="">
-          <option value="" disabled>Выберите контест</option>
-          {contests.map(contest => <option key={contest.id} value={contest.id}>{contest.title}</option>)}
-        </select>
-        <button className="action" disabled={busy}>Подобрать предложение</button>
-        {goal?.status && <p role="status">Состояние рекомендации: {statuses[goal.status] ?? goal.status}</p>}
-      </form>}
       <div className="card-grid">
         <section className="surface">
           <h2>Персональные предложения</h2>
           {!personalOffers.length && <p>Предложений пока нет.</p>}
           {personalOffers.map(offer => {
             const available = offer.goal__status === 'awaiting_consent' && !offer.goal__agenttask__paused && Date.parse(offer.expires_at) > Date.now()
-            return <article className="agent-item" key={offer.id}>
-              <strong>{data.tariffs.find(tariff => tariff.code === offer.tariff__code)?.name ?? offer.tariff__code}</strong>
-              <p>{price(offer)} · {offer.days} дн. · {offer.seat_capacity} мест</p>
-              {Number(offer.discount_percent) > 0 && <p>Обычная цена {offer.base_amount} {offer.currency}. Скидка {offer.discount_percent}%.</p>}
+            return <article className="agent-item" key={offer.id}
+              data-impression-kind="offer.displayed" data-impression-target={offer.id}>
+              <strong>{courseTitle(offer.catalog_snapshot?.course_id) ?? offer.catalog_snapshot?.name ?? offer.tariff__code}</strong>
+              <p><strong>{price(offer)}</strong>{Number(offer.discount_percent) > 0 &&
+                <> <s>{price({ amount: offer.base_amount, currency: offer.currency })}</s> · скидка {offer.discount_percent}%</>}</p>
+              <p>{accessLabel(offer.catalog_snapshot, offer.days)}
+                {offer.seat_capacity > 1 && ` · ${offer.seat_capacity} мест`}</p>
+              {offer.catalog_snapshot?.description && <p>{offer.catalog_snapshot.description}</p>}
+              {offer.catalog_snapshot && <Benefits product={offer.catalog_snapshot} />}
               <p>Действует до {date(offer.expires_at)}. {statuses[offer.goal__status] ?? offer.goal__status}</p>
               {explanations[offer.goal_id] && <p>{explanations[offer.goal_id]}</p>}
               <div className="actions">
                 <button className="quiet-button" disabled={busy} onClick={() => void run(async () => {
                   const result = await api<{ reason?: string; explanation?: string }>(`goals/${offer.goal_id}/explanation`)
                   setExplanations(previous => ({ ...previous, [offer.goal_id]: result.explanation ?? result.reason ?? 'Объяснение пока недоступно.' }))
-                })}>Почему этот тариф</button>
+                })}>Почему такая цена</button>
                 {available && <>
                   <button className="action" disabled={busy} onClick={() => void run(() => accept(offer))}>Подтвердить {price(offer)}</button>
                   <button className="quiet-button" disabled={busy} onClick={() => void run(async () => {
@@ -259,22 +312,33 @@ function Offers({ token, teacher }: { token: string; teacher: boolean }) {
           <h2 ref={orderHeading} tabIndex={-1}>Заказы и платежи</h2>
           {!data.orders.length && <p>Заказов пока нет.</p>}
           {data.orders.map(item => <div className="agent-item" key={item.id}>
+            {item.offer__catalog_snapshot?.name && <strong>{item.offer__catalog_snapshot.name}</strong>}
             <p>{price(item)} · {statuses[item.status] ?? item.status}</p>
             {data.payments.filter(payment => payment.order_id === item.id).map(payment =>
               <p key={payment.status}>{statuses[payment.status] ?? payment.status}{payment.checked_at && ` · ${date(payment.checked_at)}`}</p>)}
             <button className="quiet-button" onClick={() => { setOrder(undefined); setOrderId(item.id); reloadOrder(value => value + 1) }}>Проверить заказ</button>
           </div>)}
-          {orderId && <p role="status">{order ? statuses[order.status] ?? order.status : 'Проверяем заказ…'}</p>}
-          {paymentLink && <a className="action" href={paymentLink} target="_blank" rel="noopener noreferrer">Перейти к оплате</a>}
+          {orderId && <p role="status">{order ? statuses[order.status] ?? order.status : 'Проверяем заказ…'} · <code>{orderId}</code></p>}
+          {paymentLink && <a className="action" href={paymentLink} target="_blank" rel="noopener noreferrer"
+            onClick={() => { void api('commerce/impressions', { kind: 'checkout.opened', target: orderId }).catch(() => {}) }}>
+            Перейти к оплате
+          </a>}
         </section>
         <section className="surface">
-          <h2>Активные лицензии</h2>
-          {!data.licenses.length && <p>Активных лицензий пока нет.</p>}
-          {data.licenses.map(license => <p className="agent-item" key={license.order_id}>
-            {license.order__offer__segment} · {license.order__offer__seat_capacity} мест · до {date(license.expires_at)}
-          </p>)}
+          <h2>Доступ к курсам</h2>
+          {!data.licenses.length && <p>Купленных курсов пока нет.</p>}
+          {data.licenses.map(license => {
+            const product = license.order__offer__catalog_snapshot
+            return <p className="agent-item" key={license.order_id}>
+              {product?.course_id
+                ? <Link href={`/contests/${encodeURIComponent(product.course_id)}`}>{courseTitle(product.course_id) ?? product.name ?? 'Открыть курс'}</Link>
+                : 'Ранее оформленный доступ'}
+              {license.expires_at ? ` · до ${date(license.expires_at)}` : ' · без срока'}
+            </p>
+          })}
           {data.reminders.length > 0 && <><h2 className="agent-item">Напоминания</h2>
-            {data.reminders.map(reminder => <div key={reminder.key}>
+            {data.reminders.map(reminder => <div key={reminder.key}
+              data-impression-kind="recovery.reminder_displayed" data-impression-target={reminder.key}>
               <p>Неоплаченный заказ · {date(reminder.created_at)}</p>
               {reminder.data.order_id && <button className="quiet-button" onClick={() => {
                 setOrder(undefined); setOrderId(reminder.data.order_id!); reloadOrder(value => value + 1)

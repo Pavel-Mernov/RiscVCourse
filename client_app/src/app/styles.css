@@ -96,6 +96,7 @@ p { line-height: 1.55; }
 .subscription-plan .subscription-price { color: var(--teal); font-weight: 800; font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.2; }
 .subscription-plan button, .subscription-plan .quiet-button { margin-top: auto; }
 .subscription-review { display: grid; gap: .6rem; border-color: var(--teal); }
+.subscription-benefits { margin: .15rem 0 .35rem; padding-inline-start: 1.2rem; color: var(--muted); }
 .subscription-review h2 + p { margin-top: 0; color: var(--ink); }
 .subscription-plan button:disabled, .subscription-review button:disabled { opacity: .6; cursor: default; }
 .course-strip { width: 100%; border-radius: .55rem; padding: .65rem .85rem; font-family: Consolas, monospace; font-weight: 700; }
@@ -210,3 +211,12 @@ p { line-height: 1.55; }
   .site-header nav { flex-basis: 100%; order: 1; }
   .site-header nav a { padding-inline: .65rem; }
 }
+
+.agent-funnel, .agent-audit { list-style: none; margin: .9rem 0 1.35rem; padding: 0; display: grid; gap: .65rem; }
+.agent-funnel li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
+.agent-funnel progress { inline-size: 100%; block-size: .8rem; accent-color: var(--teal); }
+.agent-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem; }
+.agent-kpis div, .agent-audit li { padding: .65rem .8rem; border: 1px solid var(--line); border-radius: .55rem; }
+.agent-kpis dd { margin: .35rem 0 0; font-weight: 750; }
+.agent-audit li { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.agent-audit li :last-child { margin-inline-start: auto; }

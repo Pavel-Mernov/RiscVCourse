@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.agents.models import AgentAction, BusinessPolicy
 from apps.agents.policies import require_finance_tool, validate_checkout
+from apps.commerce.catalog import course_can_be_sold
 from apps.commerce.models import Order, Tariff
 from apps.events.dispatcher import emit
 from apps.licenses.models import License
@@ -94,12 +95,16 @@ def apply_observation(payment, data, independently_verified):
         order.status = "paid" if status == "succeeded" else ("canceled" if status == "canceled" else "pending")
         order.save(update_fields=["status"])
         if status == "succeeded":
-            _, issued = License.objects.get_or_create(order=order, defaults={
-                "expires_at": timezone.now() + timedelta(days=order.offer.days),
-            })
+            hours = order.offer.catalog_snapshot.get("duration_hours") or order.offer.days * 24
+            expires_at = timezone.now() + timedelta(hours=hours) if hours else None
+            _, issued = License.objects.get_or_create(order=order, defaults={"expires_at": expires_at})
             if issued:
                 emit(order.offer.goal.event.user, "license.activated", str(order.pk), {"order_id": str(order.pk)})
+        if status in PENDING and url:
+            emit(order.offer.goal.event.user, "checkout.created", str(order.pk), {"order_id": str(order.pk)})
         if previous != status:
+            if status in {"succeeded", "canceled"}:
+                emit(order.offer.goal.event.user, f"payment.{status}", str(order.pk), {"order_id": str(order.pk)})
             emit(order.offer.goal.event.user, "payment.status_changed", f"{order.pk}-{status}",
                  {"order_id": str(order.pk), "status": status})
             audit(order, f"payment_{status}")
@@ -122,6 +127,8 @@ def dispatch(order_id, provider):
         tariff = Tariff.objects.select_for_update().get(pk=order.offer.tariff_id)
         try:
             validate_checkout(policy, tariff, order.offer, order.amount, order.currency)
+            if tariff.course_id and not course_can_be_sold(tariff.course_id):
+                raise ValueError("Course is unavailable")
             if order.consent_at >= order.offer.expires_at:
                 raise ValueError("Offer expired before consent")
         except ValueError as exc:

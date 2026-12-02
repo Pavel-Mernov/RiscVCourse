@@ -45,7 +45,7 @@ def run():
         "DELTA_SERVICE_TOKEN": delta_token, "DELTA_WAIT_SECONDS": "20",
         "DEEPSEEK_API_KEY": "fixture-only", "DEEPSEEK_BASE_URL": "http://keycloak:8080/v1",
         "DEEPSEEK_MODEL": "deepseek-flash", "AGENT_ENABLED": "true", "AGENT_INTERVAL_SECONDS": "1",
-        "PAYMENTS_ENABLED": "false", "PAYMENTS_MODE": "test", "DEMO_AUTH_ENABLED": "false",
+        "LEGACY_PRODUCT_SALES_ENABLED": "true", "PAYMENTS_ENABLED": "false", "PAYMENTS_MODE": "test", "DEMO_AUTH_ENABLED": "false",
     }
     with tempfile.TemporaryDirectory(prefix=project) as folder:
         env_file = Path(folder) / "smoke.env"

@@ -33,6 +33,18 @@ describe('Agent Service proxy', () => {
     expect((await GET(new Request(path, { headers: token }), context('tariffs', 'lab-week', 'select'))).status).toBe(404)
   })
 
+  it('exposes course prices publicly without forwarding any buyer token', async () => {
+    vi.stubEnv('AGENT_API_UPSTREAM', 'http://bravo-api:8000')
+    const fetch = vi.fn().mockResolvedValue(Response.json([]))
+    vi.stubGlobal('fetch', fetch)
+    const response = await GET(new Request('http://localhost/api/agent/courses'), context('courses'))
+    expect(response.status).toBe(200)
+    expect(fetch).toHaveBeenCalledWith(new URL('http://bravo-api:8000/api/courses/'),
+      expect.objectContaining({ headers: {} }))
+    expect((await GET(new Request('http://localhost/api/agent/courses/asm/access'),
+      context('courses', 'asm', 'access'))).status).toBe(401)
+  })
+
   it('requires a bearer token for buyer data', async () => {
     const response = await GET(new Request('http://localhost/api/agent/orders'), context('orders'))
     expect(response.status).toBe(401)

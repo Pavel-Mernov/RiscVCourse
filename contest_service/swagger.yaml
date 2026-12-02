@@ -165,6 +165,7 @@ components:
         id: {"type":"string"}
         deadline: {"type":"string"}
         authorized_only: {"type":"boolean"}
+        paid_access: {"type":"boolean", "description":"Requires course purchase for student lesson access"}
         canRead: {"type":"array","items":{"type":"string","format":"email"}}
         canWrite: {"type":"array","items":{"type":"string","format":"email"}}
         title: {"type":"string"}
@@ -177,6 +178,7 @@ components:
       properties:
         deadline: {"type":"string"}
         authorized_only: {"type":"boolean"}
+        paid_access: {"type":"boolean", "description":"Requires course purchase for student lesson access"}
         canRead: {"type":"array","items":{"type":"string","format":"email"}}
         canWrite: {"type":"array","items":{"type":"string","format":"email"}}
         title: {"type":"string"}
@@ -188,6 +190,7 @@ components:
       properties:
         deadline: {"type":"string"}
         authorized_only: {"type":"boolean"}
+        paid_access: {"type":"boolean", "description":"Requires course purchase for student lesson access"}
         canRead: {"type":"array","items":{"type":"string","format":"email"}}
         canWrite: {"type":"array","items":{"type":"string","format":"email"}}
         title: {"type":"string"}

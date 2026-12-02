@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         if (rows.some(row => row.verdict === 'OK')) completed++
       }))
     }
-    const payload = { assigned: assignedTasks.length, completed, attempts }
+    const payload = { contest_id: contestId, assigned: assignedTasks.length, completed, attempts }
     const key = createHash('sha256').update(JSON.stringify([user.sub, contestId, payload])).digest('hex')
     const event = await fetch(new URL('api/internal/events/', agentUrl), {
       method: 'POST', signal, redirect: 'error',
