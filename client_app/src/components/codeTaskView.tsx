@@ -627,7 +627,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                     Посылки:
                 </Typography>
 
-                    <SubmissionsTable taskName={taskName} submissions={submissions} />    
+                    <SubmissionsTable taskName={taskName} submissions={submissions} showContent={isUserValidTeacher() || attempts !== 1} />
                 </Stack>
                 
             }

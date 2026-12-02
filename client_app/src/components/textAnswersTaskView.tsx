@@ -275,7 +275,7 @@ export default ({ taskId, taskName, 'taskData' : { attempts, points } } : Props)
                     Посылки:
                 </Typography>
 
-                    <SubmissionsTable taskName={taskName} submissions={submissions} />    
+                    <SubmissionsTable taskName={taskName} submissions={submissions} showContent={isUserValidTeacher() || attempts !== 1} />
                 </Stack>
                 
             }

@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import SubmissionsTable from './submissionsTable'
+import type { Submission } from './codeTaskView'
+
+const first: Submission = {
+    submission_id: 'one',
+    task_id: 'task',
+    student_id: 'student',
+    timestamp: '2026-12-02T20:10:00Z',
+    text: 'a = 2\nprint(a)',
+    verdict: 'OK',
+}
+const second = { ...first, submission_id: 'two', text: ['Первый ответ', 'Второй ответ'] }
+
+afterEach(cleanup)
+
+it('opens the content of the chosen submission', () => {
+    render(<SubmissionsTable taskName="Сумма" submissions={[first, second]} showContent />)
+    expect(screen.getByRole('columnheader', { name: 'Код' })).toBeTruthy()
+    const buttons = screen.getAllByRole('button', { name: 'Смотреть' })
+    fireEvent.click(buttons[0])
+    expect(within(screen.getByRole('dialog')).getByText('a = 2 print(a)').textContent).toBe(first.text)
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
+    fireEvent.click(buttons[1])
+    expect(within(screen.getByRole('dialog')).getByText('Первый ответ Второй ответ').textContent)
+        .toBe('Первый ответ\nВторой ответ')
+})
+
+it('omits the content column when viewing is disabled', () => {
+    render(<SubmissionsTable taskName="Сумма" submissions={[first]} showContent={false} />)
+    expect(screen.queryByRole('columnheader', { name: 'Код' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Смотреть' })).toBeNull()
+    expect(screen.getByText('OK')).toBeTruthy()
+})

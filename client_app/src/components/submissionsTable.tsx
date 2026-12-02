@@ -1,18 +1,22 @@
-import { TableContainer, Paper, Table, TableHead, TableRow, TableCell, TableBody } from "@mui/material"
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, TableContainer, Paper, Table, TableHead, TableRow, TableCell, TableBody } from "@mui/material"
+import { useId, useState } from "react"
 import type { Submission } from "./codeTaskView"
 import { blue, green, red } from "@mui/material/colors"
 
 type Props = {
     taskName : string
     submissions : Submission[]
+    showContent: boolean
 }
 
-export default ({ taskName, submissions } : Props) => {
+export default ({ taskName, submissions, showContent } : Props) => {
+    const [selected, setSelected] = useState<Submission | null>(null)
+    const titleId = useId()
 
-    return (
+    return (<>
             <TableContainer
                 component={Paper}
-                sx={{ Width: '60%', margin: 'auto', mt: 4, borderRadius: 2, overflow: 'hidden' }}
+                sx={{ width: '100%', margin: 'auto', mt: 4, borderRadius: 2, overflowX: 'auto' }}
             >
             <Table>
                 <TableHead>
@@ -56,20 +60,27 @@ export default ({ taskName, submissions } : Props) => {
                     <TableCell
                         sx={{
                             fontWeight: 'bold',
-                            borderTopRightRadius: '12px',
+                            borderTopRightRadius: showContent ? undefined : '12px',
                             fontSize: '24px',
-                            borderBottomRightRadius: '12px',
+                            borderBottomRightRadius: showContent ? undefined : '12px',
                             backgroundColor: '#e0e0e0',
                         }}
                     >
                         Баллы
                     </TableCell>
+                    {showContent && (
+                        <TableCell sx={{ fontWeight: 'bold', fontSize: '24px', backgroundColor: '#e0e0e0', borderRadius: '0 12px 12px 0' }}>
+                            Код
+                        </TableCell>
+                    )}
                 </TableRow>
                 </TableHead>
                 <TableBody>
-                { submissions.map(({ timestamp, verdict, points }, index) => (
+                { submissions.map((submission, index) => {
+                    const { timestamp, verdict, points } = submission
+                    return (
                     <TableRow
-                    key={index}
+                    key={submission.submission_id}
                     sx={{
                         borderTop: index === 0 ? '1px solid #444' : undefined,
                         borderBottom: index === submissions.length - 1 ? '1px solid #444' : undefined,
@@ -87,12 +98,33 @@ export default ({ taskName, submissions } : Props) => {
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >
                         { points }
-                    </TableCell>                    
+                    </TableCell>
+                    {showContent && (
+                        <TableCell>
+                            <Link component="button" type="button" underline="always" onClick={() => setSelected(submission)}>
+                                Смотреть
+                            </Link>
+                        </TableCell>
+                    )}
                 </TableRow>
 
-                ))}
+                    )
+                })}
                 </TableBody>
             </Table>
             </TableContainer>
-    )
+            {showContent && (
+                <Dialog open={selected !== null} onClose={() => setSelected(null)} aria-labelledby={titleId} fullWidth maxWidth="md">
+                    <DialogTitle id={titleId}>Содержимое посылки</DialogTitle>
+                    <DialogContent dividers>
+                        <Box component="pre" sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'monospace' }}>
+                            {Array.isArray(selected?.text) ? selected.text.join('\n') : selected?.text}
+                        </Box>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={() => setSelected(null)}>Закрыть</Button>
+                    </DialogActions>
+                </Dialog>
+            )}
+    </>)
 }
