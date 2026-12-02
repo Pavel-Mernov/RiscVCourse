@@ -2,7 +2,7 @@ import { compile } from './compiler.js'
 
 const languages = {
   riscv: ['RISC-V', '.s,.asm,.riscv'],
-  asm: ['Assembly (RISC-V)', '.asm,.s'],
+  asm: ['Assembly x64 (NASM)', '.asm,.nasm'],
   python3: ['Python 3', '.py'],
   js: ['JavaScript', '.js,.mjs,.cjs'],
   ts: ['TypeScript', '.ts,.mts,.cts'],
@@ -36,7 +36,7 @@ for (const [id, [label]] of Object.entries(languages)) language.add(new Option(l
 
 function updateLanguage() {
   file.accept = languages[language.value][1]
-  const supported = ['riscv', 'asm'].includes(language.value)
+  const supported = language.value === 'riscv'
   button.disabled = !supported
   runStatus.textContent = supported ? '' : 'Для этого языка пока не подключён компилятор. Код можно загрузить и отредактировать.'
 }
