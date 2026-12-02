@@ -1,4 +1,5 @@
 const http = require('node:http')
+const { compileAsm } = require('./asmCompiler')
 const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
 const env = process.env
@@ -82,6 +83,7 @@ async function requestJson(url, options = {}) {
 
 async function compileCode(url, request) {
   try {
+    if (request.language === 'asm') return await compileAsm(url, request)
     return await callCompiler(url, request)
   } catch (cause) {
     throw Object.assign(new Error('Сервис компиляции недоступен', { cause }), { status: 502 })
@@ -148,6 +150,8 @@ module.exports = {
       return env.PYTHON_COMPILER_URL || 'https://python.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
     if (language === 'riscv')
       return env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
+    if (language === 'asm')
+      return env.ASM_COMPILER_URL || 'https://asm.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
     return ''
   },
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
