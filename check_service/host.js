@@ -1,5 +1,6 @@
 const http = require('node:http')
 const { compileAsm } = require('./asmCompiler')
+const defaultCheckTimeout = 25_000
 const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
 const env = process.env
@@ -70,6 +71,7 @@ async function startServer(handler) {
 
 async function requestJson(url, options = {}) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(8000),
     method: options.method || 'GET',
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -82,10 +84,15 @@ async function requestJson(url, options = {}) {
 }
 
 async function compileCode(url, request) {
+  const deadline = request.deadline ?? Date.now() + defaultCheckTimeout
+  if (deadline <= Date.now())
+    throw Object.assign(new Error('Превышено время проверки всех тестов'), { status: 504 })
   try {
-    if (request.language === 'asm') return await compileAsm(url, request)
-    return await callCompiler(url, request)
+    if (request.language === 'asm') return await compileAsm(url, { ...request, deadline })
+    return await callCompiler(url, { ...request, deadline })
   } catch (cause) {
+    if (Date.now() >= deadline)
+      throw Object.assign(new Error('Превышено время проверки всех тестов', { cause }), { status: 504 })
     throw Object.assign(new Error('Сервис компиляции недоступен', { cause }), { status: 502 })
   }
 }
@@ -103,7 +110,7 @@ async function callCompiler(url, request) {
     method: 'POST',
     headers: { 'Content-Type': 'application/grpc-web+json', 'X-Grpc-Web': '1' },
     body: frame,
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(Math.max(1, request.deadline - Date.now())),
   })
   if (!response.ok) throw new Error(`Compiler returned HTTP ${response.status}`)
 
@@ -140,6 +147,8 @@ module.exports = {
   startServer,
   requestJson,
   compileCode,
+  checkDeadline: timeout =>
+    Date.now() + (timeout > defaultCheckTimeout ? timeout + 2000 : defaultCheckTimeout),
   allowsCodeLanguage: (languages, language = 'riscv') =>
     codeLanguages.has(language) &&
     (!Array.isArray(languages) || languages.length === 0 || languages.includes(language)),
@@ -157,7 +166,12 @@ module.exports = {
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
   encode: encodeURIComponent,
   trim: value => String(value ?? '').trim(),
-  timeoutFor: value => value == null ? undefined : Number(value) + 2000,
+  timeoutFor: value => {
+    const timeout = value ?? defaultCheckTimeout
+    if (!Number.isInteger(timeout) || timeout < 1 || timeout > 60_000)
+      throw Object.assign(new Error('Лимит времени задачи должен быть от 1 до 60000 мс'), { status: 422 })
+    return timeout
+  },
   isExpired: value => Date.now() > Date.parse(value),
   correctAnswerNumbers: answers => answers.flatMap((answer, index) => answer.is_correct ? [index] : []),
   sameNumberSet: (left, right) => Array.isArray(left) && left.length === right.length && [...left].sort((a, b) => a - b).every((value, index) => value === right[index]),

@@ -24,11 +24,10 @@ function compileAsm(url, request) {
     clientUrl = url
   }
 
-  // The ASM service accepts a positive timeout of at most five seconds.
-  const timeoutMs = Math.min(5000, Math.max(1, Math.trunc(request.timeout ?? 2000)))
+  const timeoutMs = request.timeout ?? 25_000
   return new Promise((resolve, reject) => {
     client.compile({ code: request.code, input: request.input ?? '', timeoutMs },
-      { deadline: Date.now() + timeoutMs + 2000 }, (error, result) => {
+      { deadline: Math.min(request.deadline ?? Infinity, Date.now() + timeoutMs + 2000) }, (error, result) => {
         if (error) reject(error)
         else resolve({ output: result.output, error: result.error })
       })

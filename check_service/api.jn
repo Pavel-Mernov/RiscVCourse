@@ -1,4 +1,4 @@
-import { startServer, requestJson, compileCode, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict, allowsCodeLanguage } from './host.js'
+import { startServer, requestJson, compileCode, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, checkDeadline, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict, allowsCodeLanguage } from './host.js'
 
 type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'c#' | 'php' | 'go' | 'rust'
 
@@ -54,12 +54,15 @@ fun checkCode(task: Task, body: CheckBody): Promise<string> =
     let tests = task.task_data.tests
     if tests == null
         return 'RE'
+    let timeout = timeoutFor(task.task_data.time_limit_ms)
+    let deadline = checkDeadline(timeout)
     for const test of tests
         let result = await compileCode(compilerUrl(body.language), {
             input: test.input,
             code: body.answer,
             language: body.language,
-            timeout: timeoutFor(task.task_data.time_limit_ms)
+            timeout: timeout,
+            deadline: deadline
         })
         if trim(result.error) != ''
             return 'RE'
