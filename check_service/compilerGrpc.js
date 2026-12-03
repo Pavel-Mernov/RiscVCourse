@@ -10,6 +10,7 @@ const protocols = {
   js: 'js',
   php: 'php',
   go: 'go',
+  rust: 'rust',
 }
 const clients = new Map()
 
@@ -29,7 +30,7 @@ function clientFor(service, url, method) {
   const { Compiler } = grpc.loadPackageDefinition(definition).riscvcourse[protocol].v1
   const tls = endpoint.protocol === 'https:'
   const address = `${endpoint.hostname}:${endpoint.port || (tls ? 443 : 80)}`
-  const options = service === 'go' ? { 'grpc.max_receive_message_length': 8 * 1024 * 1024 + 1024 } : undefined
+  const options = ['go', 'rust'].includes(service) ? { 'grpc.max_receive_message_length': 8 * 1024 * 1024 + 1024 } : undefined
   const client = new Compiler(address, tls ? grpc.credentials.createSsl() : grpc.credentials.createInsecure(), options)
   cached?.client.close()
   clients.set(service, { url, client })
