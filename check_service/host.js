@@ -8,6 +8,9 @@ const artifactCompilers = {
   java: { service: 'jvm', language: 1 },
   kotlin: { service: 'jvm', language: 2 },
   php: { service: 'php' },
+  js: { service: 'js', language: 1 },
+  ts: { service: 'js', language: 2 },
+  jn: { service: 'js', language: 3 },
 }
 const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
@@ -256,6 +259,8 @@ module.exports = {
       return env.JVM_COMPILER_URL || 'https://java.riscvcourse.ru/riscvcourse.jvm.v1.Compiler/Compile'
     if (language === 'php')
       return env.PHP_COMPILER_URL || 'https://php.riscvcourse.ru/riscvcourse.php.v1.Compiler/Compile'
+    if (language === 'js' || language === 'ts' || language === 'jn')
+      return env.JS_COMPILER_URL || 'https://js.riscvcourse.ru/riscvcourse.js.v1.Compiler/Compile'
     return ''
   },
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
