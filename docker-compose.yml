@@ -268,6 +268,9 @@ services:
         COMPILER_URL: https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile
         PYTHON_COMPILER_URL: ${PYTHON_COMPILER_URL:-}
         ASM_COMPILER_URL: ${ASM_COMPILER_URL:-}
+        CCPP_COMPILER_URL: ${CCPP_COMPILER_URL:-}
+        CSHARP_COMPILER_URL: ${CSHARP_COMPILER_URL:-}
+        JVM_COMPILER_URL: ${JVM_COMPILER_URL:-}
         INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
 
   contest-mongo:

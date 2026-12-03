@@ -1,6 +1,13 @@
 const http = require('node:http')
-const { compileAsm } = require('./asmCompiler')
+const { compileGrpc } = require('./compilerGrpc')
 const defaultCheckTimeout = 25_000
+const artifactCompilers = {
+  c: { service: 'ccpp', language: 1 },
+  'c++': { service: 'ccpp', language: 2 },
+  'c#': { service: 'csharp' },
+  java: { service: 'jvm', language: 1 },
+  kotlin: { service: 'jvm', language: 2 },
+}
 const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
 const env = process.env
@@ -88,11 +95,30 @@ async function compileCode(url, request) {
   if (deadline <= Date.now())
     throw Object.assign(new Error('Превышено время проверки всех тестов'), { status: 504 })
   try {
-    if (request.language === 'asm') return await compileAsm(url, { ...request, deadline })
+    if (request.language === 'asm') {
+      const { output, error } = await compileGrpc('asm', url, { ...request, deadline }, { input: request.input ?? '' })
+      return { output, error }
+    }
     return await callCompiler(url, { ...request, deadline })
   } catch (cause) {
     if (Date.now() >= deadline)
       throw Object.assign(new Error('Превышено время проверки всех тестов', { cause }), { status: 504 })
+    throw Object.assign(new Error('Сервис компиляции недоступен', { cause }), { status: 502 })
+  }
+}
+
+async function compileArtifact(url, language, code, timeout) {
+  if (typeof code !== 'string' || !code.trim())
+    throw Object.assign(new Error('Код решения не может быть пустым'), { status: 400 })
+  const { service, language: compilerLanguage } = artifactCompilers[language]
+  try {
+    const result = await compileGrpc(service, url, { code, timeout },
+      compilerLanguage === undefined ? {} : { language: compilerLanguage })
+    const diagnostics = Array.isArray(result.diagnostics) ? result.diagnostics.join('\n') : result.diagnostics
+    return { kind: 'compilation', success: result.success === true, diagnostics: (diagnostics || '').slice(0, 8000) }
+  } catch (cause) {
+    if (cause.code === 4)
+      throw Object.assign(new Error('Время компиляции истекло', { cause }), { status: 504 })
     throw Object.assign(new Error('Сервис компиляции недоступен', { cause }), { status: 502 })
   }
 }
@@ -147,6 +173,8 @@ module.exports = {
   startServer,
   requestJson,
   compileCode,
+  compileArtifact,
+  isCompileOnly: language => Object.hasOwn(artifactCompilers, language),
   checkDeadline: timeout =>
     Date.now() + (timeout > defaultCheckTimeout ? timeout + 2000 : defaultCheckTimeout),
   allowsCodeLanguage: (languages, language = 'riscv') =>
@@ -161,6 +189,12 @@ module.exports = {
       return env.COMPILER_URL || 'https://riscv.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
     if (language === 'asm')
       return env.ASM_COMPILER_URL || 'https://asm.riscvcourse.ru/riscvcourse.compiler.v1.Compiler/Compile'
+    if (language === 'c' || language === 'c++')
+      return env.CCPP_COMPILER_URL || 'https://ccpp.riscvcourse.ru/riscvcourse.ccpp.v1.Compiler/Compile'
+    if (language === 'c#')
+      return env.CSHARP_COMPILER_URL || 'https://cs.riscvcourse.ru/riscvcourse.csharp.v1.Compiler/Compile'
+    if (language === 'java' || language === 'kotlin')
+      return env.JVM_COMPILER_URL || 'https://java.riscvcourse.ru/riscvcourse.jvm.v1.Compiler/Compile'
     return ''
   },
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',

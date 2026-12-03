@@ -19,6 +19,8 @@ export function startServer(handler: (request: any) => Promise<any>): void
 export function requestJson(url: string, options?: RequestOptions): Promise<UpstreamResult>
 export function compileCode(url: string, request: { code?: string, input?: string, language?: string, timeout?: number, deadline?: number }): Promise<UpstreamResult>
 export function checkDeadline(timeout: number): number
+export function isCompileOnly(language?: string): boolean
+export function compileArtifact(url: string, language: string | undefined, code: string | undefined, timeout: number): Promise<{ kind: 'compilation', success: boolean, diagnostics: string }>
 export function contestUrl(): string
 export function submissionUrl(): string
 export function compilerUrl(language?: string): string

@@ -112,6 +112,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
     const [verdict, setVerdict] = useState<Verdict | undefined>(undefined)
     const [submissionError, setSubmissionError] = useState('')
+    const [compilation, setCompilation] = useState<{ success: boolean; diagnostics: string } | null>(null)
     const [isSubmitting, setIsSubmitting] = useState(false)
 
     const [codeHereError, setCodeHereError] = useState<CodeError>('')
@@ -169,6 +170,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
     const sendAnswer = async () => {
         if (!language || isSubmitting) return
         setSubmissionError('')
+        setCompilation(null)
 
         if (codeInputMode == 'here' && (!textAnswer || !textAnswer.trim() || !isTextUnder10KB(textAnswer))) {
             setCodeHereError(!isTextUnder10KB(textAnswer) ? 'Превышен максимальный размер кода: 10 КБайт' : 'Код не может быть пустым')
@@ -203,15 +205,20 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 return
             }
             if (response.status === 504) {
-                setSubmissionError('Сервис не успел выполнить все тесты. Попробуйте ещё раз позже.')
+                setSubmissionError('Истекло время компиляции или проверки. Попробуйте ещё раз позже.')
                 return
             }
             if (response.status === 422) {
                 setSubmissionError('В настройках задачи указан недопустимый лимит времени (допустимо от 1 до 60000 мс).')
                 return
             }
-            const data = await response.json() as Submission & { error?: string }
+            const data = await response.json() as (Submission & { kind?: never; error?: string }) |
+                { kind: 'compilation'; success: boolean; diagnostics: string; error?: never }
             if (!response.ok || data.error) throw new Error(data.error || 'Не удалось проверить решение')
+            if (data.kind === 'compilation') {
+                setCompilation(data)
+                return
+            }
 
             setVerdict(data.verdict)
             setSubmissions(previous => [data, ...previous])
@@ -396,6 +403,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 onChange={event => {
                     setPreferredLanguage(event.target.value)
                     setSubmissionError('')
+                    setCompilation(null)
                 }}
             >
                 {availableLanguages.map(({ id, label }) => (
@@ -562,6 +570,18 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
 
             {submissionError && (
                 <Alert severity="error">{submissionError}</Alert>
+            )}
+            {compilation && (
+                <Alert severity={compilation.success ? 'info' : 'error'}>
+                    {compilation.success
+                        ? 'Код скомпилирован. Запуск тестов для этого языка пока не подключён.'
+                        : 'Ошибка компиляции.'}
+                    {compilation.diagnostics && (
+                        <Box component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                            {compilation.diagnostics}
+                        </Box>
+                    )}
+                </Alert>
             )}
             <Button
                 variant='contained'

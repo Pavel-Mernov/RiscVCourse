@@ -1,4 +1,4 @@
-import { startServer, requestJson, compileCode, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, checkDeadline, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict, allowsCodeLanguage } from './host.js'
+import { startServer, requestJson, compileCode, compileArtifact, isCompileOnly, contestUrl, submissionUrl, compilerUrl, internalToken, encode, trim, timeoutFor, checkDeadline, isExpired, correctAnswerNumbers, sameNumberSet, hasTrimmedAnswer, submissionText, withVerdict, allowsCodeLanguage } from './host.js'
 
 type Language = 'riscv' | 'asm' | 'python3' | 'js' | 'ts' | 'jn' | 'java' | 'kotlin' | 'c' | 'c++' | 'c#' | 'php' | 'go' | 'rust'
 
@@ -73,6 +73,9 @@ fun checkCode(task: Task, body: CheckBody): Promise<string> =
 fun acceptsLanguage(task: Task, body: CheckBody): boolean =
     return allowsCodeLanguage(task.task_data.languages, body.language)
 
+fun compileOnly(task: Task, body: CheckBody): Promise<any> =
+    return await compileArtifact(compilerUrl(body.language), body.language, body.answer, timeoutFor(task.task_data.time_limit_ms))
+
 fun handleCheck(request: Request): Promise<any> =
     let taskId = request.query.taskId
     let studentId = request.query.studentId
@@ -95,6 +98,11 @@ fun handleCheck(request: Request): Promise<any> =
     let contest = await requestJson(contestUrl() + '/api/contests/' + encode(task.contest_id), {})
     if contest.error != null
         return { status: contest.status, body: { error: contest.error } }
+
+    if task.answer_type == 'code'
+        if isCompileOnly(request.body.language)
+            let compilation = await compileOnly(task, request.body)
+            return { status: 200, body: compilation }
 
     let verdict = checkSimpleAnswer(task, request.body)
     if task.answer_type == 'code'

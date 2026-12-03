@@ -88,6 +88,8 @@ PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compi
 
 Для локального запуска Compose переменную можно оставить пустой. Проверка Python требует доступного RPC. После изменения адреса примените настройки командой `docker compose up -d --no-deps check-service`.
 
+Для NASM, C/C++, C# и Java/Kotlin можно переопределить адреса нативного gRPC через `ASM_COMPILER_URL`, `CCPP_COMPILER_URL`, `CSHARP_COMPILER_URL` и `JVM_COMPILER_URL` в том же `.env`. Если переменные пусты, используются публичные поддомены. RISC-V, Python и NASM проверяются на тестах. Для C/C++, C# и Java/Kotlin сервис проверки возвращает только результат компиляции и диагностику, без создания посылки и начисления баллов.
+
 ### Сертификат TLS на VM
 
 Для `riscvcourse.ru` Traefik загружает сертификат REG.RU через файловый провайдер. Роутеры поддоменов, включая `check.riscvcourse.ru` и `submission.riscvcourse.ru`, получают сертификаты через Let’s Encrypt.

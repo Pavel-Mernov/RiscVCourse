@@ -1,0 +1,12 @@
+syntax = "proto3";
+package riscvcourse.csharp.v1;
+service Compiler { rpc Compile(CompileRequest) returns (CompileResponse); }
+message CompileRequest {
+  string code = 1;
+  optional uint32 timeout_ms = 2;
+}
+message CompileResponse {
+  bool success = 1;
+  repeated string diagnostics = 2;
+  bytes assembly = 3;
+}

@@ -1,0 +1,47 @@
+const path = require('node:path')
+const grpc = require('@grpc/grpc-js')
+const protoLoader = require('@grpc/proto-loader')
+
+const protocols = {
+  asm: 'compiler',
+  ccpp: 'ccpp',
+  csharp: 'csharp',
+  jvm: 'jvm',
+}
+const clients = new Map()
+
+function clientFor(service, url) {
+  const cached = clients.get(service)
+  if (cached?.url === url) return cached.client
+
+  const protocol = protocols[service]
+  const endpointPath = `/riscvcourse.${protocol}.v1.Compiler/Compile`
+  const endpoint = new URL(url)
+  if (!['https:', 'http:'].includes(endpoint.protocol) ||
+      !['/', endpointPath].includes(endpoint.pathname) || endpoint.username ||
+      endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error(`Invalid compiler URL for ${service}`)
+  }
+  const definition = protoLoader.loadSync(path.join(__dirname, `${protocol}.proto`), { defaults: true })
+  const { Compiler } = grpc.loadPackageDefinition(definition).riscvcourse[protocol].v1
+  const tls = endpoint.protocol === 'https:'
+  const address = `${endpoint.hostname}:${endpoint.port || (tls ? 443 : 80)}`
+  const client = new Compiler(address, tls ? grpc.credentials.createSsl() : grpc.credentials.createInsecure())
+  cached?.client.close()
+  clients.set(service, { url, client })
+  return client
+}
+
+function compileGrpc(service, url, request, fields) {
+  const client = clientFor(service, url)
+  const timeoutMs = request.timeout ?? 25_000
+  return new Promise((resolve, reject) => {
+    client.compile({ code: request.code, timeoutMs, ...fields },
+      { deadline: Math.min(request.deadline ?? Infinity, Date.now() + timeoutMs + 2000) }, (error, result) => {
+        if (error) reject(error)
+        else resolve(result)
+      })
+  })
+}
+
+module.exports = { compileGrpc }
