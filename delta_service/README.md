@@ -63,3 +63,25 @@ python3 -m unittest discover -s tests -v
 [Контракт команд](../agent_service/docs/team-integration.md#delta--bravo) ·
 [OpenAPI](../agent_service/docs/openapi.json) ·
 [Сериализатор Bravo](../agent_service/apps/agents/insights.py)
+
+## DELTA-02A. Учебный прогресс по темам
+
+Локальный отчёт строит учебные снимки двух синтетических студентов, считает
+выполнение контрольных заданий по темам, признаки активности и векторы
+наблюдаемого прогресса. В каталоге один бесплатный вводный курс и два платных
+продолжения по памяти, стеку и функциям. Достаточно стандартной библиотеки
+Python 3.11+.
+
+Из корня репозитория выполните:
+
+```powershell
+cd delta_service
+python -B -m delta.progress_cli --input fixtures/progress.synthetic.json
+python -B -m unittest discover -s tests -v
+```
+
+`delta/progress.py` проверяет внутреннюю схему и рассчитывает признаки,
+`delta/progress_cli.py` читает JSON и выводит отчёт, а
+`tests/test_progress.py` проверяет вычисления, валидацию и запуск.
+Описание полей, формул и полный пример входных данных приведены в
+[документе DELTA-02A](docs/DELTA_02A_PROGRESS.md).

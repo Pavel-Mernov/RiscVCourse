@@ -1,0 +1,77 @@
+{
+  "synthetic": true,
+  "topic_ids": ["basics", "memory", "stack", "functions"],
+  "courses": [
+    {
+      "id": "intro",
+      "title": "Введение в RISC-V",
+      "price": {"amount_minor": 0, "currency": "RUB"},
+      "available": true,
+      "topic_weights": {"basics": "1"},
+      "prerequisites": []
+    },
+    {
+      "id": "memory",
+      "title": "Работа с памятью в RISC-V",
+      "price": {"amount_minor": 120000, "currency": "RUB"},
+      "available": true,
+      "topic_weights": {"basics": "0.2", "memory": "0.8"},
+      "prerequisites": ["intro"]
+    },
+    {
+      "id": "stack-functions",
+      "title": "Стек и функции в RISC-V",
+      "price": {"amount_minor": 150000, "currency": "RUB"},
+      "available": true,
+      "topic_weights": {"stack": "0.5", "functions": "0.5"},
+      "prerequisites": ["intro", "memory"]
+    }
+  ],
+  "tasks": [
+    {"id": "registers", "topic_ids": ["basics"]},
+    {"id": "branch", "topic_ids": ["basics"]},
+    {"id": "load", "topic_ids": ["memory"]},
+    {"id": "store", "topic_ids": ["memory"]},
+    {"id": "stack-frame", "topic_ids": ["stack", "functions"]},
+    {"id": "call", "topic_ids": ["functions"]}
+  ],
+  "students": [
+    {
+      "id": "synthetic-01",
+      "budget": {"amount_minor": 180000, "currency": "RUB"},
+      "interests": ["memory"],
+      "available_course_ids": ["intro"],
+      "window_start": "2026-01-01T00:00:00Z",
+      "as_of": "2026-01-08T12:00:00Z",
+      "history_completeness": "complete",
+      "assigned_task_ids": ["registers", "branch", "load", "store", "stack-frame", "call"],
+      "submissions": [
+        {"id": "s1", "task_id": "registers", "submitted_at": "2026-01-02T10:00:00Z", "verdict": "OK"},
+        {"id": "s2", "task_id": "registers", "submitted_at": "2026-01-02T11:00:00Z", "verdict": "OK"},
+        {"id": "s3", "task_id": "branch", "submitted_at": "2026-01-02T12:00:00Z", "verdict": "OK"},
+        {"id": "s4", "task_id": "load", "submitted_at": "2026-01-04T10:00:00Z", "verdict": "WA"},
+        {"id": "s5", "task_id": "load", "submitted_at": "2026-01-04T11:00:00Z", "verdict": "OK"},
+        {"id": "s6", "task_id": "store", "submitted_at": "2026-01-05T10:00:00Z", "verdict": "PENDING"},
+        {"id": "s7", "task_id": "store", "submitted_at": "2026-01-05T11:00:00Z", "verdict": "IG"},
+        {"id": "s8", "task_id": "store", "submitted_at": "2026-01-06T12:00:00Z", "verdict": "RE"}
+      ]
+    },
+    {
+      "id": "synthetic-02",
+      "budget": null,
+      "available_course_ids": ["intro", "memory"],
+      "window_start": "2026-01-01T00:00:00Z",
+      "as_of": "2026-01-08T12:00:00Z",
+      "history_completeness": "complete",
+      "assigned_task_ids": ["registers", "branch", "load", "store", "stack-frame", "call"],
+      "submissions": [
+        {"id": "s9", "task_id": "registers", "submitted_at": "2026-01-01T00:00:00Z", "verdict": "OK"},
+        {"id": "s10", "task_id": "branch", "submitted_at": "2026-01-01T09:00:00Z", "verdict": "OK"},
+        {"id": "s11", "task_id": "load", "submitted_at": "2026-01-05T10:00:00Z", "verdict": "OK"},
+        {"id": "s12", "task_id": "store", "submitted_at": "2026-01-05T11:00:00Z", "verdict": "OK"},
+        {"id": "s13", "task_id": "stack-frame", "submitted_at": "2026-01-08T11:30:00Z", "verdict": "WA"},
+        {"id": "s14", "task_id": "call", "submitted_at": "2026-01-08T12:00:00Z", "verdict": "OK"}
+      ]
+    }
+  ]
+}
