@@ -284,6 +284,8 @@ services:
         CSHARP_COMPILER_URL: ${CSHARP_COMPILER_URL:-}
         JVM_COMPILER_URL: ${JVM_COMPILER_URL:-}
         JVM_RUNNER_URL: ${JVM_RUNNER_URL:-}
+        PHP_COMPILER_URL: ${PHP_COMPILER_URL:-}
+        PHP_RUNNER_URL: ${PHP_RUNNER_URL:-}
         INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
 
   contest-mongo:

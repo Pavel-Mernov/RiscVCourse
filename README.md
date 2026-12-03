@@ -92,6 +92,8 @@ PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compi
 
 Чтобы включить проверку Java/Kotlin на тестах, настройте [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/jvm/runner) и задайте в основном `.env` значение `JVM_RUNNER_URL=https://java.riscvcourse.ru`. Traefik принимает вызовы Run только с разрешённого IP сервера проверки. Проверяющий сервис собирает JAR один раз и запускает его отдельно на каждом тесте. C/C++ и C# остаются в режиме компиляции.
 
+Для PHP разверните [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/php), задайте `PHP_RUNNER_URL=https://php.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Проверка синтаксиса выполняется один раз, затем PHP-решение запускается для каждого теста. При пустом `PHP_RUNNER_URL` доступна проверка синтаксиса через `PHP_COMPILER_URL` или стандартный адрес `php.riscvcourse.ru`.
+
 ### Микрофронтенд входа
 
 `login_app/` обслуживает вход и регистрацию на `login.riscvcourse.ru`. Направьте DNS-запись на основную VM с Traefik и обновите сервисы командой `docker compose up -d --build --no-deps auth-service login-frontend frontend`. Старые ссылки вида `/login` перенаправляются на микрофронтенд. Параметр `returnTo` сохраняет путь к задаче после входа.

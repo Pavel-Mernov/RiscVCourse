@@ -7,6 +7,7 @@ const protocols = {
   ccpp: 'ccpp',
   csharp: 'csharp',
   jvm: 'jvm',
+  php: 'php',
 }
 const clients = new Map()
 

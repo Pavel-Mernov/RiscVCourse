@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package riscvcourse.php.v1;
+
+service Compiler {
+  rpc Compile(CompileRequest) returns (CompileResponse);
+  rpc Run(RunRequest) returns (RunResponse);
+}
+
+message CompileRequest {
+  string code = 1;
+  optional uint32 timeout_ms = 2;
+}
+
+message CompileResponse {
+  bool success = 1;
+  string diagnostics = 2;
+}
+
+message RunRequest {
+  string code = 1;
+  string input = 2;
+  optional uint32 timeout_ms = 3;
+}
+
+message RunResponse {
+  string output = 1;
+  string error = 2;
+  bool timed_out = 3;
+}

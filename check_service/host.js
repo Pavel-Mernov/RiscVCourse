@@ -7,6 +7,7 @@ const artifactCompilers = {
   'c#': { service: 'csharp' },
   java: { service: 'jvm', language: 1 },
   kotlin: { service: 'jvm', language: 2 },
+  php: { service: 'php' },
 }
 const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
@@ -123,21 +124,31 @@ async function compileArtifact(url, language, code, timeout) {
   }
 }
 
-async function checkJvm(language, code, tests, timeout) {
+function runnerUrl(language) {
+  switch (artifactCompilers[language]?.service) {
+    case 'jvm': return env.JVM_RUNNER_URL
+    case 'php': return env.PHP_RUNNER_URL
+  }
+}
+
+async function checkWithRunner(language, code, tests, timeout) {
   if (!Array.isArray(tests) || tests.length === 0)
     throw Object.assign(new Error('Для задачи не настроены тесты'), { status: 500 })
   if (typeof code !== 'string' || !code.trim())
     throw Object.assign(new Error('Код решения не может быть пустым'), { status: 400 })
-  const value = artifactCompilers[language].language
+  const { service, language: compilerLanguage } = artifactCompilers[language]
+  const label = service === 'php' ? 'PHP' : 'JVM'
   try {
-    const url = env.JVM_RUNNER_URL
-    const compiled = await compileGrpc('jvm', url, { code, timeout: Math.max(timeout, defaultCheckTimeout) }, { language: value })
+    const url = runnerUrl(language)
+    const languageFields = compilerLanguage === undefined ? {} : { language: compilerLanguage }
+    const compiled = await compileGrpc(service, url, { code, timeout: Math.max(timeout, defaultCheckTimeout) }, languageFields)
     if (!compiled.success) return 'RE'
-    if (!compiled.jar?.length) throw new Error('JVM compiler returned an empty JAR')
+    if (service === 'jvm' && !compiled.jar?.length) throw new Error('JVM compiler returned an empty JAR')
+    const artifact = service === 'php' ? { code } : { ...languageFields, jar: compiled.jar }
     const deadline = Date.now() + Math.max(defaultCheckTimeout, timeout + 5000)
     for (const test of tests) {
-      const result = await callGrpc('jvm', url, 'run', { timeout, deadline }, {
-        language: value, jar: compiled.jar, input: test.input ?? '',
+      const result = await callGrpc(service, url, 'run', { timeout, deadline }, {
+        ...artifact, input: test.input ?? '',
       })
       if (result.timedOut) return 'TL'
       if (result.error) return 'RE'
@@ -146,7 +157,7 @@ async function checkJvm(language, code, tests, timeout) {
     return 'OK'
   } catch (cause) {
     const status = cause.code === 4 ? 504 : 502
-    throw Object.assign(new Error(status === 504 ? 'Время проверки JVM истекло' : 'Исполнитель JVM недоступен', { cause }), { status })
+    throw Object.assign(new Error(status === 504 ? `Время проверки ${label} истекло` : `Исполнитель ${label} недоступен`, { cause }), { status })
   }
 }
 
@@ -201,10 +212,9 @@ module.exports = {
   requestJson,
   compileCode,
   compileArtifact,
-  checkJvm,
-  hasJvmRunner: language => Boolean(env.JVM_RUNNER_URL) && (language === 'java' || language === 'kotlin'),
-  isCompileOnly: language => Object.hasOwn(artifactCompilers, language) &&
-    !(env.JVM_RUNNER_URL && artifactCompilers[language].service === 'jvm'),
+  checkWithRunner,
+  hasRunner: language => Boolean(runnerUrl(language)),
+  isCompileOnly: language => Object.hasOwn(artifactCompilers, language) && !runnerUrl(language),
   checkDeadline: timeout =>
     Date.now() + (timeout > defaultCheckTimeout ? timeout + 2000 : defaultCheckTimeout),
   allowsCodeLanguage: (languages, language = 'riscv') =>
@@ -225,6 +235,8 @@ module.exports = {
       return env.CSHARP_COMPILER_URL || 'https://cs.riscvcourse.ru/riscvcourse.csharp.v1.Compiler/Compile'
     if (language === 'java' || language === 'kotlin')
       return env.JVM_COMPILER_URL || 'https://java.riscvcourse.ru/riscvcourse.jvm.v1.Compiler/Compile'
+    if (language === 'php')
+      return env.PHP_COMPILER_URL || 'https://php.riscvcourse.ru/riscvcourse.php.v1.Compiler/Compile'
     return ''
   },
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',
