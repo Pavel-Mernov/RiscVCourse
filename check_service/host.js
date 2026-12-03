@@ -126,6 +126,7 @@ async function compileArtifact(url, language, code, timeout) {
 
 function runnerUrl(language) {
   switch (artifactCompilers[language]?.service) {
+    case 'ccpp': return env.CCPP_RUNNER_URL
     case 'jvm': return env.JVM_RUNNER_URL
     case 'php': return env.PHP_RUNNER_URL
   }
@@ -137,21 +138,34 @@ async function checkWithRunner(language, code, tests, timeout) {
   if (typeof code !== 'string' || !code.trim())
     throw Object.assign(new Error('Код решения не может быть пустым'), { status: 400 })
   const { service, language: compilerLanguage } = artifactCompilers[language]
-  const label = service === 'php' ? 'PHP' : 'JVM'
+  const label = { ccpp: 'C/C++', jvm: 'JVM', php: 'PHP' }[service]
   try {
     const url = runnerUrl(language)
     const languageFields = compilerLanguage === undefined ? {} : { language: compilerLanguage }
-    const compiled = await compileGrpc(service, url, { code, timeout: Math.max(timeout, defaultCheckTimeout) }, languageFields)
+    const compileFields = service === 'ccpp' ? { ...languageFields, executable: true } : languageFields
+    const compiled = await compileGrpc(service, url, { code, timeout: Math.max(timeout, defaultCheckTimeout) }, compileFields)
     if (!compiled.success) return 'RE'
-    if (service === 'jvm' && !compiled.jar?.length) throw new Error('JVM compiler returned an empty JAR')
-    const artifact = service === 'php' ? { code } : { ...languageFields, jar: compiled.jar }
+    let artifact
+    switch (service) {
+      case 'ccpp':
+        if (!compiled.executable?.length) throw new Error('C/C++ compiler returned an empty executable')
+        artifact = { executable: compiled.executable }
+        break
+      case 'jvm':
+        if (!compiled.jar?.length) throw new Error('JVM compiler returned an empty JAR')
+        artifact = { ...languageFields, jar: compiled.jar }
+        break
+      case 'php':
+        artifact = { code }
+        break
+    }
     const deadline = Date.now() + Math.max(defaultCheckTimeout, timeout + 5000)
     for (const test of tests) {
       const result = await callGrpc(service, url, 'run', { timeout, deadline }, {
         ...artifact, input: test.input ?? '',
       })
       if (result.timedOut) return 'TL'
-      if (result.error) return 'RE'
+      if (result.error?.length) return 'RE'
       if (String(result.output).trim() !== String(test.expected_output).trim()) return 'WA'
     }
     return 'OK'
