@@ -7,6 +7,16 @@ const site = 'https://riscvcourse.ru'
 const authApi = 'https://auth.riscvcourse.ru/api'
 const loginUrl = `${site}/login?returnTo=%2Freport%2Fteacher`
 
+const frame = 'mx-auto w-[calc(100%_-_2rem)] max-w-6xl'
+const actions = 'flex flex-wrap items-center gap-2.5'
+const button = 'inline-flex min-h-[2.65rem] cursor-pointer items-center rounded-lg px-3.5 py-2 font-bold disabled:cursor-default disabled:opacity-65'
+const quietButton = `${button} bg-accent-soft text-accent hover:bg-accent-hover`
+const headerButton = `${quietButton} font-brand text-[.72rem] uppercase`
+const navLink = 'rounded-lg px-3 py-2 font-brand text-[.72rem] font-bold uppercase text-muted hover:bg-accent-hover hover:text-accent aria-[current=page]:bg-accent-hover aria-[current=page]:text-accent'
+const link = 'text-accent underline underline-offset-4'
+const heading = 'mb-3 text-xl font-bold uppercase'
+const field = 'w-full min-w-0 rounded-lg border border-field px-2.5 py-2'
+
 type Student = { email: string; firstName?: string; lastName?: string; added_by?: string }
 type Session = { token: string; email?: string; students: Student[] }
 type Access = 'loading' | 'sign-in' | 'forbidden' | 'error' | Session
@@ -73,34 +83,34 @@ function App() {
   }
 
   return <>
-    <header className="site-header">
-      <div className="frame header-inner">
-        <a className="wordmark" href={site}>RiscV<span>Course</span></a>
-        <nav aria-label="Главная навигация">
-          <a href={`${site}/contests`}>Каталог</a>
-          {typeof access === 'object' && <a href="/" aria-current="page">Студенты</a>}
-          {access === 'forbidden' && <a href={`${site}/report`}>Моё обучение</a>}
-          <a href="https://playground.riscvcourse.ru">Песочница</a>
+    <header className="border-b border-edge bg-white">
+      <div className={`${frame} flex min-h-18 flex-wrap items-center gap-x-[clamp(.65rem,3vw,2.5rem)] gap-y-2 py-2.5`}>
+        <a className="font-brand text-xl font-black uppercase" href={site}>RiscV<span className="text-accent">Course</span></a>
+        <nav aria-label="Главная навигация" className="flex flex-1 flex-wrap gap-1 max-[560px]:order-1 max-[560px]:basis-full">
+          <a className={navLink} href={`${site}/contests`}>Каталог</a>
+          {typeof access === 'object' && <a className={navLink} href="/" aria-current="page">Студенты</a>}
+          {access === 'forbidden' && <a className={navLink} href={`${site}/report`}>Моё обучение</a>}
+          <a className={navLink} href="https://playground.riscvcourse.ru">Песочница</a>
         </nav>
-        {signedIn ? <div className="actions">
-          <a className="quiet-button account-link" href={`${site}/account`}>Личный кабинет</a>
-          <button className="quiet-button" onClick={() => void logout()}>Выйти</button>
+        {signedIn ? <div className={actions}>
+          <a className={`${button} font-brand text-[.72rem] uppercase text-accent-dark hover:underline`} href={`${site}/account`}>Личный кабинет</a>
+          <button className={headerButton} onClick={() => void logout()}>Выйти</button>
         </div>
-          : access !== 'loading' && <div className="actions">
-            <a className="quiet-button" href={loginUrl}>Войти</a>
-            <a className="quiet-button" href={`${site}/login?mode=register`}>Регистрация</a>
+          : access !== 'loading' && <div className={actions}>
+            <a className={headerButton} href={loginUrl}>Войти</a>
+            <a className={headerButton} href={`${site}/login?mode=register`}>Регистрация</a>
           </div>}
       </div>
     </header>
-    <main className="frame content">
-      <h1>Студенты</h1>
+    <main className={`${frame} py-[clamp(1.5rem,5vw,4rem)]`}>
+      <h1 className="mb-3 text-[clamp(1.65rem,4vw,2.5rem)] font-bold uppercase">Студенты</h1>
       {logoutError && <p role="alert">Не удалось завершить сеанс. Попробуйте ещё раз.</p>}
       {access === 'loading' && <p role="status">Проверяем доступ…</p>}
-      {access === 'sign-in' && <p>Для доступа <a href={loginUrl}>войдите в аккаунт преподавателя</a>.</p>}
+      {access === 'sign-in' && <p>Для доступа <a className={link} href={loginUrl}>войдите в аккаунт преподавателя</a>.</p>}
       {access === 'forbidden' && <p role="alert">403. Раздел доступен только преподавателям.</p>}
       {access === 'error' && <div role="alert">
         <p>Не удалось загрузить список студентов.</p>
-        <button className="quiet-button" onClick={() => { setAccess('loading'); setAttempt(value => value + 1) }}>Повторить</button>
+        <button className={`${quietButton} mt-2`} onClick={() => { setAccess('loading'); setAttempt(value => value + 1) }}>Повторить</button>
       </div>}
       {typeof access === 'object' && <Students session={access} onAccessLost={setAccess} />}
     </main>
@@ -166,30 +176,30 @@ function Students({ session, onAccessLost }: { session: Session; onAccessLost: (
   }
 
   return <>
-    <button className="quiet-button" onClick={() => { setError(''); dialog.current?.showModal() }}>Добавить студента</button>
+    <button className={quietButton} onClick={() => { setError(''); dialog.current?.showModal() }}>Добавить студента</button>
     {notice && <p role="status">{notice}</p>}
-    {groups.map(({ title, entries }) => <section className="surface" key={title}>
-      <h2>{title}</h2>
-      {entries.length === 0 ? <p>В этом списке пока нет студентов.</p> : <ul>
-        {entries.map(({ email, lastName, firstName }) => <li key={email}>
-          <a href={`${site}/report?${new URLSearchParams({ userId: email })}`}>
+    {groups.map(({ title, entries }) => <section className="mt-4 w-full max-w-[58rem] rounded-2xl border border-edge bg-white p-5" key={title}>
+      <h2 className={heading}>{title}</h2>
+      {entries.length === 0 ? <p>В этом списке пока нет студентов.</p> : <ul className="list-disc space-y-2.5 ps-5">
+        {entries.map(({ email, lastName, firstName }) => <li className="wrap-anywhere" key={email}>
+          <a className={link} href={`${site}/report?${new URLSearchParams({ userId: email })}`}>
             {[lastName, firstName].filter(Boolean).join(' ') || email}
           </a>
         </li>)}
       </ul>}
     </section>)}
-    <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={event => { if (saving) event.preventDefault() }}>
-      <form onSubmit={addStudent}>
-        <h2 id="dialog-title">Добавить студента</h2>
+    <dialog className="m-auto w-[calc(100%_-_2rem)] max-w-lg rounded-2xl border border-edge bg-white p-5 text-ink backdrop:bg-ink/55" ref={dialog} aria-labelledby="dialog-title" onCancel={event => { if (saving) event.preventDefault() }}>
+      <form className="grid gap-2.5" onSubmit={addStudent}>
+        <h2 className={heading} id="dialog-title">Добавить студента</h2>
         <p>На email студента придёт приглашение для установки постоянного пароля.</p>
-        <label>Имя<input name="firstName" autoFocus required /></label>
-        <label>Фамилия<input name="lastName" required /></label>
-        <label>Email<input name="email" type="email" required /></label>
-        <label>Временный пароль (минимум 8 символов)<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
+        <label className="grid gap-2">Имя<input className={field} name="firstName" autoFocus required /></label>
+        <label className="grid gap-2">Фамилия<input className={field} name="lastName" required /></label>
+        <label className="grid gap-2">Email<input className={field} name="email" type="email" required /></label>
+        <label className="grid gap-2">Временный пароль (минимум 8 символов)<input className={field} name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
         {error && <p role="alert">{error}</p>}
-        <div className="actions">
-          <button className="quiet-button" type="button" disabled={saving} onClick={() => dialog.current?.close()}>Отменить</button>
-          <button className="action" type="submit" disabled={saving}>{saving ? 'Добавляем…' : 'Добавить'}</button>
+        <div className={actions}>
+          <button className={quietButton} type="button" disabled={saving} onClick={() => dialog.current?.close()}>Отменить</button>
+          <button className={`${button} bg-accent text-white hover:bg-accent-dark`} type="submit" disabled={saving}>{saving ? 'Добавляем…' : 'Добавить'}</button>
         </div>
       </form>
     </dialog>

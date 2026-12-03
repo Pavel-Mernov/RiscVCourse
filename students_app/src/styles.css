@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 @font-face {
   font-family: "Unbounded";
   src: url("./fonts/Unbounded.woff2") format("woff2");
@@ -5,49 +7,27 @@
   font-display: swap;
 }
 
-:root { color: #18283b; background: #f4f6f2; font-family: "Segoe UI", system-ui, sans-serif; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-a { color: #136b5a; text-underline-offset: .2em; }
-button, input { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; opacity: .65; }
-:focus-visible { outline: 3px solid #267e69; outline-offset: 3px; }
-.frame { width: min(100% - 2rem, 72rem); margin-inline: auto; }
-.site-header { background: white; border-bottom: 1px solid #dce4e0; }
-.site-header .wordmark, .site-header nav a, .site-header .quiet-button {
-  font-family: "Unbounded", "Segoe UI", system-ui, sans-serif;
+@theme {
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-brand: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --color-ink: #18283b;
+  --color-page: #f4f6f2;
+  --color-accent: #136b5a;
+  --color-accent-dark: #0f5346;
+  --color-accent-soft: #edf4ef;
+  --color-accent-hover: #ddf4e8;
+  --color-edge: #dce4e0;
+  --color-muted: #4d6072;
+  --color-field: #8fa29b;
+  --color-focus: #267e69;
 }
-.site-header nav a, .site-header .quiet-button {
-  font-size: .72rem;
-  font-weight: 750;
-  text-transform: uppercase;
+
+@layer base {
+  body {
+    @apply bg-page text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-focus;
+  }
 }
-.header-inner { min-height: 4.5rem; display: flex; align-items: center; gap: .5rem clamp(.65rem, 3vw, 2.5rem); flex-wrap: wrap; padding-block: .55rem; }
-.wordmark { color: inherit; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; text-decoration: none; }
-.wordmark span { color: #136b5a; }
-nav { flex: 1; display: flex; flex-wrap: wrap; gap: .25rem; }
-nav a { padding: .55rem .8rem; border-radius: .55rem; color: #4d6072; text-decoration: none; }
-nav a:hover, nav a[aria-current="page"] { color: #136b5a; background: #ddf4e8; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.action, .quiet-button { display: inline-flex; align-items: center; min-height: 2.65rem; padding: .55rem .9rem; border: 0; border-radius: .55rem; font-weight: 750; text-decoration: none; }
-.quiet-button { color: #136b5a; background: #edf4ef; }
-.quiet-button:hover { background: #ddf4e8; }
-.site-header .account-link { background: transparent; color: #0f5346; font-weight: 650; }
-.site-header .account-link:hover { text-decoration: underline; }
-.action { color: white; background: #136b5a; }
-.content { padding-block: clamp(1.5rem, 5vw, 4rem); }
-h1, h2 { margin: 0 0 .75rem; text-transform: uppercase; }
-h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); }
-h2 { font-size: 1.2rem; }
-.surface, dialog { border: 1px solid #dce4e0; border-radius: .9rem; background: white; padding: 1.25rem; }
-.surface { width: min(100%, 58rem); margin-top: 1rem; }
-ul { margin: 0; padding-inline-start: 1.25rem; }
-li + li { margin-top: .6rem; }
-li { overflow-wrap: anywhere; }
-dialog { width: min(100% - 2rem, 32rem); color: inherit; }
-dialog::backdrop { background: rgb(24 40 59 / 55%); }
-form, label { display: grid; gap: .55rem; }
-form p { margin: 0; }
-input { width: 100%; padding: .55rem; border: 1px solid #8fa29b; border-radius: .55rem; }
-@media (max-width: 560px) { nav { flex-basis: 100%; order: 1; } }
