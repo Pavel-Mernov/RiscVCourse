@@ -16,12 +16,16 @@ def _unique_object(pairs):
     return result
 
 
+def read_document(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Synthetic dataset JSON file")
     args = parser.parse_args()
     try:
-        data = json.loads(args.input.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+        data = read_document(args.input)
         report = build_progress_report(data)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"delta progress: {args.input}: {exc}\n")

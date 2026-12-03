@@ -85,3 +85,21 @@ python -B -m unittest discover -s tests -v
 `tests/test_progress.py` проверяет вычисления, валидацию и запуск.
 Описание полей, формул и полный пример входных данных приведены в
 [документе DELTA-02A](docs/DELTA_02A_PROGRESS.md).
+
+## DELTA-02B. Рекомендации курсов
+
+Ранжирование работает локально на синтетических данных. Для каждого студента
+отчёт содержит окончательные и предварительные рекомендации, вклады тем
+и причины исключения.
+
+Из корня репозитория выполните:
+
+```powershell
+cd delta_service
+python -B -m delta.recommendation_cli --input fixtures/recommendation.synthetic.json
+python -B -m unittest discover -s tests -v
+```
+
+Параметр `--need-weight` задаёт вес учебной потребности от 0 до 1,
+по умолчанию 0.75. Формулы, фильтры, демонстрационный расчёт и схема
+будущего payload описаны в [документе DELTA-02B](docs/DELTA_02B_RECOMMENDATION.md).

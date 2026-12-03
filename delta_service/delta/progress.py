@@ -122,10 +122,19 @@ def _snapshot(key, row, topics, courses, tasks):
     if interests is not None:
         interests = _ids(interests, f"{path}.interests", topics)
     available = _ids(row["available_course_ids"], f"{path}.available_course_ids", courses)
+    completed = row.get("completed_course_ids")
+    if completed is not None:
+        completed = _ids(completed, f"{path}.completed_course_ids", courses)
     start = _time(row["window_start"], f"{path}.window_start")
+    progress_start = _time(row.get("progress_start", row["window_start"]), f"{path}.progress_start")
     as_of = _time(row["as_of"], f"{path}.as_of")
-    if start > as_of:
-        raise ValueError(f"{path}: window_start must be at or before as_of")
+    if not progress_start <= start <= as_of:
+        raise ValueError(f"{path}: expected progress_start <= window_start <= as_of")
+    quotes = row.get("server_quotes")
+    if quotes is not None:
+        quotes = _object(quotes, f"{path}.server_quotes")
+        _ids(list(quotes), f"{path}.server_quotes", courses)
+        quotes = {course: _money(price, f"{path}.server_quotes[{course}]") for course, price in quotes.items()}
     completeness = row["history_completeness"]
     if completeness not in ("complete", "partial", "unavailable"):
         raise ValueError(f"{path}.history_completeness: expected complete, partial or unavailable")
@@ -140,8 +149,8 @@ def _snapshot(key, row, topics, courses, tasks):
         if task not in tasks:
             raise ValueError(f"{location}.task_id: unknown task {task!r}")
         stamp = _time(submission["submitted_at"], f"{location}.submitted_at")
-        if not start <= stamp <= as_of:
-            raise ValueError(f"{location}.submitted_at: outside observation window")
+        if not progress_start <= stamp <= as_of:
+            raise ValueError(f"{location}.submitted_at: outside observation window for progress")
         verdict = submission["verdict"]
         if verdict is not None:
             _text(verdict, f"{location}.verdict")
@@ -151,15 +160,18 @@ def _snapshot(key, row, topics, courses, tasks):
         "budget": budget,
         "interests": interests,
         "available_course_ids": available,
+        "completed_course_ids": completed,
+        "server_quotes": quotes,
+        "progress_start": progress_start.isoformat(),
         "window_start": start.isoformat(),
         "as_of": as_of.isoformat(),
         "history_completeness": completeness,
         "assigned_task_ids": assignments,
-        **_derive_features(topics, tasks, assignments, submissions, as_of, completeness),
+        **_derive_features(topics, tasks, assignments, submissions, start, as_of, completeness),
     }
 
 
-def _derive_features(topics, tasks, assignments, submissions, as_of, completeness):
+def _derive_features(topics, tasks, assignments, submissions, start, as_of, completeness):
     assigned = {topic: set() for topic in topics}
     solved = {topic: set() for topic in topics}
     counts = {
@@ -190,6 +202,7 @@ def _derive_features(topics, tasks, assignments, submissions, as_of, completenes
     by_topic = {}
     knowledge = {}
     gaps = {}
+    success_rates = {}
     for topic in topics:
         total = len(assigned[topic])
         completed = len(solved[topic])
@@ -204,12 +217,14 @@ def _derive_features(topics, tasks, assignments, submissions, as_of, completenes
         }
         knowledge[topic] = proxy
         gaps[topic] = (total - completed) / total if proxy is not None else None
+        success_rates[topic] = counts[topic]["successful"] / evidence if evidence else None
 
-    timestamps = [stamp for _, stamp, _ in submissions]
+    timestamps = [stamp for _, stamp, _ in submissions if stamp >= start]
     return {
         "by_topic": by_topic,
         "knowledge_vector": knowledge,
         "gap_vector": gaps,
+        "success_rate_by_topic": success_rates,
         "activity": {
             "active_days": len({stamp.date() for stamp in timestamps}) if observed else None,
             "last_submission_age_seconds": (as_of - max(timestamps)).total_seconds() if timestamps else None,
