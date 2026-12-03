@@ -11,6 +11,7 @@ const artifactCompilers = {
   js: { service: 'js', language: 1 },
   ts: { service: 'js', language: 2 },
   jn: { service: 'js', language: 3 },
+  go: { service: 'go' },
 }
 const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'java', 'kotlin', 'c', 'c++', 'c#', 'php', 'go', 'rust'])
 
@@ -130,6 +131,7 @@ async function compileArtifact(url, language, code, timeout) {
 function runnerUrl(language) {
   switch (artifactCompilers[language]?.service) {
     case 'ccpp': return env.CCPP_RUNNER_URL
+    case 'go': return env.GO_RUNNER_URL
     case 'csharp': return env.CSHARP_RUNNER_URL
     case 'js': return env.JS_RUNNER_URL
     case 'jvm': return env.JVM_RUNNER_URL
@@ -143,7 +145,7 @@ async function checkWithRunner(language, code, tests, timeout) {
   if (typeof code !== 'string' || !code.trim())
     throw Object.assign(new Error('Код решения не может быть пустым'), { status: 400 })
   const { service, language: compilerLanguage } = artifactCompilers[language]
-  const label = { ccpp: 'C/C++', csharp: 'C#', js: 'JS/TS/JunoScript', jvm: 'JVM', php: 'PHP' }[service]
+  const label = { ccpp: 'C/C++', csharp: 'C#', go: 'Go', js: 'JS/TS/JunoScript', jvm: 'JVM', php: 'PHP' }[service]
   try {
     const url = runnerUrl(language)
     const languageFields = compilerLanguage === undefined ? {} : { language: compilerLanguage }
@@ -153,7 +155,8 @@ async function checkWithRunner(language, code, tests, timeout) {
     let artifact
     switch (service) {
       case 'ccpp':
-        if (!compiled.executable?.length) throw new Error('C/C++ compiler returned an empty executable')
+      case 'go':
+        if (!compiled.executable?.length) throw new Error(`${label} compiler returned an empty executable`)
         artifact = { executable: compiled.executable }
         break
       case 'csharp':
@@ -266,6 +269,8 @@ module.exports = {
       return env.PHP_COMPILER_URL || 'https://php.riscvcourse.ru/riscvcourse.php.v1.Compiler/Compile'
     if (language === 'js' || language === 'ts' || language === 'jn')
       return env.JS_COMPILER_URL || 'https://js.riscvcourse.ru/riscvcourse.js.v1.Compiler/Compile'
+    if (language === 'go')
+      return env.GO_COMPILER_URL || 'https://go.riscvcourse.ru/riscvcourse.go.v1.Compiler/Compile'
     return ''
   },
   internalToken: () => env.INTERNAL_SERVICE_TOKEN || '',

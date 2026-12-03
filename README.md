@@ -98,6 +98,8 @@ PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compi
 
 Для JavaScript, TypeScript и JunoScript разверните [компилятор и изолированный исполнитель](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/js), задайте `JS_RUNNER_URL=https://js.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Сервис компилирует решение один раз и запускает его отдельно для каждого теста. При пустом `JS_RUNNER_URL` доступна проверка синтаксиса через `JS_COMPILER_URL` или стандартный адрес `js.riscvcourse.ru`.
 
+Для Go разверните [Go-компилятор и исполнитель](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/go), задайте `GO_RUNNER_URL=https://go.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Решение из одного файла `package main` компилируется один раз и запускается отдельно на каждом тесте. Без `GO_RUNNER_URL` доступна компиляция с диагностикой. Публичный адрес компиляции можно переопределить через `GO_COMPILER_URL`.
+
 Для PHP разверните [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/php), задайте `PHP_RUNNER_URL=https://php.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Проверка синтаксиса выполняется один раз, затем PHP-решение запускается для каждого теста. При пустом `PHP_RUNNER_URL` доступна проверка синтаксиса через `PHP_COMPILER_URL` или стандартный адрес `php.riscvcourse.ru`.
 
 ### Микрофронтенд входа

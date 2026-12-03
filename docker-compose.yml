@@ -290,6 +290,8 @@ services:
         PHP_RUNNER_URL: ${PHP_RUNNER_URL:-}
         JS_COMPILER_URL: ${JS_COMPILER_URL:-}
         JS_RUNNER_URL: ${JS_RUNNER_URL:-}
+        GO_COMPILER_URL: ${GO_COMPILER_URL:-}
+        GO_RUNNER_URL: ${GO_RUNNER_URL:-}
         INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change-in-production}
 
   contest-mongo:
