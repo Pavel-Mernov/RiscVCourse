@@ -103,3 +103,19 @@ python -B -m unittest discover -s tests -v
 Параметр `--need-weight` задаёт вес учебной потребности от 0 до 1,
 по умолчанию 0.75. Формулы, фильтры, демонстрационный расчёт и схема
 будущего payload описаны в [документе DELTA-02B](docs/DELTA_02B_RECOMMENDATION.md).
+
+## DELTA-02C. Оценка рекомендаций
+
+Оценщик сравнивает фиксированный baseline и DELTA-02B на 38 вручную
+размеченных синтетических сценариях. Он формирует JSON по сценариям и
+CSV с агрегатами, включая эксперимент с пятью весами скоринга.
+Импорт DeepSeek принимает результаты отдельного фактического прогона.
+
+Из каталога `delta_service` выполните:
+
+```powershell
+python -B -m delta.evaluation_cli --input fixtures/evaluation.synthetic.json --json evaluation_results/report.json --csv evaluation_results/metrics.csv
+python -B -m unittest discover -s tests -v
+```
+
+[Протокол, формулы и результаты DELTA-02C](docs/DELTA_02C_EVALUATION.md)
