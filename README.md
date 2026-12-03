@@ -88,11 +88,13 @@ PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compi
 
 Для локального запуска Compose переменную можно оставить пустой. Проверка Python требует доступного RPC. После изменения адреса примените настройки командой `docker compose up -d --no-deps check-service`.
 
-Для NASM, C/C++, C# и Java/Kotlin можно переопределить адреса нативного gRPC через `ASM_COMPILER_URL`, `CCPP_COMPILER_URL`, `CSHARP_COMPILER_URL` и `JVM_COMPILER_URL` в том же `.env`. Если переменные пусты, используются публичные поддомены. RISC-V, Python и NASM поддерживают проверку на тестах. Для C#, а также C/C++ и Java/Kotlin без настроенного исполнителя, доступен результат компиляции с диагностикой.
+Для NASM, C/C++, C# и Java/Kotlin можно переопределить адреса нативного gRPC через `ASM_COMPILER_URL`, `CCPP_COMPILER_URL`, `CSHARP_COMPILER_URL` и `JVM_COMPILER_URL` в том же `.env`. Если переменные пусты, используются публичные поддомены. RISC-V, Python и NASM поддерживают проверку на тестах. Для C#, C/C++ и Java/Kotlin без настроенного исполнителя доступен результат компиляции с диагностикой.
 
 Чтобы включить проверку Java/Kotlin на тестах, настройте [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/jvm/runner) и задайте в основном `.env` значение `JVM_RUNNER_URL=https://java.riscvcourse.ru`. Traefik принимает вызовы Run только с разрешённого IP сервера проверки. Проверяющий сервис собирает JAR один раз и запускает его отдельно на каждом тесте.
 
 Для C и C++ разверните [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/ccpp), задайте `CCPP_RUNNER_URL=https://ccpp.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Сервис компонует исполняемый файл один раз и запускает его отдельно для каждого теста.
+
+Для C# разверните [изолированный .NET-исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/csharp), задайте `CSHARP_RUNNER_URL=https://cs.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Сервис компилирует сборку один раз и запускает её отдельно для каждого теста.
 
 Для PHP разверните [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/php), задайте `PHP_RUNNER_URL=https://php.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Проверка синтаксиса выполняется один раз, затем PHP-решение запускается для каждого теста. При пустом `PHP_RUNNER_URL` доступна проверка синтаксиса через `PHP_COMPILER_URL` или стандартный адрес `php.riscvcourse.ru`.
 

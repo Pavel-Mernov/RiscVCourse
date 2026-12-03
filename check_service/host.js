@@ -127,6 +127,7 @@ async function compileArtifact(url, language, code, timeout) {
 function runnerUrl(language) {
   switch (artifactCompilers[language]?.service) {
     case 'ccpp': return env.CCPP_RUNNER_URL
+    case 'csharp': return env.CSHARP_RUNNER_URL
     case 'jvm': return env.JVM_RUNNER_URL
     case 'php': return env.PHP_RUNNER_URL
   }
@@ -138,7 +139,7 @@ async function checkWithRunner(language, code, tests, timeout) {
   if (typeof code !== 'string' || !code.trim())
     throw Object.assign(new Error('Код решения не может быть пустым'), { status: 400 })
   const { service, language: compilerLanguage } = artifactCompilers[language]
-  const label = { ccpp: 'C/C++', jvm: 'JVM', php: 'PHP' }[service]
+  const label = { ccpp: 'C/C++', csharp: 'C#', jvm: 'JVM', php: 'PHP' }[service]
   try {
     const url = runnerUrl(language)
     const languageFields = compilerLanguage === undefined ? {} : { language: compilerLanguage }
@@ -150,6 +151,10 @@ async function checkWithRunner(language, code, tests, timeout) {
       case 'ccpp':
         if (!compiled.executable?.length) throw new Error('C/C++ compiler returned an empty executable')
         artifact = { executable: compiled.executable }
+        break
+      case 'csharp':
+        if (!compiled.assembly?.length) throw new Error('C# compiler returned an empty assembly')
+        artifact = { assembly: compiled.assembly }
         break
       case 'jvm':
         if (!compiled.jar?.length) throw new Error('JVM compiler returned an empty JAR')
