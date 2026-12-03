@@ -1,10 +1,11 @@
 # RiscVCourse Delta
 
-На опубликованной ветке реализованы локальные DELTA-01–02C. DELTA-03A
-добавляет локальный адаптер и HTTP-двойник. Перед работой
+Опубликованы локальные DELTA-01–03A. DELTA-04 добавляет сценарную экономику
+на зафиксированных котировках. Перед работой
 с интеграцией сверяйте [текущее состояние](docs/CURRENT_STATE.md),
 [решения](docs/DECISIONS.md) и [контракты main и PR #3](docs/INTEGRATION_CONTRACT.md).
-Следующий этап — DELTA-03B после согласования данных и общего стенда.
+DELTA-03B ожидает согласования данных, ID, fallback и общего стенда.
+[Математический каталог DELTA-01–04](docs/MATHEMATICAL_FOUNDATIONS.md)
 
 ## DELTA-01. Базовые признаки и когорта
 
@@ -138,3 +139,14 @@ python -B -m unittest discover -s tests -v
 Smoke поднимает временные HTTP-двойники legacy и PR #3 на loopback и
 показывает служебные подсказки, рейтинг, отказ и нерешённый исход без PUT.
 [Конфигурация, команды и примеры payload](docs/DELTA_03A_INTEGRATION.md)
+
+## DELTA-04. Сценарная экономика курсов
+
+Расчёт сравнивает стратегии при одинаковом объёме возможностей,
+используя цены и маржу предоставленных котировок. Из `delta_service`:
+
+```powershell
+python -B -m delta.economics_cli --input fixtures/economics.synthetic.json --json economics_results/report.json --csv economics_results/scenarios.csv
+```
+
+[Формулы и сценарный прогон](docs/DELTA_04_ECONOMICS.md)

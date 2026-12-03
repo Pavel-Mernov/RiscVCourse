@@ -1,6 +1,6 @@
 # Контракты Alpha, Bravo и Delta перед DELTA-03
 
-Сверено 3 декабря 2026 года по опубликованному main `84593cc` и головной
+Сверено 3 декабря 2026 года по опубликованному main `333f2fe` и головной
 ревизии PR #3 `87deefc`. Ниже отдельно описаны наблюдаемое поведение кода и
 предложения для интеграции. Версии не выбираются по локальному имени ветки.
 [Точные ревизии и состояние](CURRENT_STATE.md) · [Локальная реализация DELTA-03A](DELTA_03A_INTEGRATION.md)
@@ -29,7 +29,7 @@
 дедлайна. PUT при неопределённом результате автоматически не повторяется.
 Успешная запись подсказки может ускорить задачу,
 которую Bravo поставил в ожидание Delta.
-[Код main](https://github.com/Pavel-Mernov/RiscVCourse/blob/84593cc6d6f3661bd0fb481aba8224801c23d6f2/agent_service/apps/agents/insights.py) ·
+[Код main](https://github.com/Pavel-Mernov/RiscVCourse/blob/333f2fe66161096793591aa46a7c4eeb5e2f1317/agent_service/apps/agents/insights.py) ·
 [Код PR #3](https://github.com/worker4556/RiscVCourse/blob/87deefccdbd09275d7ec65485875ee257bfe2ace/agent_service/apps/agents/insights.py) ·
 [Настройки](https://github.com/worker4556/RiscVCourse/blob/87deefccdbd09275d7ec65485875ee257bfe2ace/agent_service/config/settings/base.py)
 
@@ -51,8 +51,8 @@ PUT требует `cohort` из `new`, `active`, `returning`, `educator`,
 В main маршрут прогресса Alpha использует Contest ID при выборке заданий
 и в ключе события, передавая Bravo только `assigned`, `completed` и
 `attempts` в `student.progress_updated`.
-[Сериализатор main](https://github.com/Pavel-Mernov/RiscVCourse/blob/84593cc6d6f3661bd0fb481aba8224801c23d6f2/agent_service/apps/agents/insights.py) ·
-[Прогресс Alpha в main](https://github.com/Pavel-Mernov/RiscVCourse/blob/84593cc6d6f3661bd0fb481aba8224801c23d6f2/client_app/src/app/api/agent/progress/route.ts)
+[Сериализатор main](https://github.com/Pavel-Mernov/RiscVCourse/blob/333f2fe66161096793591aa46a7c4eeb5e2f1317/agent_service/apps/agents/insights.py) ·
+[Прогресс Alpha в main](https://github.com/Pavel-Mernov/RiscVCourse/blob/333f2fe66161096793591aa46a7c4eeb5e2f1317/client_app/src/app/api/agent/progress/route.ts)
 
 ## PR #3 — course path и конкретный курс
 
