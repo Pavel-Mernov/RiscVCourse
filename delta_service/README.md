@@ -1,4 +1,11 @@
-# RiscVCourse Delta — DELTA-01
+# RiscVCourse Delta
+
+На опубликованной ветке реализованы локальные DELTA-01–02C. Перед работой
+с интеграцией сверяйте [текущее состояние](docs/CURRENT_STATE.md),
+[решения](docs/DECISIONS.md) и [контракты main и PR #3](docs/INTEGRATION_CONTRACT.md).
+Следующий этап — DELTA-03A с локальным адаптером и HTTP-двойником.
+
+## DELTA-01. Базовые признаки и когорта
 
 Локальный прототип превращает снимок очереди целей Bravo в проверенный отчёт
 с учебными признаками и стартовой подсказкой для каждой цели. В комплекте
@@ -60,9 +67,7 @@ python3 -m unittest discover -s tests -v
 Тарифы и вероятности не рассчитываются. Синтетические сценарии проверяют
 поведение кода и не измеряют конверсию, отток или полезность рекомендаций.
 
-[Контракт команд](../agent_service/docs/team-integration.md#delta--bravo) ·
-[OpenAPI](../agent_service/docs/openapi.json) ·
-[Сериализатор Bravo](../agent_service/apps/agents/insights.py)
+[Legacy-контракт и отличия PR #3](docs/INTEGRATION_CONTRACT.md)
 
 ## DELTA-02A. Учебный прогресс по темам
 
