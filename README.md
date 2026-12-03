@@ -96,7 +96,7 @@ PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compi
 
 Для C# разверните [изолированный .NET-исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/csharp), задайте `CSHARP_RUNNER_URL=https://cs.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Сервис компилирует сборку один раз и запускает её отдельно для каждого теста.
 
-Для JavaScript, TypeScript и JunoScript разверните [сервис компиляции](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/js) и пересоберите `check-service`. По умолчанию используется `https://js.riscvcourse.ru/riscvcourse.js.v1.Compiler/Compile`. Другой адрес можно задать через `JS_COMPILER_URL` в основном `.env`. Для этих языков доступна компиляция с диагностикой.
+Для JavaScript, TypeScript и JunoScript разверните [компилятор и изолированный исполнитель](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/js), задайте `JS_RUNNER_URL=https://js.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Сервис компилирует решение один раз и запускает его отдельно для каждого теста. При пустом `JS_RUNNER_URL` доступна проверка синтаксиса через `JS_COMPILER_URL` или стандартный адрес `js.riscvcourse.ru`.
 
 Для PHP разверните [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/php), задайте `PHP_RUNNER_URL=https://php.riscvcourse.ru` в основном `.env` и пересоберите `check-service`. Проверка синтаксиса выполняется один раз, затем PHP-решение запускается для каждого теста. При пустом `PHP_RUNNER_URL` доступна проверка синтаксиса через `PHP_COMPILER_URL` или стандартный адрес `php.riscvcourse.ru`.
 
