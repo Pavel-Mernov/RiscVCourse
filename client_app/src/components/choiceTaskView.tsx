@@ -6,6 +6,7 @@ import WrongIcon from "@mui/icons-material/Cancel"
 import { green, red } from "@mui/material/colors"
 import { useAuth } from "../context/AuthContext"
 import SubmissionsTable from "./submissionsTable"
+import { redirectToLogin } from "../loginUrl"
 import type { Submission } from "./codeTaskView"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
@@ -140,6 +141,10 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
                 },
                 body : JSON.stringify(submissionBody1)
             })
+            if (response.status === 401) {
+                redirectToLogin()
+                return
+            }
             if (!response.ok) throw new Error(`Check returned HTTP ${response.status}`)
 
             

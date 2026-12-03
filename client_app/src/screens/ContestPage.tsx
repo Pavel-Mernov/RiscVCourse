@@ -2,36 +2,42 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { Navigate } from '../navigation'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import type { Contest, Task } from '../types/types'
 
-type CourseState = { course: Contest; steps: Task[]; recent: string | null } | 'missing' | 'forbidden' | 'error'
+type CourseState = { course: Contest; steps: Task[]; recent: string | null } | 'missing' | 'unauthorized' | 'forbidden' | 'error'
 
 export default function ContestPage() {
   const { id } = useParams<{ id: string }>()
   const { contestApiUrl } = useServerConnection()
-  const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
+  const { ready, isTokenValid, isUserValidTeacher, accessToken } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<CourseState | null>(null)
 
   useEffect(() => {
+    if (!ready) return
     const controller = new AbortController()
     const url = `${contestApiUrl}/contests/${id}`
     async function load(): Promise<CourseState> {
-      const response = await fetch(url, { signal: controller.signal })
+      const options = {
+        signal: controller.signal,
+        headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      }
+      const response = await fetch(url, options)
       if (response.status === 404) return 'missing'
-      if (response.status === 401 || response.status === 403) return 'forbidden'
+      if (response.status === 401) return 'unauthorized'
+      if (response.status === 403) return 'forbidden'
       if (!response.ok) return 'error'
       const course: Contest | { error: unknown } = await response.json()
       if ('error' in course) return 'missing'
-      if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
+      if (course.authorized_only && !signedIn) return 'unauthorized'
+      if (!course.is_active && !teacher) return 'forbidden'
 
-      const stepsResponse = await fetch(url + '/tasks', {
-        signal: controller.signal,
-        headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-      })
-      if (stepsResponse.status === 401 || stepsResponse.status === 403) return 'forbidden'
+      const stepsResponse = await fetch(url + '/tasks', options)
+      if (stepsResponse.status === 401) return 'unauthorized'
+      if (stepsResponse.status === 403) return 'forbidden'
       if (!stepsResponse.ok) return 'error'
       const steps: Task[] = await stepsResponse.json()
       if (!Array.isArray(steps)) return 'error'
@@ -51,13 +57,15 @@ export default function ContestPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, contestApiUrl, signedIn, teacher, accessToken])
+  }, [ready, id, contestApiUrl, signedIn, teacher, accessToken])
 
   const messages = {
     missing: 'Контест не найден.',
     forbidden: 'У вас нет доступа к этому контесту.',
     error: 'Не удалось загрузить контест.',
   }
+
+  if (state === 'unauthorized') return <Navigate to="/login" />
 
   if (!state || typeof state === 'string') {
     return <section className="frame content">
@@ -67,7 +75,8 @@ export default function ContestPage() {
   }
 
   const { course, steps, recent } = state
-  if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) {
+  if (course.authorized_only && !signedIn) return <Navigate to="/login" />
+  if (!course.is_active && !teacher) {
     return <section className="frame content">
       <Link href="/contests">← Каталог</Link>
       <p role="alert">{messages.forbidden}</p>

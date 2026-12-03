@@ -9,6 +9,7 @@ import TextAnswersTaskView from '../components/textAnswersTaskView'
 import CodeTaskView from '../components/codeTaskView'
 import StudyHints from '../components/StudyHints'
 import UrlText from '../components/urlText'
+import { Navigate } from '../navigation'
 import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import type { ChoiceAnswers, CodeData, Contest, MultichoiceAnswer, MultichoiceAnswers, Task, Test, TextAnswer } from '../types/types'
@@ -20,34 +21,38 @@ type ViewTask = Omit<Task, 'answer_type' | 'task_data'> & (
   | { answer_type: 'text'; task_data?: Pick<TextAnswer, 'attempts' | 'points'> }
   | { answer_type: 'code'; task_data?: CodeData & { tests?: Test[] } }
 )
-type TaskState = { task: ViewTask; course: Contest } | 'missing' | 'forbidden' | 'error'
+type TaskState = { task: ViewTask; course: Contest } | 'missing' | 'unauthorized' | 'forbidden' | 'error'
 
 export default function TaskPage() {
   const { id } = useParams<{ id: string }>()
   const { contestApiUrl } = useServerConnection()
-  const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
+  const { ready, isTokenValid, isUserValidTeacher, accessToken } = useAuth()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<TaskState | null>(null)
   const [showHints, setShowHints] = useState(false)
 
   useEffect(() => {
+    if (!ready) return
     const controller = new AbortController()
     const options = { signal: controller.signal, headers: signedIn && accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined }
     const api = contestApiUrl
     async function load(): Promise<TaskState> {
       const response = await fetch(`${api}/tasks/${id}`, options)
       if (response.status === 404) return 'missing'
-      if (response.status === 401 || response.status === 403) return 'forbidden'
+      if (response.status === 401) return 'unauthorized'
+      if (response.status === 403) return 'forbidden'
       if (!response.ok) return 'error'
       const task: ViewTask | { error: unknown } = await response.json()
       if ('error' in task) return 'missing'
 
       const courseResponse = await fetch(`${api}/contests/${task.contest_id}`, options)
-      if (courseResponse.status === 401 || courseResponse.status === 403) return 'forbidden'
+      if (courseResponse.status === 401) return 'unauthorized'
+      if (courseResponse.status === 403) return 'forbidden'
       if (!courseResponse.ok) return 'error'
       const course: Contest = await courseResponse.json()
-      if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) return 'forbidden'
+      if (course.authorized_only && !signedIn) return 'unauthorized'
+      if (!course.is_active && !teacher) return 'forbidden'
 
       return { task, course }
     }
@@ -66,13 +71,15 @@ export default function TaskPage() {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [id, contestApiUrl, signedIn, teacher, accessToken])
+  }, [ready, id, contestApiUrl, signedIn, teacher, accessToken])
 
   const messages = {
     missing: 'Задача не найдена.',
     forbidden: 'У вас нет доступа к этому заданию.',
     error: 'Не удалось загрузить задание.',
   }
+
+  if (state === 'unauthorized') return <Navigate to="/login" />
 
   if (!state || typeof state === 'string') {
     return <p className="frame content" role={state ? 'alert' : 'status'}>
@@ -81,7 +88,8 @@ export default function TaskPage() {
   }
 
   const { task, course } = state
-  if ((course.authorized_only && !signedIn) || (!course.is_active && !teacher)) {
+  if (course.authorized_only && !signedIn) return <Navigate to="/login" />
+  if (!course.is_active && !teacher) {
     return <p className="frame content" role="alert">{messages.forbidden}</p>
   }
 

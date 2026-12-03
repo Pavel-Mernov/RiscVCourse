@@ -10,15 +10,15 @@ describe('auth CORS (functional)', () => {
     mockedAxios.post.mockReset();
   });
 
-  it('should allow preflight for content-type from localhost frontend', async () => {
+  it.each(['http://localhost:5173', 'https://login.riscvcourse.ru'])('allows login preflight from %s', async (origin) => {
     const res = await request(app)
       .options('/api/login')
-      .set('Origin', 'http://localhost:5173')
+      .set('Origin', origin)
       .set('Access-Control-Request-Method', 'POST')
       .set('Access-Control-Request-Headers', 'content-type');
 
     expect(res.status).toBe(204);
-    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(res.headers['access-control-allow-origin']).toBe(origin);
     expect(res.headers['access-control-allow-headers']).toContain('Content-Type');
     expect(res.headers['access-control-allow-credentials']).toBe('true');
   });

@@ -1,11 +1,6 @@
-'use client'
+import { redirect } from 'next/navigation'
+import { loginUrl } from '../../loginUrl'
 
-import dynamic from 'next/dynamic'
-import { useAuth } from '../../context/AuthContext'
-
-const Screen = dynamic(() => import('../../screens/Login'), { ssr: false })
-
-export default function Page() {
-  const { ready } = useAuth()
-  return ready ? <Screen /> : <p className="frame" role="status">Загрузка…</p>
+export default async function Page({ searchParams }: { searchParams: Promise<{ mode?: string; returnTo?: string }> }) {
+  redirect(loginUrl(await searchParams))
 }

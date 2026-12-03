@@ -8,6 +8,7 @@ import { Alert } from "@mui/material"
 import WrongIcon from "@mui/icons-material/Cancel"
 import type { Submission } from "./codeTaskView"
 import SubmissionsTable from "./submissionsTable"
+import { redirectToLogin } from "../loginUrl"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import type { MultichoiceAnswers } from "../types/types"
 
@@ -162,6 +163,10 @@ export default ({ taskId, taskName, 'taskData' : { answers, points } } : Props) 
                 },
                 body : JSON.stringify(submissionBody)
             })
+            if (response.status === 401) {
+                redirectToLogin()
+                return
+            }
             if (!response.ok) throw new Error(`Check returned HTTP ${response.status}`)
 
             const data = await response.json()

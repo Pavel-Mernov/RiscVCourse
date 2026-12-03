@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { redirectToLogin } from './loginUrl'
 
 export function useNavigate() {
   const router = useRouter()
@@ -19,10 +20,8 @@ export function Navigate({ to }: { to: string }) {
   const router = useRouter()
 
   useEffect(() => {
-    const destination = to === '/login'
-      ? to + '?' + new URLSearchParams({ returnTo: window.location.pathname + window.location.search })
-      : to
-    router.replace(destination)
+    if (to === '/login') redirectToLogin()
+    else router.replace(to)
   }, [router, to])
 
   return null

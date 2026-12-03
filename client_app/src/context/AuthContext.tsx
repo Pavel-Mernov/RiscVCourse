@@ -50,7 +50,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       let token: string | undefined;
       try {
         token = localStorage.getItem('accessToken') || undefined;
-        if (validToken(token)) return;
         const url = `${authApiUrl}/refresh`
         const response = await fetch(url, {
           method: 'POST',

@@ -6,6 +6,7 @@ import { Stack, Typography, TextField, Button, Paper, Table, TableBody, TableCel
 import { green, grey, red } from "@mui/material/colors"
 import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
+import { redirectToLogin } from "../loginUrl"
 import SubmissionsTable from "./submissionsTable"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
@@ -200,6 +201,10 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                     language,
                 }),
             })
+            if (response.status === 401) {
+                redirectToLogin()
+                return
+            }
             if (response.status === 501) {
                 setSubmissionError('Для выбранного языка автоматическая проверка пока не подключена.')
                 return

@@ -141,6 +141,18 @@ services:
       expose:
         - "3000"
 
+  login-frontend:
+    build: ./login_app
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.login-frontend.rule=Host(`login.riscvcourse.ru`)"
+      - "traefik.http.routers.login-frontend.entrypoints=websecure"
+      - "traefik.http.routers.login-frontend.tls.certresolver=myresolver"
+      - "traefik.http.services.login-frontend.loadbalancer.server.port=80"
+    expose:
+      - "80"
+
   confirm-frontend:
       build: ./confirm_app
       container_name: riscvcourse-confirm-frontend

@@ -11,6 +11,7 @@ const allowedOrigins = new Set([
   'https://www.riscvcourse.ru',
   'https://riscvcourse.ru',
   'https://students.riscvcourse.ru',
+  'https://login.riscvcourse.ru',
   'https://playground.riscvcourse.ru',
   'https://confirm.riscvcourse.ru',
   'http://localhost:5173',
