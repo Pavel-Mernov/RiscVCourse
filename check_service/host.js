@@ -1,5 +1,5 @@
 const http = require('node:http')
-const { compileGrpc } = require('./compilerGrpc')
+const { compileGrpc, callGrpc } = require('./compilerGrpc')
 const defaultCheckTimeout = 25_000
 const artifactCompilers = {
   c: { service: 'ccpp', language: 1 },
@@ -123,6 +123,33 @@ async function compileArtifact(url, language, code, timeout) {
   }
 }
 
+async function checkJvm(language, code, tests, timeout) {
+  if (!Array.isArray(tests) || tests.length === 0)
+    throw Object.assign(new Error('Для задачи не настроены тесты'), { status: 500 })
+  if (typeof code !== 'string' || !code.trim())
+    throw Object.assign(new Error('Код решения не может быть пустым'), { status: 400 })
+  const value = artifactCompilers[language].language
+  try {
+    const url = env.JVM_RUNNER_URL
+    const compiled = await compileGrpc('jvm', url, { code, timeout: Math.max(timeout, defaultCheckTimeout) }, { language: value })
+    if (!compiled.success) return 'RE'
+    if (!compiled.jar?.length) throw new Error('JVM compiler returned an empty JAR')
+    const deadline = Date.now() + Math.max(defaultCheckTimeout, timeout + 5000)
+    for (const test of tests) {
+      const result = await callGrpc('jvm', url, 'run', { timeout, deadline }, {
+        language: value, jar: compiled.jar, input: test.input ?? '',
+      })
+      if (result.timedOut) return 'TL'
+      if (result.error) return 'RE'
+      if (String(result.output).trim() !== String(test.expected_output).trim()) return 'WA'
+    }
+    return 'OK'
+  } catch (cause) {
+    const status = cause.code === 4 ? 504 : 502
+    throw Object.assign(new Error(status === 504 ? 'Время проверки JVM истекло' : 'Исполнитель JVM недоступен', { cause }), { status })
+  }
+}
+
 async function callCompiler(url, request) {
   const payload = new TextEncoder().encode(JSON.stringify({
     code: request.code,
@@ -174,7 +201,10 @@ module.exports = {
   requestJson,
   compileCode,
   compileArtifact,
-  isCompileOnly: language => Object.hasOwn(artifactCompilers, language),
+  checkJvm,
+  hasJvmRunner: language => Boolean(env.JVM_RUNNER_URL) && (language === 'java' || language === 'kotlin'),
+  isCompileOnly: language => Object.hasOwn(artifactCompilers, language) &&
+    !(env.JVM_RUNNER_URL && artifactCompilers[language].service === 'jvm'),
   checkDeadline: timeout =>
     Date.now() + (timeout > defaultCheckTimeout ? timeout + 2000 : defaultCheckTimeout),
   allowsCodeLanguage: (languages, language = 'riscv') =>

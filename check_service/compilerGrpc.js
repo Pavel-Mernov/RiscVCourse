@@ -10,12 +10,12 @@ const protocols = {
 }
 const clients = new Map()
 
-function clientFor(service, url) {
+function clientFor(service, url, method) {
   const cached = clients.get(service)
   if (cached?.url === url) return cached.client
 
   const protocol = protocols[service]
-  const endpointPath = `/riscvcourse.${protocol}.v1.Compiler/Compile`
+  const endpointPath = `/riscvcourse.${protocol}.v1.Compiler/${method === 'run' ? 'Run' : 'Compile'}`
   const endpoint = new URL(url)
   if (!['https:', 'http:'].includes(endpoint.protocol) ||
       !['/', endpointPath].includes(endpoint.pathname) || endpoint.username ||
@@ -32,16 +32,20 @@ function clientFor(service, url) {
   return client
 }
 
-function compileGrpc(service, url, request, fields) {
-  const client = clientFor(service, url)
+function callGrpc(service, url, method, request, fields) {
+  const client = clientFor(service, url, method)
   const timeoutMs = request.timeout ?? 25_000
   return new Promise((resolve, reject) => {
-    client.compile({ code: request.code, timeoutMs, ...fields },
-      { deadline: Math.min(request.deadline ?? Infinity, Date.now() + timeoutMs + 2000) }, (error, result) => {
+    client[method]({ timeoutMs, ...fields },
+      { deadline: Math.min(request.deadline ?? Infinity, Date.now() + timeoutMs + (service === 'asm' ? 2000 : 5000)) }, (error, result) => {
         if (error) reject(error)
         else resolve(result)
       })
   })
 }
 
-module.exports = { compileGrpc }
+function compileGrpc(service, url, request, fields) {
+  return callGrpc(service, url, 'compile', request, { code: request.code, ...fields })
+}
+
+module.exports = { compileGrpc, callGrpc }

@@ -90,6 +90,8 @@ PYTHON_COMPILER_URL=http://10.50.0.2:8000/riscvcourse.compiler.v1.Compiler/Compi
 
 Для NASM, C/C++, C# и Java/Kotlin можно переопределить адреса нативного gRPC через `ASM_COMPILER_URL`, `CCPP_COMPILER_URL`, `CSHARP_COMPILER_URL` и `JVM_COMPILER_URL` в том же `.env`. Если переменные пусты, используются публичные поддомены. RISC-V, Python и NASM проверяются на тестах. Для C/C++, C# и Java/Kotlin сервис проверки возвращает только результат компиляции и диагностику, без создания посылки и начисления баллов.
 
+Чтобы включить проверку Java/Kotlin на тестах, настройте [изолированный исполнитель на VM компиляторов](https://github.com/Pavel-Mernov/RiscVCourse-Compile-Services/tree/main/jvm/runner) и задайте в основном `.env` значение `JVM_RUNNER_URL=https://java.riscvcourse.ru`. Traefik принимает вызовы Run только с разрешённого IP сервера проверки. Проверяющий сервис собирает JAR один раз и запускает его отдельно на каждом тесте. C/C++ и C# остаются в режиме компиляции.
+
 ### Микрофронтенд входа
 
 `login_app/` обслуживает вход и регистрацию на `login.riscvcourse.ru`. Направьте DNS-запись на основную VM с Traefik и обновите сервисы командой `docker compose up -d --build --no-deps auth-service login-frontend frontend`. Старые ссылки вида `/login` перенаправляются на микрофронтенд. Параметр `returnTo` сохраняет путь к задаче после входа.
