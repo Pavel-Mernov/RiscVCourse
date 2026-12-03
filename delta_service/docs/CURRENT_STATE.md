@@ -1,28 +1,30 @@
-# Состояние RiscVCourse перед DELTA-03
+# Состояние RiscVCourse после DELTA-03A
 
 Проверено 3 декабря 2026 года по московскому времени. Внешние refs и файлы
 прочитаны по точным SHA через GitHub. Прямой Git-доступ к GitHub из рабочей
 среды не установился на порту 443, поэтому объекты main и PR #3 в локальный
 Git не загружались. Локальные `main` и `origin/main` указывали на
-`94ec508aeb1ee5860d35d27418ed94e651793b5b`. Локальная ветка Delta осталась
-на опубликованном `d2f24cc`.
+`94ec508aeb1ee5860d35d27418ed94e651793b5b` при предыдущей проверке.
+Рабочая база DELTA-03A — опубликованный `7fddf62`. Реализация DELTA-03A
+проверена в рабочей копии.
 
 | Репозиторий | Ветка, PR или этап | Точный SHA | Статус |
 | --- | --- | --- | --- |
 | Pavel-Mernov/RiscVCourse | DELTA-01 | `3a84da0d711a4e85e82c1b486329b1a003bf6cbd` | Опубликован в истории Delta |
 | Pavel-Mernov/RiscVCourse | DELTA-02A | `0767395a4d788a922d814b0230e15a95fa20f070` | Опубликован в истории Delta |
 | Pavel-Mernov/RiscVCourse | DELTA-02B | `7f41b87c60830a3c341a7d5dc8748de126415697` | Опубликован в истории Delta |
-| Pavel-Mernov/RiscVCourse | `feature/delta-baseline`, DELTA-02C | `d2f24ccb8c072b28e2e7701eec2089c6c12e441c` | HEAD ветки на GitHub и локально |
-| Pavel-Mernov/RiscVCourse | `main` | `4d5a7260268391b4928191dac3315cec8a7477b2` | HEAD ветки на GitHub |
+| Pavel-Mernov/RiscVCourse | DELTA-02C | `d2f24ccb8c072b28e2e7701eec2089c6c12e441c` | Опубликован в истории Delta |
+| Pavel-Mernov/RiscVCourse | `feature/delta-baseline`, актуализация контекста | `7fddf62d10a02505ab37c3634387974bd9ec7cac` | HEAD ветки на GitHub и база рабочей копии |
+| Pavel-Mernov/RiscVCourse | `main` | `84593cc6d6f3661bd0fb481aba8224801c23d6f2` | HEAD ветки на GitHub |
 | Pavel-Mernov/RiscVCourse | `docs/product-vision-rfc`, PR #2 | `6d1221ffdffe4ffe1a8fe9eca47b34718722b0ba` | Открытый черновик RFC |
 | worker4556/RiscVCourse | `prep/course-mvp-alpha`, PR #3 в Pavel-Mernov/RiscVCourse | `87deefccdbd09275d7ec65485875ee257bfe2ace` | Открыт, с main не объединён |
 
-У main два изменения после общей базы `94ec508`. У Delta четыре
-собственных коммита, у PR #3 пять. При будущей стыковке особенно проверить
+У main три изменения после общей базы `94ec508`. В опубликованной Delta
+пять собственных коммитов, у PR #3 пять. При будущей стыковке особенно проверить
 общие файлы Next.js и Compose. Ранний отчёт про push 403 и локальный
 `5835140` относится к исторической попытке публикации.
 [Сравнение main и Delta](https://github.com/Pavel-Mernov/RiscVCourse/compare/main...feature/delta-baseline) ·
-[Изменения main от общей базы](https://github.com/Pavel-Mernov/RiscVCourse/compare/94ec508aeb1ee5860d35d27418ed94e651793b5b...4d5a7260268391b4928191dac3315cec8a7477b2) ·
+[Изменения main от общей базы](https://github.com/Pavel-Mernov/RiscVCourse/compare/94ec508aeb1ee5860d35d27418ed94e651793b5b...84593cc6d6f3661bd0fb481aba8224801c23d6f2) ·
 [PR #2](https://github.com/Pavel-Mernov/RiscVCourse/pull/2) ·
 [PR #3](https://github.com/Pavel-Mernov/RiscVCourse/pull/3)
 
@@ -34,26 +36,29 @@ Git не загружались. Локальные `main` и `origin/main` ук
 | DELTA-02A | `build_progress_report` проверяет синтетический каталог и историю, строит тематические счётчики, векторы и активность. [progress.py](../delta/progress.py) · [спецификация](DELTA_02A_PROGRESS.md) | 12 |
 | DELTA-02B | `build_recommendation_report` фильтрует и ранжирует, отделяет предварительные варианты. `build_bravo_payload` — чистая проекция ID для course path. Добавлены подтверждённые завершения, доля успешных посылок и отдельное окно активности. [recommendation.py](../delta/recommendation.py) · [спецификация](DELTA_02B_RECOMMENDATION.md) | 17 |
 | DELTA-02C | `build_evaluation_report` сравнивает A и B, принимает записанные решения C и проверяет их общим фильтром, строит сводку и эксперимент чувствительности. [evaluation.py](../delta/evaluation.py) · [метрики](../delta/evaluation_metrics.py) · [CLI](../delta/evaluation_cli.py) | 8 |
+| DELTA-03A | Локальные адаптер, синтетический поставщик, транспорт и HTTP-двойник. [Адаптер](../delta/integration.py) · [клиент](../delta/bravo_http.py) · [двойник](../delta/bravo_double.py) · [спецификация](DELTA_03A_INTEGRATION.md) | 28 |
 
 Повторный локальный прогон `python -B -m unittest discover -s tests -v`
-из `delta_service` на Python 3.15.0 прошёл **52/52**. Проверка охватывает
-локальные CLI и синтетические данные. Bravo, фронтенд и общий стенд в рамках
-этой проверки не запускались.
+из `delta_service` на Python 3.15.0 прошёл **80/80**, включая прежние 52.
+CLI DELTA-01 обработал все 10 целей. Smoke DELTA-03A обработал семь
+синтетических целей и отправил шесть подсказок только в HTTP-двойники.
+Bravo, фронтенд и общий стенд в рамках этого прогона не запускались.
 
 ## Alpha и Bravo
 
 **Main.** За общей базой добавлены gRPC-подключения NASM, C/C++, C# и
-Java/Kotlin. В описанной конфигурации RISC-V, Python и NASM проверяются на
-тестах, для C/C++, C# и Java/Kotlin результат ограничен компиляцией и
-диагностикой без сохранения посылки или начисления баллов. Изменены
+Java/Kotlin. RISC-V, Python и NASM проверяются на тестах. На `84593cc`
+Java/Kotlin также проверяются на тестах при настройке `JVM_RUNNER_URL`
+и изолированного JVM Runner. C/C++ и C# остаются в режиме компиляции
+и диагностики. Изменены
 интерфейсы задач и конфигурация Check Service. Отдельный Vue `login_app/`
 обслуживает вход и регистрацию, старый маршрут перенаправляет с `returnTo`.
 С этим связаны изменения Auth CORS, клиентской навигации и Compose.
 Обработка прогресса Alpha остаётся на агрегатах, endpoint Bravo для Delta
 остаётся в прежней схеме `recommended_tariff`. Наличие кода в main само
 по себе не подтверждает выкладку на стенд.
-[README main](https://github.com/Pavel-Mernov/RiscVCourse/blob/4d5a7260268391b4928191dac3315cec8a7477b2/README.md) ·
-[Маршрут Alpha в main](https://github.com/Pavel-Mernov/RiscVCourse/blob/4d5a7260268391b4928191dac3315cec8a7477b2/client_app/src/app/api/agent/progress/route.ts)
+[README main](https://github.com/Pavel-Mernov/RiscVCourse/blob/84593cc6d6f3661bd0fb481aba8224801c23d6f2/README.md) ·
+[Маршрут Alpha в main](https://github.com/Pavel-Mernov/RiscVCourse/blob/84593cc6d6f3661bd0fb481aba8224801c23d6f2/client_app/src/app/api/agent/progress/route.ts)
 
 **PR #3, Alpha.** Contest используется как курс. Next.js поддерживает
 витрину, ввод бюджета и запрос продолжения с проверкой сессии и расчётом
@@ -115,7 +120,7 @@ Delta лучше в 9 сценариях, хуже в 0. DeepSeek + Delta име
 
 | Этап | Минимальный результат и зависимость |
 | --- | --- |
-| DELTA-03A | Локальный адаптер двух контрактов и HTTP-двойник. Проверить формы, точные деньги, серверное множество ID, три исхода, TTL, окно планирования и 409. Нерешённый исход записывать локально до согласования внешней семантики. |
+| DELTA-03A | Локально завершён. Разбор обеих форм, повторное чтение перед PUT, TTL, три исхода и ошибки проверены на HTTP-двойнике. Нерешённый исход остаётся локальным без PUT. |
 | DELTA-03B | Команда согласует общий ref, соответствие ID, источники тематических признаков, доступов и завершений, политику fallback и объём данных. Затем выполнить общий прогон с отключёнными платежами. |
 | DELTA-04 | Сценарная экономика поверх Pricing Engine Bravo с согласованными затратами и периодом. |
 | DELTA-05 | Реальный контролируемый прогон DeepSeek, импорт наблюдений и сравнение на общем наборе. Дополнительная аналитика опирается на события Bravo. |

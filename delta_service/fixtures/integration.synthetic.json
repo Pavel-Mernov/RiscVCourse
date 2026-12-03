@@ -1,0 +1,49 @@
+{
+  "synthetic": true,
+  "bindings": {"12": "synthetic-memory", "14": "synthetic-functions"},
+  "goals": {
+    "legacy": [
+      {"goal_id": 1, "mode": "sales", "features": {"assigned": 2, "completed": 0, "attempts": 0}, "accepting_insight": true, "planning_due_at": null},
+      {"goal_id": 2, "mode": "teacher_sales", "features": {}, "accepting_insight": true, "planning_due_at": null},
+      {"goal_id": 3, "mode": "team_sales", "features": {"requested_seats": 10}, "accepting_insight": true, "planning_due_at": null}
+    ],
+    "pr3": [
+      {"goal_id": 11, "mode": "sales", "features": {"assigned": 6, "completed": 6, "attempts": 7}, "course_id": "memory", "accepting_insight": true, "planning_due_at": null},
+      {
+        "goal_id": 12,
+        "mode": "sales",
+        "features": {"assigned": 6, "completed": 6, "attempts": 7},
+        "prerequisite_course_id": "intro",
+        "budget_rub": "1800.00",
+        "course_candidates": [
+          {"course_id": "stack-functions", "name": "Стек и функции", "minimum_quote_rub": "1500.00"},
+          {"course_id": "memory", "name": "Память", "minimum_quote_rub": "1199.05"}
+        ],
+        "accepting_insight": true,
+        "planning_due_at": null
+      },
+      {
+        "goal_id": 13,
+        "mode": "sales",
+        "features": {"assigned": 6, "completed": 6, "attempts": 7},
+        "prerequisite_course_id": "intro",
+        "budget_rub": "1800.00",
+        "course_candidates": [
+          {"course_id": "memory", "name": "Память", "minimum_quote_rub": "1200.00"}
+        ],
+        "accepting_insight": true,
+        "planning_due_at": null
+      },
+      {
+        "goal_id": 14,
+        "mode": "sales",
+        "features": {"assigned": 6, "completed": 6, "attempts": 7},
+        "prerequisite_course_id": "intro",
+        "budget_rub": "0.00",
+        "course_candidates": [],
+        "accepting_insight": true,
+        "planning_due_at": null
+      }
+    ]
+  }
+}

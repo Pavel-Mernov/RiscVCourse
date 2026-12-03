@@ -1,9 +1,10 @@
 # RiscVCourse Delta
 
-На опубликованной ветке реализованы локальные DELTA-01–02C. Перед работой
+На опубликованной ветке реализованы локальные DELTA-01–02C. DELTA-03A
+добавляет локальный адаптер и HTTP-двойник. Перед работой
 с интеграцией сверяйте [текущее состояние](docs/CURRENT_STATE.md),
 [решения](docs/DECISIONS.md) и [контракты main и PR #3](docs/INTEGRATION_CONTRACT.md).
-Следующий этап — DELTA-03A с локальным адаптером и HTTP-двойником.
+Следующий этап — DELTA-03B после согласования данных и общего стенда.
 
 ## DELTA-01. Базовые признаки и когорта
 
@@ -124,3 +125,16 @@ python -B -m unittest discover -s tests -v
 ```
 
 [Протокол, формулы и результаты DELTA-02C](docs/DELTA_02C_EVALUATION.md)
+
+## DELTA-03A. Локальная интеграция
+
+Из каталога `delta_service` выполните:
+
+```powershell
+python -B -m delta.integration_cli --smoke
+python -B -m unittest discover -s tests -v
+```
+
+Smoke поднимает временные HTTP-двойники legacy и PR #3 на loopback и
+показывает служебные подсказки, рейтинг, отказ и нерешённый исход без PUT.
+[Конфигурация, команды и примеры payload](docs/DELTA_03A_INTEGRATION.md)
