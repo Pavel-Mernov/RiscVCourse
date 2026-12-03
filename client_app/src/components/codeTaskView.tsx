@@ -99,7 +99,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         tests } : Props) => {
 
     const availableLanguages = codeLanguages.filter(({ id }) => !languages?.length || languages.includes(id))
-    const [preferredLanguage, setPreferredLanguage] = useState('')
+    const [preferredLanguage, setPreferredLanguage] = useLocalStorage(`tasks:${taskId}:language`, '')
     const language = availableLanguages.find(({ id }) => id === preferredLanguage)?.id ?? availableLanguages[0]?.id
     const [textAnswer, setTextAnswer] = useLocalStorage(`tasks:${taskId}:textAnswer`, '')
 

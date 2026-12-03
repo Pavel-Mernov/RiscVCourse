@@ -121,7 +121,7 @@ export default function TaskPage() {
           {type === 'text' && data &&
             <TextAnswersTaskView taskId={id} taskName={name} taskData={data} />}
           {type === 'code' && data &&
-            <CodeTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.tests ?? []} />}
+            <CodeTaskView key={id} deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.tests ?? []} />}
         </article>
         <aside id="lesson-hints"><StudyHints type={type} /></aside>
       </div>
