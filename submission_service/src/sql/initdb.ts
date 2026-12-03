@@ -1,4 +1,7 @@
-import { Client, Pool } from 'pg'
+import type { Client, Pool } from 'pg'
+import { submissionLanguages } from '../Submission'
+
+const allowedLanguages = submissionLanguages.map(language => `'${language}'`).join(', ')
 
 const script = `
     CREATE TABLE IF NOT EXISTS submissions (
@@ -11,6 +14,18 @@ const script = `
     points           NUMERIC,
     CONSTRAINT verdict_check CHECK (verdict IN ('OK', 'WA', 'RE', 'TL', 'IG') OR verdict IS NULL)
     );
+    ALTER TABLE submissions ADD COLUMN IF NOT EXISTS language TEXT;
+    DO $$
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = 'submissions'::regclass AND conname = 'submission_language_check'
+        ) THEN
+            ALTER TABLE submissions ADD CONSTRAINT submission_language_check
+                CHECK (language IN (${allowedLanguages}));
+        END IF;
+    END;
+    $$;
 `
 
 export async function initDB(connection : Pool | Client) {

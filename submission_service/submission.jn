@@ -1,0 +1,100 @@
+type Query = { taskId?: any, userId?: any }
+type Body = { task_id?: any, student_id?: any, text?: any, language?: any, verdict?: any, points?: any }
+type Bridge = {
+    isString: (value: any) => boolean,
+    validSubmission: (value: Body) => boolean,
+    hasVerdict: (value: any) => boolean,
+    validVerdict: (value: any) => boolean,
+    validUpdatedVerdict: (value: any) => boolean,
+    validLanguage: (value: any) => boolean,
+    validPoints: (value: any) => boolean,
+    asText: (value: any) => string,
+    newId: () => string,
+    now: () => string,
+    submissionText: (value: any, language: any) => any,
+    numericPoints: (value: any) => any,
+    forTask: (taskId: any, userId: any) => Promise<any>,
+    bestPoints: (submissions: any) => number?,
+    find: (id: string) => Promise<any>,
+    insert: (submission: any) => Promise<any>,
+    update: (id: string, verdict: any, points: any) => Promise<number>,
+    remove: (id: string) => Promise<any>
+}
+
+type Result = { status: number, body: any }
+
+fun fail(status: number, message: string): Result =
+    return { status, body: { error: message } }
+
+fun queryError(query: Query, db: Bridge): string =
+    if !db.isString(query.taskId)
+        return 'Invalid or missing taskId'
+    if !db.isString(query.userId)
+        return 'Invalid or missing userId'
+    return ''
+
+export fun list(query: Query, db: Bridge): Promise<Result> =
+    let error = queryError(query, db)
+    if error != ''
+        return fail(400, error)
+    let submissions = await db.forTask(query.taskId, query.userId)
+    return { status: 200, body: submissions }
+
+export fun points(query: Query, db: Bridge): Promise<Result> =
+    let error = queryError(query, db)
+    if error != ''
+        return fail(400, error)
+    let submissions = await db.forTask(query.taskId, query.userId)
+    let best = db.bestPoints(submissions)
+    if best == null
+        return { status: 200, body: {} }
+    return { status: 200, body: { points: best } }
+
+export fun getOne(id: string, db: Bridge): Promise<Result> =
+    let submission = await db.find(id)
+    if submission == null
+        return fail(404, 'Submission not found')
+    return { status: 200, body: submission }
+
+export fun create(body: Body, db: Bridge): Promise<Result> =
+    if !db.validSubmission(body)
+        return fail(400, 'Invalid input data')
+    if body.verdict != null
+        if !db.validVerdict(body.verdict)
+            return fail(400, 'Invalid verdict value: ' + db.asText(body.verdict))
+    if !db.validLanguage(body.language)
+        return fail(400, 'Invalid language value')
+    if !db.validPoints(body.points)
+        return fail(400, 'Недопустимое значение points: ' + db.asText(body.points))
+
+    let submission = {
+        submission_id: db.newId(),
+        task_id: body.task_id,
+        student_id: body.student_id,
+        timestamp: db.now(),
+        text: db.submissionText(body.text, body.language),
+        language: body.language,
+        verdict: body.verdict,
+        points: db.numericPoints(body.points)
+    }
+    await db.insert(submission)
+    return { status: 201, body: submission }
+
+export fun setVerdict(id: string, body: Body, db: Bridge): Promise<Result> =
+    if !db.hasVerdict(body.verdict)
+        return fail(400, 'Поле verdict обязательно')
+    if !db.validUpdatedVerdict(body.verdict)
+        return fail(400, 'Недопустимое значение verdict')
+    if !db.validPoints(body.points)
+        return fail(400, 'Недопустимое значение points: ' + db.asText(body.points))
+    let updated = await db.update(id, body.verdict, db.numericPoints(body.points))
+    if updated == 0
+        return fail(404, 'Submission не найден')
+    return { status: 200, body: { message: 'PUT /submissions/' + id + '/verdict. Verdict: ' + db.asText(body.verdict) + '. Вердикт обновлен' } }
+
+export fun remove(id: string, db: Bridge): Promise<Result> =
+    let submission = await db.find(id)
+    if submission == null
+        return fail(404, 'Submission not found. id: ' + id)
+    await db.remove(id)
+    return { status: 204, body: { message: 'DELETE /submissions/' + id + '. Deletion sucessful' } }

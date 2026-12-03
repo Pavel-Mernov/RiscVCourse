@@ -21,10 +21,7 @@ spec:
         io.kompose.service: submission-service
     spec:
       containers:
-        - args:
-            - node
-            - dist/index.js
-          env:
+        - env:
             - name: NODE_ENV
               value: production
             - name: DB_HOST

@@ -58,6 +58,9 @@ components:
   securitySchemes:
     bearerAuth: {"type":"http","scheme":"bearer","bearerFormat":"JWT"}
   schemas:
+    Language:
+      type: string
+      enum: [riscv, asm, python3, js, ts, jn, java, kotlin, c, 'c++', 'c#', php, go, rust]
     Submission:
       type: "object"
       required: ["submission_id","timestamp","task_id","student_id","text"]
@@ -67,6 +70,7 @@ components:
         task_id: {"type":"string"}
         student_id: {"type":"string"}
         text: {"oneOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]}
+        language: {"$ref":"#/components/schemas/Language"}
         verdict: {"type":"string","enum":["OK","WA","RE","TL","IG","PS"],"nullable":true}
         points: {"type":"number","minimum":0,"nullable":true}
     SubmissionCreate:
@@ -76,6 +80,7 @@ components:
         task_id: {"type":"string"}
         student_id: {"type":"string"}
         text: {"oneOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]}
+        language: {"$ref":"#/components/schemas/Language"}
         verdict: {"type":"string","enum":["OK","WA","RE","TL","IG"]}
         points: {"oneOf":[{"type":"number","minimum":0},{"type":"string"}],"description":"Число или его строковое представление."}
     VerdictUpdate:

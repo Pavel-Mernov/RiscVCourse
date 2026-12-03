@@ -20,6 +20,7 @@ export interface Submission {
   student_id: string;
   timestamp: string; // ISO string
   text: string | string[];
+  language?: typeof codeLanguages[number]['id'];
   verdict?: Verdict | undefined;
   points?: number;
 }
@@ -652,7 +653,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                     Посылки:
                 </Typography>
 
-                    <SubmissionsTable taskName={taskName} submissions={submissions} showContent={isUserValidTeacher() || attempts !== 1} />
+                    <SubmissionsTable taskName={taskName} submissions={submissions} showLanguage showContent={isUserValidTeacher() || attempts !== 1} />
                 </Stack>
                 
             }

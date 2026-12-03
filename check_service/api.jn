@@ -110,13 +110,18 @@ fun handleCheck(request: Request): Promise<any> =
     if task.answer_type == 'code'
         verdict = await checkCode(task, request.body)
 
+    let submissionLanguage: Language | null = null
+    if task.answer_type == 'code'
+        submissionLanguage = request.body.language ?? 'riscv'
+
     let submission = await requestJson(submissionUrl() + '/api/internal/submissions', {
         method: 'POST',
         headers: { 'X-Internal-Token': internalToken() },
         body: {
             task_id: taskId,
             student_id: studentId,
-            text: submissionText(request.body, task)
+            text: submissionText(request.body, task),
+            language: submissionLanguage
         }
     })
     if submission.error != null

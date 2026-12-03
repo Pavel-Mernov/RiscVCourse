@@ -1,17 +1,26 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, TableContainer, Paper, Table, TableHead, TableRow, TableCell, TableBody } from "@mui/material"
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Pagination, TableContainer, Paper, Table, TableHead, TableRow, TableCell, TableBody } from "@mui/material"
 import { useId, useState } from "react"
 import type { Submission } from "./codeTaskView"
 import { blue, green, red } from "@mui/material/colors"
+import { codeLanguages } from './codeLanguages'
 
 type Props = {
     taskName : string
     submissions : Submission[]
     showContent: boolean
+    showLanguage?: boolean
 }
 
-export default ({ taskName, submissions, showContent } : Props) => {
+const pageSize = 10
+const languageLabels = new Map<string, string>(codeLanguages.map(({ id, label }) => [id, label]))
+
+export default ({ taskName, submissions, showContent, showLanguage = false } : Props) => {
     const [selected, setSelected] = useState<Submission | null>(null)
+    const [requestedPage, setPage] = useState(1)
     const titleId = useId()
+    const pageCount = Math.ceil(submissions.length / pageSize)
+    const page = Math.min(requestedPage, Math.max(1, pageCount))
+    const visible = submissions.slice((page - 1) * pageSize, page * pageSize)
 
     return (<>
             <TableContainer
@@ -38,6 +47,11 @@ export default ({ taskName, submissions, showContent } : Props) => {
                     >
                         Задача
                     </TableCell>
+                    {showLanguage && (
+                        <TableCell sx={{ fontWeight: 'bold', fontSize: '24px', backgroundColor: '#e0e0e0' }}>
+                            Язык
+                        </TableCell>
+                    )}
                     <TableCell
                         sx={{
                             fontWeight: 'bold',
@@ -76,17 +90,18 @@ export default ({ taskName, submissions, showContent } : Props) => {
                 </TableRow>
                 </TableHead>
                 <TableBody>
-                { submissions.map((submission, index) => {
-                    const { timestamp, verdict, points } = submission
+                { visible.map((submission, index) => {
+                    const { timestamp, verdict, points, language } = submission
                     return (
                     <TableRow
                     key={submission.submission_id}
                     sx={{
                         borderTop: index === 0 ? '1px solid #444' : undefined,
-                        borderBottom: index === submissions.length - 1 ? '1px solid #444' : undefined,
+                        borderBottom: index === visible.length - 1 ? '1px solid #444' : undefined,
                     }}
                     >
                     <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >{taskName.length > 20 ? taskName.slice(0, 17) + '...' : taskName}</TableCell>
+                    {showLanguage && <TableCell>{language ? languageLabels.get(language) ?? language : '—'}</TableCell>}
                     <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >{new Intl.DateTimeFormat('ru-RU', {
                             timeZone: 'Europe/Moscow',
                             dateStyle: 'medium',
@@ -113,6 +128,8 @@ export default ({ taskName, submissions, showContent } : Props) => {
                 </TableBody>
             </Table>
             </TableContainer>
+            {pageCount > 1 && <Pagination count={pageCount} page={page} onChange={(_, value) => setPage(value)}
+                aria-label="Страницы посылок" size="small" sx={{ display: 'flex', justifyContent: 'center', mt: 2 }} />}
             {showContent && (
                 <Dialog open={selected !== null} onClose={() => setSelected(null)} aria-labelledby={titleId} fullWidth maxWidth="md">
                     <DialogTitle id={titleId}>Содержимое посылки</DialogTitle>

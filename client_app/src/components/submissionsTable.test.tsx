@@ -34,3 +34,19 @@ it('omits the content column when viewing is disabled', () => {
     expect(screen.queryByRole('button', { name: 'Смотреть' })).toBeNull()
     expect(screen.getByText('OK')).toBeTruthy()
 })
+
+it('shows language only when enabled and paginates eleven submissions', () => {
+    const submissions = Array.from({ length: 11 }, (_, index) => ({
+        ...first, submission_id: String(index), ...(index === 10 ? { language: 'rust' as const } : {}),
+    }))
+    render(<SubmissionsTable taskName="Сумма" submissions={submissions} showLanguage showContent={false} />)
+
+    expect(screen.getByRole('columnheader', { name: 'Язык' })).toBeTruthy()
+    expect(screen.getAllByRole('row')).toHaveLength(11)
+    expect(screen.getAllByText('—')).toHaveLength(10)
+    expect(screen.queryByText('Rust')).toBeNull()
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Страницы посылок' })).getByText('2'))
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByText('Rust')).toBeTruthy()
+})

@@ -1,12 +1,12 @@
 {
   "name": "submission_service",
   "version": "1.0.0",
-  "description": "",
+  "description": "RiscVCourse submission service written in JunoScript",
   "type": "module",
-  "main": "src/index.ts",
+  "main": "api.jn",
   "scripts": {
     "build": "tsc && tsc-esm-fix dist",
-    "start": "node dist/index.js",
+    "start": "junode api.jn",
     "test": "jest",
     "test:coverage": "jest --coverage"
   },
@@ -27,6 +27,7 @@
     "tsc-esm-fix": "^3.1.2"
   },
   "dependencies": {
+    "@junoscript/juno": "0.1.3",
     "@types/typescript": "^0.4.29",
     "cors": "^2.8.6",
     "dotenv": "^17.2.3",

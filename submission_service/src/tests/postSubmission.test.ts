@@ -29,6 +29,22 @@ const mockRes = () => {
   return res;
 };
 
+test('stores the programming language and preserves code whitespace', async () => {
+    (uuidv4 as jest.Mock).mockReturnValue('new-submission-id');
+    const text = '    print(42)\n';
+    const res = mockRes();
+    await PostSubmissionHandler(mockReq({ task_id: 'task', student_id: 'user', text, language: 'python3' }), res);
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(createSubmission).toHaveBeenCalledWith(expect.objectContaining({ language: 'python3', text }), expect.anything());
+});
+
+test('rejects an unknown submission language', async () => {
+    const res = mockRes();
+    await PostSubmissionHandler(mockReq({ task_id: 'task', student_id: 'user', text: 'code', language: 'unknown' }), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Invalid language value' });
+});
+
 describe('POST /api/submission', () => {
 
     test('возвращает 400 если text пустой', async () => {

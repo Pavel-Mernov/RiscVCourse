@@ -1,10 +1,10 @@
-import { Client, Pool } from "pg";
+import type { Client, Pool } from "pg";
 
 export async function deleteSubmission(submission_id : string, connection : Pool | Client) {
     const query = `
     DELETE FROM submissions
-    WHERE submission_id = '${submission_id}';    
+    WHERE submission_id = $1;
     `
 
-    await connection.query(query)
+    await connection.query(query, [submission_id])
 }

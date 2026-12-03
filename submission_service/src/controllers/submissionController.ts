@@ -1,279 +1,90 @@
-import logger from "../logger/logger";
-import { getSubmissions } from "../sql/getSubmissions";
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { runBuiltModule } from '@junoscript/juno'
+import type { Request, Response } from 'express'
+import { v4 as uuidv4 } from 'uuid'
+import { submissionLanguages, type Submission, type Verdict } from '../Submission'
+import logger from '../logger/logger'
+import { createSubmission } from '../sql/createSubmission'
+import { deleteSubmission } from '../sql/deleteSubmission'
+import { getSubmissions } from '../sql/getSubmissions'
+import { sqlPool } from '../sql/sqlPool'
+import { updateVerdict } from '../sql/updateVerdict'
 
-import { v4 as uuidv4 } from 'uuid';
-import { sqlPool } from "../sql/sqlPool";
-import { createSubmission } from "../sql/createSubmission";
-import { updateVerdict } from "../sql/updateVerdict";
-import { response } from "express";
-import { deleteSubmission } from "../sql/deleteSubmission";
+type Result = { status: number; body: unknown }
+type JunoHandler = (...args: unknown[]) => Promise<Result>
+type HandlerRequest = Partial<Pick<Request, 'body' | 'query' | 'params' | 'method' | 'path'>>
 
-// Типы
-export type Verdict = 'OK' | 'WA' | 'RE' | 'TL' | 'IG' | 'PS';
+const sourcePath = resolve('submission.jn')
+const handlers = runBuiltModule(readFileSync(sourcePath, 'utf8'), sourcePath) as Record<
+    'list' | 'points' | 'getOne' | 'create' | 'setVerdict' | 'remove', JunoHandler
+>
 
-export interface Submission {
-  submission_id: string;
-  task_id: string;
-  student_id: string;
-  timestamp: string; // ISO string
-  text: string | string[];
-  verdict?: Verdict | undefined;
-  points?: number | undefined;
+const verdicts = new Set<unknown>(['OK', 'WA', 'RE', 'TL', 'IG'])
+const languages = new Set<unknown>(submissionLanguages)
+
+function validSubmission(body: Record<string, unknown>) {
+    const { task_id, student_id, text, language } = body
+    if (typeof task_id !== 'string' || typeof student_id !== 'string') return false
+    if (typeof text === 'string') return text.trim().length > 0
+    return language == null && Array.isArray(text) && text.length > 0 && text.every(item => typeof item === 'string')
 }
 
-type SubmissionCreate = Omit<Submission, 'submission_id' | 'timestamp'>
-
-interface Response {
-    status : (code : number) => Response 
-    json : (obj : any) => Response
+function validPoints(value: unknown) {
+    if (value == null) return true
+    return (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value)) && Number(value) >= 0
 }
 
-
-
-// GET /api/submissions?taskId=&userId=
-export const getSubmissionHandler = async (req : any, res : any) => {
-
-  const { taskId, userId } = req.query;
-  
-  const logMessage = 'GET /api/submissions. Task id: ' + taskId + ' user Id: ' + userId
-  logger.info(logMessage)
-
-  if (typeof taskId !== 'string') {
-    const error = 'Invalid or missing taskId'
-
-    logger.error(error)
-    return res.status(400).json({ error });
-  }
-  
-  if (typeof userId !== 'string') {
-    const error = 'Invalid or missing userId'
-
-    return res.status(400).json({ error });
-  }
-
-  const submissions = await getSubmissions()
-
-  // Фильтрация по task_id и student_id (userId)
-  const result = submissions.filter(
-    (s) => s.task_id === taskId && s.student_id === userId
-  );
-
-  logger.info(logMessage + '. Status: OK')
-  res.json(result);
-}
-
-// GET /api/points?taskId=&userId=
-export const getPointsHandler = async (req : any, res : any) => {
-
-  const { taskId, userId } = req.query;
-  
-  const logMessage = 'GET /api/points. Task id: ' + taskId + ' user Id: ' + userId
-  logger.info(logMessage)
-
-  if (typeof taskId !== 'string') {
-    const error = 'Invalid or missing taskId'
-
-    logger.error(error)
-    return res.status(400).json({ error });
-  }
-  
-  if (typeof userId !== 'string') {
-    const error = 'Invalid or missing userId'
-
-    return res.status(400).json({ error });
-  }
-
-  const submissions = await getSubmissions()
-
-  // Фильтрация по task_id и student_id (userId)
-  const pointsForSubmissions = submissions.filter(
-    (s) => s.task_id === taskId && s.student_id === userId
-  )
-  .map(s => s.points ?? undefined);
-
-  let points : number | undefined = undefined
-
-  if (!pointsForSubmissions.every(p => p === undefined)) {
-    points = Math.max(...pointsForSubmissions.filter(p => p !== undefined) as number[])
-  }
-
-  logger.info(logMessage + '. Status: OK')
-  res.json({ points });
-}
-
-// POST /api/submissions
-export const PostSubmissionHandler = async (req : any, res : any) => {
-
-  try {
-      const body = req.body ?? {};
-      const { task_id, student_id, text, verdict, points } = body;
-
-      const queryMessage = 'POST /api/submissions. Body: ' + JSON.stringify(body)
-      logger.info(queryMessage)
-
-      if (
-        typeof task_id !== 'string' ||
-        typeof student_id !== 'string' ||
-        (typeof text !== 'string' && (!Array.isArray(text) || typeof text[0] !== 'string')) ||
-        (typeof text === 'string' && text.trim() === '')
-      ) {
-        const error = 'Invalid input data'
-
-        logger.error(error)
-        return res.status(400).json({ error });
-      }
-
-      const validVerdicts: Verdict[] = ['OK', 'WA', 'RE', 'TL', 'IG'];
-      if (verdict && !validVerdicts.includes(verdict)) {
-
-        const error = 'Invalid verdict value: ' + verdict
-
-        logger.error(error)
-        return res.status(400).json({ error });
-      }
-
-    if ((typeof points !== 'undefined' && typeof points !== 'number' && isNaN(Number(points))) || 
-        (typeof points == 'number' && points < 0) ||
-        (typeof points == 'string' && !isNaN(Number(points)) && Number(points) < 0)
-      ) {
-
-        const error = 'Недопустимое значение points: ' + points;
-
-        logger.error(error)
-        return res.status(400).json({ error })
-
-      }
-
-      const numericPoints = typeof points == 'string' ? Number(points) : points      
-
-      const newSubmission: Submission = {
-        submission_id: uuidv4(),
-        task_id,
-        student_id,
-        text: Array.isArray(text) ? text.map(str => str.trim()) : text.trim(),
-        timestamp: new Date().toISOString(),
-        verdict,
-        points : numericPoints
-      };
-
-      await createSubmission(newSubmission, sqlPool);
-
-      logger.info(queryMessage + '. Status: OK')
-      res.status(201).json(newSubmission);
-  }
-  catch (err : any) {
-    res.status(500).json({ error : (err as Error).message })
-  }
-}
-
-// PUT /api/submissions/{id}/verdict
-export const putSubmission = async (req: any, res: Response) => {
-  const submission_id = req.params.id;
-  const { verdict, points } = (req.body ?? {}) as { verdict?: Verdict, points ?: string | number };
-
-  const requestMessage = 'PUT /submissions/' + submission_id + '/verdict. Verdict: ' + verdict
-  logger.info(requestMessage)
-
-  if (!verdict) {
-    const error = 'Поле verdict обязательно'
-
-    logger.error(error)
-    return res.status(400).json({ error });
-  }
-  if (!['OK', 'WA', 'RE', 'TL', 'IG', 'PS'].includes(verdict)) {
-    const error = 'Недопустимое значение verdict'
-
-    logger.error(error)
-    return res.status(400).json({ error });
-  }
-
-  if ((typeof points !== 'undefined' && typeof points !== 'number' && isNaN(Number(points))) || 
-      (typeof points == 'number' && points < 0) ||
-      (typeof points == 'string' && !isNaN(Number(points)) && Number(points) < 0)
-    ) {
-
-    const error = 'Недопустимое значение points: ' + points;
-
-    logger.error(error)
-    return res.status(400).json({ error })
-
-  }
-
-  const numericPoints = typeof points == 'string' ? Number(points) : points
-
-  try {
-    const result = await updateVerdict(submission_id, verdict, numericPoints, sqlPool);
-
-    if (result === 0) {
-      const error = 'Submission не найден'
-
-      logger.error(error)
-      return res.status(404).json({ error });
+function bestPoints(submissions: Submission[]) {
+    let best: number | undefined
+    for (const { points } of submissions) {
+        if (points != null && (best === undefined || Number(points) > best)) best = Number(points)
     }
-
-    const finalMessage = requestMessage + '. Вердикт обновлен'
-    
-    logger.info(finalMessage)
-    res.json({ message: finalMessage });
-
-  } catch (err) {
-
-    const error = 'Внутренняя ошибка сервера: ' + (err as Error).message
-
-    logger.error(error);
-    res.status(500).json({ error });
-  }
+    return best
 }
 
-// GET /api/submission/{id}
-export const getSubmissionById = async (req : any, res : any) => {
-  const id = req.params.id;
-
-  const requestMessage = 'GET /submission/' + id
-  logger.info(requestMessage)
-
-  const submissions = await getSubmissions(sqlPool)
-
-  const submission = submissions.find((s) => s.submission_id === id);
-  if (!submission) {
-    const error = 'Submission not found'
-
-    logger.error(error)
-    return res.status(404).json({ error });
-  }
-
-  logger.info(requestMessage + '. Status: OK')
-  res.json(submission);
+const bridge = {
+    isString: (value: unknown) => typeof value === 'string',
+    forTask: async (taskId: string, userId: string) => (await getSubmissions()).filter(
+        item => item.task_id === taskId && item.student_id === userId,
+    ),
+    find: async (id: string) => (await getSubmissions(sqlPool)).find(item => item.submission_id === id),
+    newId: () => uuidv4(),
+    now: () => new Date().toISOString(),
+    insert: (submission: Submission) => createSubmission(submission, sqlPool),
+    update: (id: string, verdict: Verdict, points?: number) => updateVerdict(id, verdict, points, sqlPool),
+    remove: (id: string) => deleteSubmission(id, sqlPool),
+    validSubmission,
+    hasVerdict: (value: unknown) => Boolean(value),
+    validVerdict: (value: unknown) => verdicts.has(value),
+    validUpdatedVerdict: (value: unknown) => verdicts.has(value) || value === 'PS',
+    validLanguage: (value: unknown) => value == null || languages.has(value),
+    validPoints,
+    numericPoints: (value: unknown) => typeof value === 'string' ? Number(value) : value,
+    submissionText: (text: string | string[], language: unknown) => Array.isArray(text)
+        ? text.map(item => item.trim()) : language == null ? text.trim() : text,
+    asText: String,
+    bestPoints,
 }
 
-// DELETE /api/submissions/{id}
-export const deleteSubmissionHandler = async (req : any, res : any) => {
-  const id = req.params.id;
-  
-  const requestMessage = 'DELETE /submissions/' + id
-  logger.info(requestMessage)
-
-
-  const submissions = await getSubmissions(sqlPool)
-
-  const index = submissions.findIndex((s) => s.submission_id === id);
-  if (index === -1) {
-    const error = 'Submission not found. id: ' + id
-
-    logger.error(error)
-    return res.status(404).json({ error });
-  }
-
-  try {
-    await deleteSubmission(id, sqlPool)
-
-    const message = requestMessage + '. Deletion sucessful'
-    logger.info(message)
-    res.status(204).json({ message });
-  } catch (err : any) {
-    const error = err.message
-    
-    logger.error(error)
-    res.status(500).json({ error })
-  }
+function adapt(name: keyof typeof handlers, args: (request: HandlerRequest) => unknown[], errorPrefix = '') {
+    return async (request: HandlerRequest, response: Response) => {
+        try {
+            const result = await handlers[name](...args(request), bridge)
+            return response.status(result.status).json(JSON.parse(JSON.stringify(result.body, (key, value) =>
+                name === 'create' && value === null && ['language', 'verdict', 'points'].includes(key) ? undefined : value,
+            )))
+        } catch (cause) {
+            const message = cause instanceof Error ? cause.message : String(cause)
+            logger.error(`${request.method} ${request.path}: ${message}`)
+            return response.status(500).json({ error: errorPrefix + message })
+        }
+    }
 }
+
+export const getSubmissionHandler = adapt('list', request => [request.query ?? {}])
+export const getPointsHandler = adapt('points', request => [request.query ?? {}])
+export const getSubmissionById = adapt('getOne', request => [request.params?.id])
+export const PostSubmissionHandler = adapt('create', request => [request.body ?? {}])
+export const putSubmission = adapt('setVerdict', request => [request.params?.id, request.body ?? {}], 'Внутренняя ошибка сервера: ')
+export const deleteSubmissionHandler = adapt('remove', request => [request.params?.id])

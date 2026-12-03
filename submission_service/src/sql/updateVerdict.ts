@@ -1,5 +1,5 @@
 import type { Client, Pool } from "pg";
-import type { Verdict } from "../controllers/submissionController";
+import type { Verdict } from "../Submission";
 
 const query = `
     UPDATE submissions SET verdict = $1, points = $2 WHERE submission_id = $3;

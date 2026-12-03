@@ -15,7 +15,9 @@ test.each([
     student_id: 'student',
     timestamp: '2026-12-02T00:00:00Z',
     text,
+    ...(typeof text === 'string' ? { language: 'python3' as const } : {}),
   }, { query } as unknown as Pool)
 
   expect(JSON.parse(query.mock.calls[0][1][4])).toEqual(text)
+  expect(query.mock.calls[0][1][7]).toBe(typeof text === 'string' ? 'python3' : undefined)
 })
