@@ -64,7 +64,11 @@ it('submits source code with the allowed language and displays the saved submiss
   const request = mockCheck('OK', [{
     submission_id: 'old', timestamp: '2026-12-03T00:00:00Z', verdict: 'WA', text: 'print(41)',
   }])
-  render(<CodeTaskView {...task} tests={[]} taskData={{ languages: ['python3'], points: 1 }} />)
+  render(<CodeTaskView {...task} tests={[]} taskData={{
+    languages: ['python3'], points: 1, input_data_format: '**Два числа**', output_data_format: '`Сумма`',
+  }} />)
+  expect(screen.getByText('Два числа').tagName).toBe('STRONG')
+  expect(screen.getByText('Сумма', { selector: 'code' })).toBeTruthy()
   expect(screen.getByRole('combobox', { name: 'Язык решения' }).textContent).toBe('Python 3')
   await screen.findByRole('cell', { name: 'WA' })
   fireEvent.change(screen.getByRole('textbox', { name: 'Введите код' }), { target: { value: 'print(42)' } })

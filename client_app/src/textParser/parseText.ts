@@ -1,10 +1,13 @@
-type InlinePart =
+export type InlinePart =
     | string
-    | { code: string };
+    | { code: string }
+    | { bold: string }
+    | { url: string };
 
 type BlockPart =
     | string
-    | { code: string }
+    | { code: string; language?: string }
+    | { heading: string; level: number }
     | { ul: UlItem[] };
 
 type UlItem =
@@ -13,9 +16,7 @@ type UlItem =
     | { code: string };
 
 export function parseText(input: string): BlockPart[] {
-    const lines = input
-        .split("\n")
-        .map(l => l.trimEnd());
+    const lines = input.split(/\r?\n/);
 
     const result: BlockPart[] = [];
 
@@ -26,6 +27,27 @@ export function parseText(input: string): BlockPart[] {
 
         // пустая строка
         if (!line) {
+            i++;
+            continue;
+        }
+
+        const fence = /^(`{3,})([\w.+#-]*)$/.exec(line);
+        if (fence) {
+            const codeLines: string[] = [];
+            i++;
+            while (i < lines.length) {
+                const closing = /^(`{3,})$/.exec(lines[i].trim());
+                if (closing && closing[1].length >= fence[1].length) break;
+                codeLines.push(lines[i++]);
+            }
+            result.push({ code: codeLines.join("\n"), language: fence[2] || undefined });
+            i++;
+            continue;
+        }
+
+        const heading = /^(#{1,6})\s+(.+)$/.exec(line);
+        if (heading) {
+            result.push({ heading: heading[2], level: Math.max(2, heading[1].length) });
             i++;
             continue;
         }
@@ -127,14 +149,7 @@ export function parseText(input: string): BlockPart[] {
 
                 const parsedInline = parseInline(rawItem);
 
-                if (
-                    parsedInline.length === 1 &&
-                    typeof parsedInline[0] === "string"
-                ) {
-                    items.push(parsedInline[0]);
-                } else {
-                    items.push(parsedInline);
-                }
+                items.push(parsedInline);
 
                 i++;
             }
@@ -155,30 +170,31 @@ export function parseText(input: string): BlockPart[] {
     return result;
 }
 
-function parseInline(text: string): InlinePart[] {
+export function parseInline(text: string): InlinePart[] {
     const result: InlinePart[] = [];
 
-    const regex = /<code>(.*?)<\/code>/gs;
+    const regex = /<code>(.*?)<\/code>|`([^`]+)`|\*\*(.+?)\*\*|(https?:\/\/[^\s<>]+)/g;
 
     let lastIndex = 0;
 
     for (const match of text.matchAll(regex)) {
         const index = match.index ?? 0;
 
-        const before = text.slice(lastIndex, index).trim();
+        const before = text.slice(lastIndex, index);
 
         if (before) {
             result.push(before);
         }
 
-        result.push({
-            code: match[1].trim()
-        });
+        if (match[1] !== undefined) result.push({ code: match[1].trim() });
+        else if (match[2] !== undefined) result.push({ code: match[2] });
+        else if (match[3] !== undefined) result.push({ bold: match[3] });
+        else result.push({ url: match[4] });
 
         lastIndex = index + match[0].length;
     }
 
-    const tail = text.slice(lastIndex).trim();
+    const tail = text.slice(lastIndex);
 
     if (tail) {
         result.push(tail);

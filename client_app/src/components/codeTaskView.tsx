@@ -8,6 +8,7 @@ import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
 import { redirectToLogin } from "../loginUrl"
 import SubmissionsTable from "./submissionsTable"
+import UrlText from "./urlText"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import type { Test, CodeData } from "../types/types"
@@ -274,12 +275,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                         Формат входных данных
                     </Typography>
 
-                    <Typography
-                        variant="body1"                        
-                        fontSize='24px'
-                    >
-                        { input_data_format }
-                    </Typography>
+                    <UrlText fontSize="24px">{input_data_format}</UrlText>
                 </Stack>
             }
 
@@ -295,12 +291,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                         Формат выходных данных
                     </Typography>
 
-                    <Typography
-                        variant="body1"                        
-                        fontSize='24px'
-                    >
-                        { output_data_format }
-                    </Typography>
+                    <UrlText fontSize="24px">{output_data_format}</UrlText>
                 </Stack>
             }
             

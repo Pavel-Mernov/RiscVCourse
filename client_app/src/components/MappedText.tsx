@@ -1,51 +1,22 @@
-import { type TypographyProps, Typography } from "@mui/material";
-import Link from "@mui/material/Link";
-import CodeInTextView from "./CodeInTextView";
+import { Typography } from '@mui/material'
+import Link from '@mui/material/Link'
+import type { InlinePart } from '../textParser/parseText'
+import CodeInTextView from './CodeInTextView'
 
-type MappedTextProps = { 
-  key ?: string | number, 
-  splitParts : (string | { code : string } )[],
-  li ?: boolean
-}
-
-const urlRegex = /(https?:\/\/[^\s]+)/g;
-
-export default ({ li, splitParts } : MappedTextProps) => {
-  const children = splitParts.map((part, i) => {
-
-    if (typeof part == 'object' && 'code' in part) {
-        return <CodeInTextView key={ i } inline>{ part.code }</CodeInTextView>
-    }
-    else if (typeof part == 'string') {
-        if (urlRegex.test(part)) {
-            return (
-                <Link
-                    key={i}
-                    href={part}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    underline="hover"
-                >
-                    {part}
-                </Link>
-            );
-        } else {
-            return part;
-        }
-    }
-  })
-
-  const props : TypographyProps = {
-    children,
-    style : { whiteSpace : 'pre-line' },
-    variant : 'body1',
-    ...(li ? {
-      component : 'li',
-      marginBottom : '5px'
-    } : {
-      marginBottom : '12px'
-    })
-  }
-
-  return <Typography { ...props } />
+export default function MappedText({ splitParts, li, fontSize }: {
+    splitParts: InlinePart[]
+    li?: boolean
+    fontSize?: string
+}) {
+    return <Typography component={li ? 'li' : 'p'} variant="body1" fontSize={fontSize}
+        marginBottom={li ? '5px' : '12px'} sx={{ whiteSpace: 'pre-line' }}>
+        {splitParts.map((part, index) => {
+            if (typeof part === 'string') return part
+            if ('code' in part) return <CodeInTextView key={index} inline>{part.code}</CodeInTextView>
+            if ('bold' in part) return <strong key={index}>{part.bold}</strong>
+            return <Link key={index} href={part.url} target="_blank" rel="noopener noreferrer" underline="hover">
+                {part.url}
+            </Link>
+        })}
+    </Typography>
 }

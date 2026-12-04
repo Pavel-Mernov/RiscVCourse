@@ -1,66 +1,32 @@
-import { Typography } from "@mui/material";
-import { parseText } from "../textParser/parseText";
-import MappedText from "./MappedText";
-import CodeInTextView from "./CodeInTextView";
+import { Typography } from '@mui/material'
+import { parseInline, parseText } from '../textParser/parseText'
+import MappedText from './MappedText'
+import CodeInTextView from './CodeInTextView'
 
-type Props = {
-    children : string
-}
-
-const urlRegex = /(https?:\/\/[^\s]+)/g;
-
-export default ({ children } : Props) => {
-  const paragraphs = parseText(children);
-
-  
-
-  return (
-    <>
-      { paragraphs.map((para, idx) => {
-        if (typeof para == 'string') {
-          const parts = para.split(urlRegex);
-
-          return <MappedText key={ idx } splitParts={ parts } />
-        }
-        else if ('code' in para) {
-          return <CodeInTextView key={ idx }>{ para.code }</CodeInTextView>
-        }
-        else if ('ul' in para) {
-
-          // console.log('before', para.ul)
-
-          const parts = para.ul.map(li => 
-            typeof li === 'string' 
-            ? 
-            li.split(urlRegex) 
-            :
-            Array.isArray(li) ?
-            li.map(part => typeof part === 'string' ? part.split(urlRegex) : part)
-            .flat()
-            :
-            li 
-          );
-
-          // console.log('after', parts)
-
-          return (
-            <Typography
-              component='ul'
-              key={ idx }
-              marginBlock='12px'
-            >
-              {
-                parts.map((part, i) => (
-                  ('code' in part) ? 
-                  <CodeInTextView key={ i } inline>{ part.code }</CodeInTextView>
-                  :
-                  <MappedText key={ i } splitParts={ part } li /> 
-                ))
-              }
+export default function UrlText({ children, fontSize }: { children: string; fontSize?: string }) {
+    return <>
+        {parseText(children).map((part, index) => {
+            if (typeof part === 'string') {
+                return <MappedText key={index} splitParts={parseInline(part)} fontSize={fontSize} />
+            }
+            if ('heading' in part) {
+                return <Typography key={index} component={`h${part.level}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6'}
+                    variant="h5" marginBlock="16px 8px">
+                    {part.heading}
+                </Typography>
+            }
+            if ('code' in part) {
+                return <CodeInTextView key={index} language={part.language}>{part.code}</CodeInTextView>
+            }
+            return <Typography component="ul" key={index} marginBlock="12px">
+                {part.ul.map((item, itemIndex) => {
+                    if (typeof item === 'object' && 'code' in item) {
+                        return <li key={itemIndex}><CodeInTextView>{item.code}</CodeInTextView></li>
+                    }
+                    return <MappedText key={itemIndex} splitParts={typeof item === 'string' ? parseInline(item) : item}
+                        li fontSize={fontSize} />
+                })}
             </Typography>
-          )
-        }
-      })}
+        })}
     </>
-  );
-};
+}

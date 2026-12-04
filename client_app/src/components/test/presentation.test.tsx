@@ -28,6 +28,25 @@ it('renders task text as links, code and a list', () => {
   expect(screen.getByRole('listitem').textContent).toBe('Первый пункт')
 })
 
+it('renders a Markdown lesson heading, bold label and indented fenced example', () => {
+  const source = [
+    '## Классы и объекты',
+    '**Python:** Пример с `bark()`',
+    '```python',
+    'class Dog:',
+    '    def bark(self):',
+    '        print("woof")',
+    '```',
+  ].join('\n')
+  const { container } = render(<UrlText>{source}</UrlText>)
+  expect(screen.getByRole('heading', { level: 2, name: 'Классы и объекты' })).toBeTruthy()
+  expect(screen.getByText('Python:').tagName).toBe('STRONG')
+  expect(screen.getByText('bark()').tagName).toBe('CODE')
+  expect(container.querySelector('pre code[data-language="python"]')?.textContent).toBe(
+    'class Dog:\n    def bark(self):\n        print("woof")',
+  )
+})
+
 it('reveals each hint in order and removes the button when there are no hints left', () => {
   render(<StudyHints type="code" />)
   expect(screen.queryByRole('listitem')).toBeNull()

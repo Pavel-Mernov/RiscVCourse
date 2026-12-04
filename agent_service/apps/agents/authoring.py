@@ -124,6 +124,14 @@ async def generate(schema, payload):
                     "For a contest with tasks, put all contest fields and the tasks array at the root. "
                     "Preserve supplied IDs only for existing objects. Task tests belong in task_data.tests. "
                     "Use the language of the teacher prompt. Do not invent learner data or permissions."
+                    " For text content in task.text, task_data.input_data_format, and "
+                    "task_data.output_data_format, the supported syntax is plain text with line breaks; "
+                    "# through ###### headings on separate lines (prefer ##); **bold**; inline code in backticks "
+                    "or <code>...</code>; fenced code blocks with triple backticks and an optional language "
+                    "such as python, java or cpp; legacy <code>...</code> blocks; unordered lists starting "
+                    "with '* ' on each line; and standalone HTTP/HTTPS URLs. Preserve indentation in code blocks. "
+                    "Use formatting where useful and encode it inside JSON strings. Do not wrap the JSON response "
+                    "itself in a code block."
                 )},
                 {"role": "user", "content": json.dumps({
                     **payload, "output_schema": schema.model_json_schema(), "output_example": EXAMPLES[schema],
