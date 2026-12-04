@@ -1,3 +1,14 @@
+x-agent-runtime: &agent-runtime
+  image: ${BRAVO_IMAGE:-chiplab-agent:local}
+  env_file:
+    - path: ${BRAVO_ENV_FILE:-./agent_service/.env}
+      required: false
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+  init: true
+  networks: [agent-backend]
+
 services:
   auth-service:
     build: ./auth_service
@@ -120,7 +131,7 @@ services:
         args:
           CONTEST_API_UPSTREAM: http://contest-service:3002/api
       environment:
-        AGENT_API_UPSTREAM: ${AGENT_API_UPSTREAM:-}
+        AGENT_API_UPSTREAM: ${AGENT_API_UPSTREAM:-http://bravo-api:8000}
         AGENT_INTERNAL_SERVICE_TOKEN: ${AGENT_INTERNAL_SERVICE_TOKEN:-}
         AGENT_CONTEST_API: http://contest-service:3002/api
         AGENT_SUBMISSION_API: http://submission-service:3004/api
@@ -315,6 +326,80 @@ services:
       image: redis
       container_name: redis
 
+  agent-db:
+    image: postgres:16-alpine
+    env_file:
+      - path: ${BRAVO_ENV_FILE:-./agent_service/.env}
+        required: false
+    volumes:
+      - agent_postgres:/var/lib/postgresql/data
+    networks:
+      agent-backend:
+        aliases: [db]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER:-postgres}" -d "$${POSTGRES_DB:-postgres}"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  agent-redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - agent_redis:/data
+    networks:
+      agent-backend:
+        aliases: [redis]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  agent-migrate:
+    <<: *agent-runtime
+    build: ./agent_service
+    command: [python, manage.py, migrate, --noinput]
+    depends_on:
+      agent-db: {condition: service_healthy}
+
+  agent-service:
+    <<: *agent-runtime
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${CHIPLAB_PORT:-8010}:8000"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1},bravo-api,agent-service
+    networks:
+      agent-backend: {}
+      default:
+        aliases: [bravo-api]
+    depends_on:
+      agent-migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  agent-worker:
+    <<: *agent-runtime
+    pull_policy: never
+    command: [celery, -A, config.celery, worker, --loglevel=INFO, --concurrency=2]
+    depends_on:
+      agent-migrate: {condition: service_completed_successfully}
+      agent-redis: {condition: service_healthy}
+
+  agent-beat:
+    <<: *agent-runtime
+    pull_policy: never
+    command: [celery, -A, config.celery, beat, --loglevel=INFO, --schedule=/tmp/celerybeat-schedule]
+    depends_on:
+      agent-migrate: {condition: service_completed_successfully}
+      agent-redis: {condition: service_healthy}
+
     # veloclub-bot:
     #  build:
     #    context: ./VeloclubHSEBot
@@ -328,7 +413,15 @@ volumes:
   submission_volumes:
   contest_mongo_data:
   keycloak_db_data:
+  agent_postgres:
+    external: true
+    name: ${AGENT_POSTGRES_VOLUME:-chiplab-agent_postgres}
+  agent_redis:
+    external: true
+    name: ${AGENT_REDIS_VOLUME:-chiplab-agent_redis}
 
 networks:
   default:
+    driver: bridge
+  agent-backend:
     driver: bridge

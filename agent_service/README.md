@@ -90,3 +90,27 @@ docker compose run --rm --no-deps --user root -e TEST_POSTGRES=1 \
 ## Аналитика для защиты
 
 Отчёты `/api/analytics/cohorts/` и `/api/analytics/recovery/` доступны оператору. Первый показывает созревшие когорты по воронке, задержкам и стоимости. Второй сравнивает группы эксперимента с напоминаниями, если задан `RECOVERY_EXPERIMENT`. Сценарий измерений, сравнение DeepSeek с правилом и данные для защиты описаны в [плане аналитики](docs/analytics-evidence.md).
+## Запуск вместе с RiscVCourse
+
+На основной VM используется корневой `docker-compose.yml`. Агент читает
+`agent_service/.env`, а фронтенд обращается к нему по `http://bravo-api:8000`
+в сети основного проекта. `AGENT_INTERNAL_SERVICE_TOKEN` в корневом `.env`
+должен совпадать с `INTERNAL_SERVICE_TOKEN` в `agent_service/.env`.
+
+При переносе существующей установки сохраните тома PostgreSQL и Redis.
+Корневой Compose использует внешние тома `chiplab-agent_postgres` и
+`chiplab-agent_redis`. Если прежний проект использовал другие имена, задайте
+`AGENT_POSTGRES_VOLUME` и `AGENT_REDIS_VOLUME` в корневом `.env`.
+Для новой установки создайте эти два тома перед запуском.
+
+В существующей установке остановите старые процессы и хранилища до запуска
+контейнеров из корневого файла. Выполняйте из корня репозитория:
+
+```sh
+docker compose -f agent_service/compose.yaml -f agent_service/compose.team.yaml +  --project-directory agent_service stop api worker beat &&
+docker compose -f agent_service/compose.yaml -f agent_service/compose.team.yaml +  --project-directory agent_service stop db redis &&
+docker compose up -d --build --wait agent-service agent-worker agent-beat frontend
+```
+
+Проверка из корня: `docker compose exec -T agent-service python manage.py deepseek_check`.
+Отдельный Compose в этом каталоге используется для разработки и тестов.
