@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import DeletionDialog from "../components/deletionDialog";
 import ContestMembers from "../components/ContestMembers";
 import ContestTasks from "../components/ContestTasks";
-import AiPromptAction from "../components/AiPromptAction";
+import AiPromptAction, { contestDeadlineInput, type GeneratedContest } from "../components/AiPromptAction";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useLocalStorage } from "../localStorage/useLocalStorage";
 
@@ -249,6 +249,7 @@ export default () => {
                             description,
                             number,
                             authorized_only,
+                            is_active,
                             deadline : deadlineTimestampTz
                         }
 
@@ -408,7 +409,37 @@ export default () => {
                 >
                     Изменить контест
                 </Button>
-                <AiPromptAction mode="edit" entity="contest" />
+                <AiPromptAction mode="edit" entity="contest"
+                    context={{ contest: { id, title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) } }}
+                    loadTasks={async () => {
+                        const credentials = { headers: { Authorization: `Bearer ${accessToken}` } }
+                        const response = await fetch(`${contestApiUrl}/contests/${encodeURIComponent(id)}/tasks`, credentials)
+                        if (!response.ok) throw new Error('Не удалось загрузить задачи контеста.')
+                        const tasks: { id: string }[] = await response.json()
+                        if (tasks.length > 20) throw new Error('Генерация поддерживает до 20 задач в контексте.')
+                        return Promise.all(tasks.map(async task => {
+                            const result = await fetch(`${contestApiUrl}/tasks/${encodeURIComponent(task.id)}/teacher`, credentials)
+                            if (!result.ok) throw new Error('Не удалось загрузить данные задачи.')
+                            return result.json()
+                        }))
+                    }}
+                    apply={result => {
+                        const generated = result as GeneratedContest
+                        setTitle(generated.title)
+                        setDescription(generated.description ?? '')
+                        setNumber(generated.number)
+                        setAuthorizedOnly(generated.authorized_only ?? authorized_only)
+                        setDeadline(contestDeadlineInput(generated.deadline))
+                        setActive(generated.is_active)
+                        return () => {
+                            setTitle(title)
+                            setDescription(description)
+                            setNumber(number)
+                            setAuthorizedOnly(authorized_only)
+                            setDeadline(deadline)
+                            setActive(is_active)
+                        }
+                    }} />
 
                 <Button 
                     className="editor-delete-button"

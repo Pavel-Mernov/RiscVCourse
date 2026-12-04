@@ -9,7 +9,7 @@ import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
 import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
-import AiPromptAction from "../components/AiPromptAction"
+import AiPromptAction, { type GeneratedTask } from "../components/AiPromptAction"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import { defaultTaskAnswers, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type Test, type TextAnswer } from "../types/types"
@@ -535,7 +535,38 @@ export default () => {
                 >
                     Сохранить Изменения
                 </Button>
-                <AiPromptAction mode="edit" entity="task" />
+                <AiPromptAction mode="edit" entity="task"
+                    context={{ task: {
+                        id, contest_id, name, text, number_in_contest, answer_type,
+                        task_data: answer_type === 'theory' ? undefined : answer_type === 'code'
+                            ? { ...taskAnswers.code, tests } : taskAnswers[answer_type],
+                    } }}
+                    apply={result => {
+                        const task = result as GeneratedTask
+                        const { tests: generatedTests, ...data } = task.task_data ?? {}
+                        setName(task.name)
+                        setText(task.text)
+                        setNumberInContest(task.number_in_contest)
+                        setAnswerType(task.answer_type)
+                        if (task.answer_type !== 'theory') setTaskAnswers({ ...taskAnswers, [task.answer_type]: data })
+                        if (generatedTests || task.answer_type !== 'code') {
+                            const remainingIds = new Set(tests.flatMap(test => test.id ? [test.id] : []))
+                            const nextTests = (generatedTests ?? []).map(({ id, input, expected_output }) => ({
+                                id: id && remainingIds.delete(id) ? id : undefined, input, expected_output,
+                            }))
+                            setTests(nextTests)
+                            setDeletedTests([...deletedTests, ...tests.filter(test => test.id && remainingIds.has(test.id))])
+                        }
+                        return () => {
+                            setName(name)
+                            setText(text)
+                            setNumberInContest(number_in_contest)
+                            setAnswerType(answer_type)
+                            setTaskAnswers(taskAnswers)
+                            setTests(tests)
+                            setDeletedTests(deletedTests)
+                        }
+                    }} />
 
                 <Button 
                     className="editor-delete-button"

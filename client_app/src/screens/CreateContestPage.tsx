@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from "react"
 import ContestMembers, { type ContestMemberLists } from '../components/ContestMembers'
 import ContestTasks from '../components/ContestTasks'
-import AiPromptAction from '../components/AiPromptAction'
-import { CreateTaskForm, type TaskDraft } from './CreateTaskPage'
+import AiPromptAction, { contestDeadlineInput, type GeneratedContest } from '../components/AiPromptAction'
+import { contestDraftTasksKey, type TaskDraft } from './CreateTaskPage'
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext"
@@ -84,22 +84,12 @@ export default function CreateContestPage() {
 }
 
 function CreatedContest({ contestId, token }: { contestId: string; token: string }) {
-    const [addingTask, setAddingTask] = useState(false)
-    const [taskListVersion, setTaskListVersion] = useState(0)
     const contestPath = `/contests/${encodeURIComponent(contestId)}`
     return <Stack className="frame content" spacing={3}>
         <Stack key={contestId} spacing={3} alignSelf='center' className="surface author-form">
             <Typography component="h1" variant="h5">Контест создан</Typography>
             <ContestMembers id={contestId} token={token} />
-            <ContestTasks key={taskListVersion} id={contestId} token={token}
-                onAdd={() => setAddingTask(true)} hideAdd={addingTask} />
-            {addingTask && <CreateTaskForm contestId={contestId} inline={{
-                onCancel: () => setAddingTask(false),
-                onCreated: () => {
-                    setAddingTask(false)
-                    setTaskListVersion(version => version + 1)
-                },
-            }} />}
+            <ContestTasks id={contestId} token={token} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 <Button component={Link} href={contestPath} variant="contained" className="editor-save-button">Открыть контест</Button>
                 <Button component={Link} href={`${contestPath}/edit`} variant="outlined">Изменить контест</Button>
@@ -117,10 +107,9 @@ function CreateContestForm({ token }: { token: string }) {
     const [titleError, setTitleError] = useState(false)
     const [submitError, setSubmitError] = useState('')
     const [saving, setSaving] = useState(false)
-    const [addingDraft, setAddingDraft] = useState(false)
-    const [savedContestId, setSavedContestId] = useState<string>()
-    const [draftTasks, setDraftTasks] = useState<(TaskDraft & { serverId?: string })[]>([])
-    const [members, setMembers] = useState<ContestMemberLists>({ canRead: [], canWrite: [] })
+    const [savedContestId, setSavedContestId, removeSavedContestId] = useLocalStorage<string | undefined>('newContest:savedId', undefined)
+    const [draftTasks, setDraftTasks, removeDraftTasks] = useLocalStorage<(TaskDraft & { serverId?: string })[]>(contestDraftTasksKey, [])
+    const [members, setMembers, removeMembers] = useLocalStorage<ContestMemberLists>('newContest:members', { canRead: [], canWrite: [] })
 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
@@ -192,7 +181,7 @@ function CreateContestForm({ token }: { token: string }) {
 
     const fetchAddContest = async () => {
         setSubmitError('')
-        if (saving || addingDraft || (!savedContestId && !isValid())) return
+        if (saving || (!savedContestId && !isValid())) return
 
         const newContest: Omit<Contest, 'id'> & Partial<ContestMemberLists> = {
             title: title.trim(),
@@ -261,6 +250,11 @@ function CreateContestForm({ token }: { token: string }) {
             removeDeadline()
             removeActive()
             removeNumber()
+            removeSavedContestId()
+            removeDraftTasks()
+            removeMembers()
+            setSavedContestId(undefined)
+            setDraftTasks([])
         } catch (error) {
             setSubmitError(contestId
                 ? `Контест создан. ${error instanceof Error ? error.message : ''} Нажмите «Сохранить задачи», чтобы продолжить.`
@@ -381,14 +375,8 @@ function CreateContestForm({ token }: { token: string }) {
                             </Button>}
                         </li>)}
                     </ul>}
-                    {!addingDraft && !savedContestId && <button className="contest-add-task-link" type="button" disabled={saving}
-                        onClick={() => setAddingDraft(true)}>Добавить задачу</button>}
-                    {addingDraft && <CreateTaskForm authorizedOnly={authorized_only}
-                        inline={{ onCancel: () => setAddingDraft(false), onCreated: () => setAddingDraft(false) }}
-                        onDraft={draft => {
-                            setDraftTasks(current => [...current, draft])
-                            setAddingDraft(false)
-                        }} />}
+                    {!savedContestId && !saving && <Link className="contest-add-task-link"
+                        href="/create-contest/create-task">Добавить задачу</Link>}
                 </section>
 
                 {submitError && <p role="alert">{submitError}</p>}
@@ -403,11 +391,42 @@ function CreateContestForm({ token }: { token: string }) {
                     }}
                     variant="contained"
                     onClick={fetchAddContest}
-                    disabled={saving || addingDraft}
+                    disabled={saving}
                 >
                     {saving ? 'Сохраняем…' : savedContestId ? 'Сохранить задачи' : 'Добавить контест'}
                 </Button>
-                {!savedContestId && <AiPromptAction mode="create" entity="contest" />}
+                {!savedContestId && <AiPromptAction mode="create" entity="contest"
+                    context={{
+                        contest: { title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) },
+                        tasks: draftTasks.map(({ task, tests }) => ({
+                            ...task, task_data: task.answer_type === 'code' ? { ...task.task_data, tests } : task.task_data,
+                        })),
+                    }}
+                    apply={result => {
+                        const generated = result as GeneratedContest
+                        setTitle(generated.title)
+                        setDescription(generated.description ?? '')
+                        setNumber(generated.number)
+                        setAuthorizedOnly(generated.authorized_only ?? authorized_only)
+                        setDeadline(contestDeadlineInput(generated.deadline))
+                        setActive(generated.is_active)
+                        if (generated.tasks) setDraftTasks(generated.tasks.map(task => {
+                            const { tests = [], ...taskData } = task.task_data ?? {}
+                            return { task: {
+                                name: task.name, text: task.text, number_in_contest: task.number_in_contest,
+                                answer_type: task.answer_type, task_data: task.answer_type === 'theory' ? undefined : taskData as TaskDraft['task']['task_data'],
+                            }, tests: tests.map(({ input, expected_output }) => ({ input, expected_output })) }
+                        }))
+                        return () => {
+                            setTitle(title)
+                            setDescription(description)
+                            setNumber(number)
+                            setAuthorizedOnly(authorized_only)
+                            setDeadline(deadline)
+                            setActive(is_active)
+                            setDraftTasks(draftTasks)
+                        }
+                    }} />}
             </Stack>
         </Stack>
     )

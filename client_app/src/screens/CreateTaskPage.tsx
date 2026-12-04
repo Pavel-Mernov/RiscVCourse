@@ -1,4 +1,4 @@
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { Navigate, useNavigate } from "../navigation"
 import { useAuth } from "../context/AuthContext"
 import { Button, InputLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material"
@@ -7,7 +7,7 @@ import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
 import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
-import AiPromptAction from "../components/AiPromptAction"
+import AiPromptAction, { type GeneratedTask } from "../components/AiPromptAction"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, type Test, type TextAnswer } from "../types/types"
@@ -26,11 +26,34 @@ export default function CreateTaskPage() {
 }
 
 export type TaskDraft = { task: Omit<TaskCreate, 'contest_id'>; tests: Test[] }
+export const contestDraftTasksKey = 'newContest:tasks'
 
-export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
+export function DraftTaskPage() {
+    const router = useRouter()
+    const [error, setError] = useState(false)
+    const [authorizedOnly] = useLocalStorage('newContest:authorized_only', false)
+    return <>
+        {error && <p className="frame" role="alert">Не удалось сохранить черновик в браузере.</p>}
+        <CreateTaskForm authorizedOnly={authorizedOnly} onCancel={() => router.replace('/create-contest')}
+            onDraft={draft => {
+                try {
+                    const stored = localStorage.getItem(contestDraftTasksKey)
+                    const tasks: TaskDraft[] = stored ? JSON.parse(stored) : []
+                    localStorage.setItem(contestDraftTasksKey, JSON.stringify([...tasks, draft]))
+                } catch {
+                    setError(true)
+                    return false
+                }
+                router.replace('/create-contest')
+                return true
+            }} />
+    </>
+}
+
+function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
     contestId?: string
-    inline?: { onCancel: () => void; onCreated: () => void }
-    onDraft?: (draft: TaskDraft) => void
+    onCancel?: () => void
+    onDraft?: (draft: TaskDraft) => boolean
     authorizedOnly?: boolean
 }) {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
@@ -38,21 +61,22 @@ export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
     const [contestFound, setContestFound] = useState<boolean | null>(null)
     const [savedContestAuthorizedOnly, setContestForAuthorizedOnly] = useState(false)
     const isContestForAuthorizedOnly = authorizedOnly ?? savedContestAuthorizedOnly
+    const draftKey = onDraft ? 'newContestTask' : 'newTask'
 
     const [number_in_contest, setNumberInContest, removeNumberInContest] 
-        = useLocalStorage<number | undefined>('newTask:number_in_contest', undefined)
+        = useLocalStorage<number | undefined>(draftKey + ':' + 'number_in_contest', undefined)
 
-    const [name, setName, removeName] = useLocalStorage('newTask:name', '')
+    const [name, setName, removeName] = useLocalStorage(draftKey + ':' + 'name', '')
     const [nameError, setNameError] = useState(false)
 
-    const [text, setText, removeText] = useLocalStorage('newTask:text', '')
+    const [text, setText, removeText] = useLocalStorage(draftKey + ':' + 'text', '')
     const [textError, setTextError] = useState(false)
 
-    const [answer_type, setAnswerType, removeAnswerType] = useLocalStorage<AnswerType>('newTask:answer_type', 'theory')
+    const [answer_type, setAnswerType, removeAnswerType] = useLocalStorage<AnswerType>(draftKey + ':' + 'answer_type', 'theory')
 
-    const [taskAnswers, setTaskAnswers, removeTaskAnswers] = useLocalStorage<TaskAnswers>('newTask:taskAnswers', defaultTaskAnswers)
+    const [taskAnswers, setTaskAnswers, removeTaskAnswers] = useLocalStorage<TaskAnswers>(draftKey + ':' + 'taskAnswers', defaultTaskAnswers)
 
-    const [tests, setTests, removeTests] = useLocalStorage<Test[]>('newTask:tests', [])
+    const [tests, setTests, removeTests] = useLocalStorage<Test[]>(draftKey + ':' + 'tests', [])
 
     const { contestApiUrl } = useServerConnection()
 
@@ -200,7 +224,7 @@ export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
                         }
                         const draftTests = answer_type === 'code' ? tests : []
                         if (onDraft) {
-                            onDraft({ task, tests: draftTests })
+                            if (!onDraft({ task, tests: draftTests })) return
                         } else {
 
                             const url = `${contestApiUrl}/contests/${contestId}/tasks`
@@ -250,29 +274,27 @@ export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
                         removeNumberInContest()
                         removeTests()
 
-                        if (onDraft) return
-                        if (inline) inline.onCreated()
-                        else navigate(-1)
+                        if (!onDraft) navigate(-1)
                     }
 
     return (
         <Stack
-            className={inline ? undefined : "frame content"} spacing={3}
+            className="frame content" spacing={3}
         >
 
 
             <Stack
                 spacing={3}
-                alignSelf={inline ? 'stretch' : 'center'}
-                className={inline ? undefined : "surface author-form"}
+                alignSelf="center"
+                className="surface author-form"
             >
                 <Button
                     variant="outlined"
                     
                     sx={{ maxWidth : '300px', fontWeight : 'bold', fontSize : '18px' }}
-                    onClick={() => { if (inline) inline.onCancel(); else navigate(-1) }}
+                    onClick={() => { if (onCancel) onCancel(); else navigate(-1) }}
                 >
-                    {inline ? 'Отмена' : 'Назад'}
+                    Назад
                 </Button>
 
                 <TextField
@@ -385,7 +407,30 @@ export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
                 >
                     <span className="create-task-button-label">Добавить задачу</span>
                 </Button>
-                <AiPromptAction mode="create" entity="task" />
+                <AiPromptAction mode="create" entity="task"
+                    context={{ task: {
+                        name, text, number_in_contest, answer_type, contest_id: contestId,
+                        task_data: answer_type === 'theory' ? undefined : answer_type === 'code'
+                            ? { ...taskAnswers.code, tests } : taskAnswers[answer_type],
+                    } }}
+                    apply={result => {
+                        const task = result as GeneratedTask
+                        const { tests: generatedTests, ...data } = task.task_data ?? {}
+                        setName(task.name)
+                        setText(task.text)
+                        setNumberInContest(task.number_in_contest)
+                        setAnswerType(task.answer_type)
+                        if (task.answer_type !== 'theory') setTaskAnswers({ ...taskAnswers, [task.answer_type]: data })
+                        if (generatedTests) setTests(generatedTests.map(({ input, expected_output }) => ({ input, expected_output })))
+                        return () => {
+                            setName(name)
+                            setText(text)
+                            setNumberInContest(number_in_contest)
+                            setAnswerType(answer_type)
+                            setTaskAnswers(taskAnswers)
+                            setTests(tests)
+                        }
+                    }} />
             </Stack>
         </Stack>
     )
