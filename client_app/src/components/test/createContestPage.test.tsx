@@ -25,9 +25,37 @@ vi.mock('../../context/ServerConnectionContext', () => ({
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   navigation.query = ''
   navigation.replace.mockReset()
   vi.unstubAllGlobals()
+})
+
+it('keeps existing tasks when DeepSeek returns additions and restores them on undo', async () => {
+  const original = { name: 'Старая задача', text: 'Исходное условие', answer_type: 'theory' }
+  localStorage.setItem('newContest:tasks', JSON.stringify([{ task: original, tests: [] }]))
+  const added = ['Банковский счёт', 'Фигуры', 'Реестр сотрудников'].map(name => ({
+    name, text: 'Реализуйте класс', answer_type: 'code', task_data: { languages: ['c++', 'java'] },
+  }))
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+    title: 'ООП', is_active: true, tasks: added,
+  })))
+  render(<CreateContestPage />)
+  fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+  const dialog = within(screen.getByRole('dialog'))
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Опишите контест' }), {
+    target: { value: 'Добавь 3 задачи по ООП' },
+  })
+  fireEvent.click(dialog.getByRole('checkbox', { name: 'Сгенерировать задачи вместе с контестом' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+  const undo = await screen.findByRole('button', { name: 'Отменить' })
+  const tasks = within(screen.getByRole('region', { name: 'Задачи контеста' }))
+  expect(tasks.getAllByRole('listitem')).toHaveLength(4)
+  expect(tasks.getByText(original.name)).toBeTruthy()
+  expect(tasks.getByText(added[2].name)).toBeTruthy()
+  fireEvent.click(undo)
+  expect(tasks.getAllByRole('listitem')).toHaveLength(1)
+  expect(tasks.getByText(original.name)).toBeTruthy()
 })
 
 it('saves selected roles with the contest and opens task management using the returned ID', async () => {

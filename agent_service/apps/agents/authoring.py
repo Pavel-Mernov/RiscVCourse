@@ -42,7 +42,7 @@ class TaskData(StrictModel):
     tests_shown: int | None = Field(default=None, ge=0)
     input_data_format: str | None = None
     output_data_format: str | None = None
-    tests: list[Test] | None = Field(default=None, max_length=20)
+    tests: list[Test] | None = Field(default=None, max_length=30)
 
 
 class Task(StrictModel):
@@ -122,6 +122,8 @@ async def generate(schema, payload):
                     "matching the supplied output_schema and the structure of output_example. "
                     "Use only keys defined in the schema, including inside each task. "
                     "For a contest with tasks, put all contest fields and the tasks array at the root. "
+                    "When asked to add tasks, return only the new tasks in the tasks array. "
+                    "Treat existing tasks as context and do not repeat them or use omissions to indicate deletion. "
                     "Preserve supplied IDs only for existing objects. Task tests belong in task_data.tests. "
                     "Use the language of the teacher prompt. Do not invent learner data or permissions."
                     " For text content in task.text, task_data.input_data_format, and "

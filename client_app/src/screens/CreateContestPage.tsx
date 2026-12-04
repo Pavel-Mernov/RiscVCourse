@@ -410,13 +410,24 @@ function CreateContestForm({ token }: { token: string }) {
                         setAuthorizedOnly(generated.authorized_only ?? authorized_only)
                         setDeadline(contestDeadlineInput(generated.deadline))
                         setActive(generated.is_active)
-                        if (generated.tasks) setDraftTasks(generated.tasks.map(task => {
+                        const addedTasks = generated.tasks?.map(task => {
                             const { tests = [], ...taskData } = task.task_data ?? {}
                             return { task: {
                                 name: task.name, text: task.text, number_in_contest: task.number_in_contest,
                                 answer_type: task.answer_type, task_data: task.answer_type === 'theory' ? undefined : taskData as TaskDraft['task']['task_data'],
                             }, tests: tests.map(({ input, expected_output }) => ({ input, expected_output })) }
+                        })
+                        const key = (entry: TaskDraft) => JSON.stringify([
+                            entry.task.name.trim(), entry.task.text.trim(), entry.task.answer_type,
+                        ])
+                        const existing = new Set(draftTasks.map(key))
+                        const additions = new Set<TaskDraft>(addedTasks?.filter(entry => {
+                            const signature = key(entry)
+                            if (existing.has(signature)) return false
+                            existing.add(signature)
+                            return true
                         }))
+                        if (additions.size) setDraftTasks(current => [...current, ...additions])
                         return () => {
                             setTitle(title)
                             setDescription(description)
@@ -424,7 +435,7 @@ function CreateContestForm({ token }: { token: string }) {
                             setAuthorizedOnly(authorized_only)
                             setDeadline(deadline)
                             setActive(is_active)
-                            setDraftTasks(draftTasks)
+                            if (additions.size) setDraftTasks(current => current.filter(entry => !additions.has(entry)))
                         }
                     }} />}
             </Stack>
