@@ -104,7 +104,7 @@ export default ({ taskName, submissions, showContent, showLanguage = false } : P
                     }}
                     >
                     <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >{taskName.length > 20 ? taskName.slice(0, 17) + '...' : taskName}</TableCell>
-                    {showLanguage && <TableCell>{language ? languageLabels.get(language) ?? language : '—'}</TableCell>}
+                    {showLanguage && <TableCell sx={{ fontSize: '20px' }}>{language ? languageLabels.get(language) ?? language : '—'}</TableCell>}
                     <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >{new Intl.DateTimeFormat('ru-RU', {
                             timeZone: 'Europe/Moscow',
                             dateStyle: 'medium',

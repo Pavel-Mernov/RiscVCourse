@@ -59,5 +59,7 @@ it('shows language only when enabled and paginates eleven submissions', () => {
 
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Страницы посылок' })).getByText('2'))
     expect(screen.getAllByRole('row')).toHaveLength(2)
-    expect(screen.getByText('Rust')).toBeTruthy()
+    const language = screen.getByRole('cell', { name: 'Rust' })
+    const task = screen.getByRole('cell', { name: 'Сумма' })
+    expect(getComputedStyle(language).fontSize).toBe(getComputedStyle(task).fontSize)
 })
