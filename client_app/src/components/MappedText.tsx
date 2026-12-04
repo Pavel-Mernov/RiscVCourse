@@ -8,7 +8,7 @@ export default function MappedText({ splitParts, li }: {
     li?: boolean
 }) {
     return <Typography component={li ? 'li' : 'p'} variant="body1"
-        marginBottom={li ? '5px' : '12px'} sx={{ fontFamily: 'var(--font-task-text)', whiteSpace: 'pre-line' }}>
+        marginBottom={li ? '5px' : '12px'} style={{ fontFamily: 'var(--font-task-text)' }} sx={{ whiteSpace: 'pre-line' }}>
         {splitParts.map((part, index) => {
             if (typeof part === 'string') return part
             if ('code' in part) return <CodeInTextView key={index} inline>{part.code}</CodeInTextView>

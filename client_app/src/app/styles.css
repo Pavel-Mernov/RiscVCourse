@@ -118,19 +118,13 @@ p { line-height: 1.55; }
 .lesson-page { width: min(100% - 2rem, 90rem); }
 .lesson-workspace { grid-template-columns: minmax(0, 1fr) clamp(15rem, 24vw, 20rem); }
 .lesson-content { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.lesson-content > h1 {
-  font-family: var(--font-task-text);
-  font-size: clamp(1.35rem, 3.5vw, 2.3rem);
-}
+.lesson-content > h1 { font-size: clamp(1.35rem, 3.5vw, 2.3rem); }
 .lesson-content pre { overflow: auto; }
 .task-statement {
   font-family: var(--font-task-text);
   font-size: clamp(1.125rem, 1rem + .4vw, 1.25rem);
   line-height: 1.6;
   overflow-wrap: anywhere;
-}
-.task-statement > :first-child:is(h2, h3, h4, h5, h6) {
-  font-family: var(--font-task-text);
 }
 .task-statement :is(p, ul, li, a) {
   font-family: inherit;
