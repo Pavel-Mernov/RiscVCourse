@@ -97,7 +97,7 @@ export default function TaskPage() {
   const { name, number_in_contest: number, task_data: data, answer_type: type } = task
 
   return (
-    <section className="frame content">
+    <section className="frame content lesson-page">
       <div className="lesson-switch" role="group" aria-label="Раздел задания">
         <button type="button" className="quiet-button" aria-controls="lesson-task" aria-pressed={!showHints}
           onClick={() => setShowHints(false)}>Задание</button>

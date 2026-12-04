@@ -27,7 +27,10 @@ export default ({ taskName, submissions, showContent, showLanguage = false } : P
                 component={Paper}
                 sx={{ width: '100%', margin: 'auto', mt: 4, borderRadius: 2, overflowX: 'auto' }}
             >
-            <Table>
+            <Table sx={{
+                minWidth: showLanguage ? '40rem' : '30rem',
+                '& .MuiTableCell-head': { whiteSpace: 'nowrap' },
+            }}>
                 <TableHead>
                 <TableRow
                     sx={{
@@ -116,7 +119,7 @@ export default ({ taskName, submissions, showContent, showLanguage = false } : P
                     </TableCell>
                     {showContent && (
                         <TableCell>
-                            <Link component="button" type="button" underline="always" onClick={() => setSelected(submission)}>
+                            <Link component="button" type="button" underline="always" sx={{ whiteSpace: 'nowrap' }} onClick={() => setSelected(submission)}>
                                 Смотреть
                             </Link>
                         </TableCell>

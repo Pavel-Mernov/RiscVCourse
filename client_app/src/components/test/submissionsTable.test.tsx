@@ -16,6 +16,17 @@ const second = { ...first, submission_id: 'two', text: ['Первый ответ
 
 afterEach(cleanup)
 
+it('keeps wide submission headers and the view action on one line', () => {
+    render(<SubmissionsTable taskName="Сумма" submissions={[first]} showLanguage showContent />)
+    const table = screen.getByRole('table')
+    expect(getComputedStyle(table).minWidth).toBe('40rem')
+    expect(getComputedStyle(table.parentElement!).overflowX).toBe('auto')
+    for (const header of screen.getAllByRole('columnheader')) {
+        expect(getComputedStyle(header).whiteSpace).toBe('nowrap')
+    }
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Смотреть' })).whiteSpace).toBe('nowrap')
+})
+
 it('opens the content of the chosen submission', () => {
     render(<SubmissionsTable taskName="Сумма" submissions={[first, second]} showContent />)
     expect(screen.getByRole('columnheader', { name: 'Код' })).toBeTruthy()

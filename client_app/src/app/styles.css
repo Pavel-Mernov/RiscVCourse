@@ -114,7 +114,9 @@ p { line-height: 1.55; }
 .lesson-nav ol { display: flex; gap: .45rem; flex-wrap: wrap; }
 .lesson-nav ol a { display: inline-block; text-decoration: none; }
 .lesson-nav ol a[aria-current="step"] { background: var(--teal); color: white; }
-.lesson-content { min-width: 0; display: grid; gap: 1rem; }
+.lesson-page { width: min(100% - 2rem, 90rem); }
+.lesson-workspace { grid-template-columns: minmax(0, 1fr) clamp(15rem, 24vw, 20rem); }
+.lesson-content { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .lesson-content > h1 { font-size: clamp(1.35rem, 3.5vw, 2.3rem); }
 .lesson-content pre { overflow: auto; }
 .task-statement {
@@ -197,7 +199,7 @@ p { line-height: 1.55; }
 .code-field .MuiInputLabel-root { color: #536579; }
 .code-field .MuiInputLabel-root:not(.MuiInputLabel-shrink) { color: #d1dfeb; }
 @media (max-width: 800px) {
-  .hero, .workspace { grid-template-columns: minmax(0, 1fr); }
+  .hero, .workspace, .lesson-workspace { grid-template-columns: minmax(0, 1fr); }
   .lesson-switch { display: flex; gap: .5rem; margin-bottom: .75rem; }
   .lesson-switch [aria-pressed="true"] { color: white; background: var(--teal); }
   .lesson-workspace[data-show-hints="false"] #lesson-hints,
