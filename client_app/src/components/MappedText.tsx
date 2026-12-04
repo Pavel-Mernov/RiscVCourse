@@ -3,12 +3,13 @@ import Link from '@mui/material/Link'
 import type { InlinePart } from '../textParser/parseText'
 import CodeInTextView from './CodeInTextView'
 
-export default function MappedText({ splitParts, li }: {
+export default function MappedText({ splitParts, li, color }: {
     splitParts: InlinePart[]
     li?: boolean
+    color?: string
 }) {
     return <Typography component={li ? 'li' : 'p'} variant="body1"
-        marginBottom={li ? '5px' : '12px'} style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+        marginBottom={li ? '5px' : '12px'} style={{ fontFamily: 'Georgia, "Times New Roman", serif', color }}
         sx={{ whiteSpace: 'pre-line' }}>
         {splitParts.map((part, index) => {
             if (typeof part === 'string') return part

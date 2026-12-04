@@ -9,6 +9,9 @@ export default function UrlText({ children }: { children: string }) {
             if (typeof part === 'string') {
                 return <MappedText key={index} splitParts={parseInline(part)} />
             }
+            if ('plain' in part) {
+                return <MappedText key={index} splitParts={[part.plain]} color="#000" />
+            }
             if ('heading' in part) {
                 return <Typography key={index} component={`h${part.level}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6'}
                     variant="h5" marginBlock="16px 8px">
