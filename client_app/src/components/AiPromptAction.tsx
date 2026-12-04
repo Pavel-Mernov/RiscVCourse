@@ -88,7 +88,8 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             </DialogContent>
             <DialogActions>
                 <Button disabled={pending} onClick={() => setOpen(false)}>Закрыть</Button>
-                <Button variant="contained" type="submit" disabled={pending || !prompt.trim()}>
+                <Button variant="contained" type="submit" disabled={pending || !prompt.trim()}
+                    sx={{ '&&': { fontWeight: 600 } }}>
                     {pending ? 'Генерируем…' : 'Отправить запрос к ИИ'}
                 </Button>
             </DialogActions>
