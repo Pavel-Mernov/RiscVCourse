@@ -30,7 +30,7 @@ afterEach(() => {
 })
 
 it('saves selected roles with the contest and opens task management using the returned ID', async () => {
-  let taskCreated = false
+  const createdTasks: { id: string; name: string }[] = []
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === 'https://auth.example/accounts') return Response.json([{ email: 'student@example.com' }])
     if (url === 'https://auth.example/accounts?role=teacher') return Response.json([{ email: 'editor@example.com' }])
@@ -43,11 +43,13 @@ it('saves selected roles with the contest and opens task management using the re
     if (url === 'https://contest.example/contests/new-contest') return Response.json({ id: 'new-contest' })
     if (url === 'https://contest.example/contests/new-contest/tasks') {
       if (options?.method === 'POST') {
-        expect(JSON.parse(String(options.body))).toMatchObject({ name: 'Сумма', text: 'Сложите числа' })
-        taskCreated = true
-        return Response.json({ id: 'new-task' }, { status: 201 })
+        const body = JSON.parse(String(options.body))
+        expect(body.contest_id).toBe('new-contest')
+        const created = { id: body.name === 'Сумма' ? 'new-task' : 'draft-task', name: body.name }
+        createdTasks.push(created)
+        return Response.json(created, { status: 201 })
       }
-      return Response.json(taskCreated ? [{ id: 'new-task', name: 'Сумма' }] : [])
+      return Response.json(createdTasks)
     }
     throw new Error(`Unexpected request: ${url}`)
   })
@@ -62,11 +64,18 @@ it('saves selected roles with the contest and opens task management using the re
     fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }))
   }
   expect(fetchMock.mock.calls).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите название задачи' }), { target: { value: 'Разность' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите текст задачи' }), { target: { value: 'Вычтите числа' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
+  expect(screen.getByText('Разность')).toBeTruthy()
+  expect(fetchMock.mock.calls).toHaveLength(2)
   fireEvent.click(screen.getByRole('button', { name: 'Добавить контест' }))
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/create-contest?contestId=new-contest'))
 
   navigation.query = 'contestId=new-contest'
   page.rerender(<CreateContestPage />)
+  expect((await screen.findByRole('link', { name: 'Разность' })).getAttribute('href')).toBe('/tasks/draft-task/edit')
   fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
   fireEvent.change(await screen.findByRole('textbox', { name: 'Введите название задачи' }), { target: { value: 'Сумма' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Введите текст задачи' }), { target: { value: 'Сложите числа' } })

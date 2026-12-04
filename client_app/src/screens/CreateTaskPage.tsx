@@ -24,14 +24,19 @@ export default function CreateTaskPage() {
     return <CreateTaskForm key={id} contestId={id} />
 }
 
-export function CreateTaskForm({ contestId, inline }: {
-    contestId: string
+export type TaskDraft = { task: Omit<TaskCreate, 'contest_id'>; tests: Test[] }
+
+export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
+    contestId?: string
     inline?: { onCancel: () => void; onCreated: () => void }
+    onDraft?: (draft: TaskDraft) => void
+    authorizedOnly?: boolean
 }) {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const navigate = useNavigate()
     const [contestFound, setContestFound] = useState<boolean | null>(null)
-    const [isContestForAuthorizedOnly, setContestForAuthorizedOnly] = useState(false)
+    const [savedContestAuthorizedOnly, setContestForAuthorizedOnly] = useState(false)
+    const isContestForAuthorizedOnly = authorizedOnly ?? savedContestAuthorizedOnly
 
     const [number_in_contest, setNumberInContest, removeNumberInContest] 
         = useLocalStorage<number | undefined>('newTask:number_in_contest', undefined)
@@ -132,7 +137,7 @@ export function CreateTaskForm({ contestId, inline }: {
 
     if (contestId && contestFound === null) return <p role="status">Загружаем контест…</p>
 
-    if (!contestId || !contestFound) {
+    if (!onDraft && (!contestId || !contestFound)) {
         return (
             <Stack
                 className="frame content" spacing={3}
@@ -185,62 +190,66 @@ export function CreateTaskForm({ contestId, inline }: {
                         }
 
 
-                        const newTask : TaskCreate = {
+                        const task : TaskDraft['task'] = {
                             name,
                             text,
-                            contest_id: contestId,
                             number_in_contest,
                             answer_type,
                             task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
                         }
+                        const draftTests = answer_type === 'code' ? tests : []
+                        if (onDraft) {
+                            onDraft({ task, tests: draftTests })
+                        } else {
 
-                        const url = `${contestApiUrl}/contests/${contestId}/tasks`
+                            const url = `${contestApiUrl}/contests/${contestId}/tasks`
 
-                        const addedTask = await fetch(url, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
-                            },
-                            body: JSON.stringify(newTask),
-                            
-                        })
-                        .then( resp => resp.json() )
+                            const addedTask = await fetch(url, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer: ${accessToken}`,
+                                },
+                                body: JSON.stringify({ ...task, contest_id: contestId }),
 
-                        if ('error' in addedTask) {
-                            return
+                            })
+                            .then( resp => resp.json() )
+
+                            if ('error' in addedTask) {
+                                return
+                            }
+
+                            const taskId = addedTask.id
+
+
+
+                            if (answer_type == 'code') {
+                                tests.forEach(async test => {
+
+                                    const url = `${contestApiUrl}/tasks/${taskId}/tests`
+
+                                    await fetch(url, {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'Authorization': `Bearer: ${accessToken}`,
+                                        },
+                                        body: JSON.stringify(test),
+
+                                    })
+                                    .then( resp => resp.json() )
+                                })
+                            }
                         }
-
-                        const taskId = addedTask.id
-                        
-                        
 
                         removeName()
                         removeText()
                         removeAnswerType()
                         removeTaskAnswers()
                         removeNumberInContest()
-
-                        if (answer_type == 'code') {
-                            tests.forEach(async test => {
-
-                                const url = `${contestApiUrl}/tasks/${taskId}/tests`
-
-                                await fetch(url, {
-                                    method: 'POST',
-                                    headers: {
-                                        'Content-Type': 'application/json',
-                                        'Authorization': `Bearer: ${accessToken}`,
-                                    },
-                                    body: JSON.stringify(test),
-                                    
-                                })
-                                .then( resp => resp.json() )
-                            })
-                        }
-
                         removeTests()
 
+                        if (onDraft) return
                         if (inline) inline.onCreated()
                         else navigate(-1)
                     }

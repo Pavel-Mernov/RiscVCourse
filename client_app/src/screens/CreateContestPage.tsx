@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from "react"
 import ContestMembers, { type ContestMemberLists } from '../components/ContestMembers'
 import ContestTasks from '../components/ContestTasks'
-import { CreateTaskForm } from './CreateTaskPage'
+import { CreateTaskForm, type TaskDraft } from './CreateTaskPage'
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext"
@@ -116,6 +116,9 @@ function CreateContestForm({ token }: { token: string }) {
     const [titleError, setTitleError] = useState(false)
     const [submitError, setSubmitError] = useState('')
     const [saving, setSaving] = useState(false)
+    const [addingDraft, setAddingDraft] = useState(false)
+    const [savedContestId, setSavedContestId] = useState<string>()
+    const [draftTasks, setDraftTasks] = useState<(TaskDraft & { serverId?: string })[]>([])
     const [members, setMembers] = useState<ContestMemberLists>({ canRead: [], canWrite: [] })
 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
@@ -188,7 +191,7 @@ function CreateContestForm({ token }: { token: string }) {
 
     const fetchAddContest = async () => {
         setSubmitError('')
-        if (saving || !isValid()) return
+        if (saving || addingDraft || (!savedContestId && !isValid())) return
 
         const newContest: Omit<Contest, 'id'> & Partial<ContestMemberLists> = {
             title: title.trim(),
@@ -203,28 +206,51 @@ function CreateContestForm({ token }: { token: string }) {
 
         setSaving(true)
         let createdContest = false
+        let contestId = savedContestId
+        const post = (path: string, body: unknown) => fetch(`${contestApiUrl}${path}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(body),
+        })
         try {
-            const response = await fetch(`${contestApiUrl}/contests`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify(newContest),
-            })
-            if (!response.ok) {
-                const error = response.status === 401 || response.status === 403
-                    ? 'Сервер отклонил авторизацию. Войдите снова под учётной записью преподавателя.'
-                    : `Не удалось добавить контест (HTTP ${response.status}).`
-                setSubmitError(error)
-                return
-            }
+            if (!contestId) {
+                const response = await post('/contests', newContest)
+                if (!response.ok) {
+                    const error = response.status === 401 || response.status === 403
+                        ? 'Сервер отклонил авторизацию. Войдите снова под учётной записью преподавателя.'
+                        : `Не удалось добавить контест (HTTP ${response.status}).`
+                    setSubmitError(error)
+                    return
+                }
 
-            const created: Contest = await response.json()
-            if (typeof created?.id !== 'string' || !created.id) {
-                throw new Error('Contest API did not return the created contest ID')
+                const created: Contest = await response.json()
+                if (typeof created?.id !== 'string' || !created.id) {
+                    throw new Error('Contest API did not return the created contest ID')
+                }
+                contestId = created.id
+                setSavedContestId(contestId)
             }
-            const query = new URLSearchParams({ contestId: created.id })
+            const contestPath = `/contests/${encodeURIComponent(contestId)}`
+            for (const [index, draft] of draftTasks.entries()) {
+                let serverId = draft.serverId
+                let remainingTests = draft.tests
+                if (!serverId) {
+                    const response = await post(`${contestPath}/tasks`, { ...draft.task, contest_id: contestId })
+                    if (!response.ok) throw new Error(`Не удалось сохранить задачу «${draft.task.name}».`)
+                    const result: { id?: string } = await response.json()
+                    if (typeof result.id !== 'string' || !result.id) throw new Error('Сервер не вернул ID задачи.')
+                    serverId = result.id
+                    setDraftTasks(current => current.map((item, i) => i === index ? { ...item, serverId: result.id } : item))
+                }
+                while (remainingTests.length) {
+                    const response = await post(`/tasks/${encodeURIComponent(serverId)}/tests`, remainingTests[0])
+                    if (!response.ok) throw new Error(`Не удалось сохранить тест задачи «${draft.task.name}».`)
+                    remainingTests = remainingTests.slice(1)
+                    const pendingTests = remainingTests
+                    setDraftTasks(current => current.map((item, i) => i === index ? { ...item, tests: pendingTests } : item))
+                }
+            }
+            const query = new URLSearchParams({ contestId })
             router.replace(`/create-contest?${query}`)
             createdContest = true
 
@@ -234,8 +260,10 @@ function CreateContestForm({ token }: { token: string }) {
             removeDeadline()
             removeActive()
             removeNumber()
-        } catch {
-            if (!createdContest) setSubmitError('Не удалось получить ответ сервера. Проверьте каталог перед повторной отправкой.')
+        } catch (error) {
+            setSubmitError(contestId
+                ? `Контест создан. ${error instanceof Error ? error.message : ''} Нажмите «Сохранить задачи», чтобы продолжить.`
+                : 'Не удалось получить ответ сервера. Проверьте каталог перед повторной отправкой.')
         } finally {
             if (!createdContest) setSaving(false)
         }
@@ -343,7 +371,24 @@ function CreateContestForm({ token }: { token: string }) {
                 <ContestMembers token={token} draft={members}
                     onChange={(list, emails) => setMembers(current => ({ ...current, [list]: emails }))} />
 
-                <Typography color="text.secondary">Создание и редактирование задач откроется после сохранения контеста на этой странице.</Typography>
+                <section aria-label="Задачи контеста">
+                    {draftTasks.length > 0 && <ul>
+                        {draftTasks.map(({ task }, index) => <li key={index}>
+                            {task.name}{!savedContestId && <Button disabled={saving}
+                                onClick={() => setDraftTasks(current => current.filter((_, i) => i !== index))}>
+                                Убрать
+                            </Button>}
+                        </li>)}
+                    </ul>}
+                    {!addingDraft && !savedContestId && <button className="contest-add-task-link" type="button" disabled={saving}
+                        onClick={() => setAddingDraft(true)}>Добавить задачу</button>}
+                    {addingDraft && <CreateTaskForm authorizedOnly={authorized_only}
+                        inline={{ onCancel: () => setAddingDraft(false), onCreated: () => setAddingDraft(false) }}
+                        onDraft={draft => {
+                            setDraftTasks(current => [...current, draft])
+                            setAddingDraft(false)
+                        }} />}
+                </section>
 
                 {submitError && <p role="alert">{submitError}</p>}
                 <Button
@@ -352,14 +397,14 @@ function CreateContestForm({ token }: { token: string }) {
                         color: '#fff',
                         fontSize: '1rem',
                         fontFamily: 'var(--font-display)',
-                        fontWeight: 850,
+                        '&&': { fontWeight: 600 },
                         '&:hover': { backgroundColor: '#0f5346' },
                     }}
                     variant="contained"
                     onClick={fetchAddContest}
-                    disabled={saving}
+                    disabled={saving || addingDraft}
                 >
-                    {saving ? 'Сохраняем…' : 'Добавить контест'}
+                    {saving ? 'Сохраняем…' : savedContestId ? 'Сохранить задачи' : 'Добавить контест'}
                 </Button>
             </Stack>
         </Stack>
