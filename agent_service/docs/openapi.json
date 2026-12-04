@@ -280,6 +280,48 @@
         }
       }
     },
+    "/api/agents/orders/{order_id}/evidence/": {
+      "get": {
+        "summary": "Read the immutable price snapshot, test payment and access trace",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operator-only evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEvidence"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Operator permission required"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        }
+      }
+    },
     "/api/agents/actions/": {
       "get": {
         "summary": "List agent actions",
@@ -310,7 +352,25 @@
           "403": {
             "description": "Business operator role required"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "goal_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/agents/metrics/": {
@@ -367,6 +427,231 @@
           },
           "403": {
             "description": "Business operator role required"
+          }
+        }
+      }
+    },
+    "/api/commerce/impressions/": {
+      "post": {
+        "summary": "Record an authenticated impression once per target",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "course.viewed",
+                      "tariff.viewed",
+                      "offer.displayed",
+                      "recovery.reminder_displayed",
+                      "checkout.opened"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "maxLength": 96
+                  }
+                },
+                "required": [
+                  "kind",
+                  "target"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Impression recorded or already present"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Target unavailable to buyer"
+          }
+        }
+      }
+    },
+    "/api/courses/": {
+      "get": {
+        "summary": "List public prices for paid courses",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active courses with published prices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoursePrice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/courses/{course_id}/select/": {
+      "post": {
+        "summary": "Prepare a one-time course purchase",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing unexpired quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogQuote"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogQuote"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course unavailable"
+          },
+          "409": {
+            "description": "Purchase unavailable"
+          },
+          "401": {
+            "description": "Buyer authentication required"
+          }
+        }
+      }
+    },
+    "/api/courses/{course_id}/recommend/": {
+      "post": {
+        "summary": "Request a personal offer for this course",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Agent goal accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goal_id": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course unavailable"
+          },
+          "503": {
+            "description": "Agent disabled"
+          },
+          "401": {
+            "description": "Buyer authentication required"
+          }
+        }
+      }
+    },
+    "/api/courses/{course_id}/access/": {
+      "get": {
+        "summary": "Check the authenticated buyer’s access to this course",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Access decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "course_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+                    },
+                    "allowed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "course_id",
+                    "allowed"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Buyer authentication required"
           }
         }
       }
@@ -1146,6 +1431,158 @@
         }
       }
     },
+    "/api/internal/licenses/features/": {
+      "post": {
+        "summary": "Check an entitlement for a verified platform subject",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "feature": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "contest_id": {
+                    "type": "string",
+                    "maxLength": 96
+                  }
+                },
+                "required": [
+                  "subject",
+                  "feature"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entitlement result. A null balance means unlimited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "remaining": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "allowed",
+                    "remaining"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Platform service authentication required"
+          }
+        }
+      }
+    },
+    "/api/internal/licenses/usage/": {
+      "post": {
+        "summary": "Consume one entitlement credit idempotently",
+        "security": [
+          {
+            "Service": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "feature": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "contest_id": {
+                    "type": "string",
+                    "maxLength": 96
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "maxLength": 96
+                  }
+                },
+                "required": [
+                  "subject",
+                  "feature",
+                  "request_key"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entitlement result. A null balance means unlimited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "remaining": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "allowed",
+                    "remaining"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Platform service authentication required"
+          },
+          "409": {
+            "description": "No remaining credits or a request key conflict"
+          }
+        }
+      }
+    },
     "/api/internal/licenses/entitlements/": {
       "post": {
         "summary": "Check a verified platform subject's entitlements",
@@ -1892,17 +2329,325 @@
           "task_id"
         ]
       },
+      "ProductSnapshot": {
+        "type": "object",
+        "properties": {
+          "product_type": {
+            "enum": [
+              "access",
+              "group",
+              "consumable",
+              "free"
+            ]
+          },
+          "duration_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "teacher_capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage_limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "description": "Terms frozen at offer creation. Legacy offers may have an empty snapshot."
+      },
+      "CoursePrice": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProductSnapshot"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "course_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "string"
+              },
+              "currency": {
+                "const": "RUB"
+              }
+            },
+            "required": [
+              "course_id",
+              "code",
+              "name",
+              "amount",
+              "currency"
+            ]
+          }
+        ]
+      },
+      "OrderEvidence": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goal_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "course": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "base_amount": {
+            "type": "string"
+          },
+          "discount_percent": {
+            "type": "string"
+          },
+          "budget_rub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "unit_cost": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commission": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commission_rate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "margin_amount": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "margin_percent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "min_margin_percent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "minimum_price": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "confirmed_test_amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "llm_cost_usd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "dispatched_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "checked_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "license": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "issued_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expires_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reconciliation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            }
+          }
+        }
+      },
       "CatalogQuote": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "tariff": { "type": "string" },
-          "amount": { "type": "string" },
-          "currency": { "type": "string" },
-          "days": { "type": "integer" },
-          "expires_at": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tariff": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductSnapshot"
+          },
+          "course_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         },
-        "required": ["id", "tariff", "amount", "currency", "days", "expires_at"]
+        "required": [
+          "id",
+          "tariff",
+          "amount",
+          "currency",
+          "days",
+          "expires_at"
+        ]
       },
       "Tariff": {
         "type": "object",
@@ -1940,6 +2685,38 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 500
+          },
+          "product_type": {
+            "enum": [
+              "access",
+              "group",
+              "consumable",
+              "free"
+            ]
+          },
+          "duration_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "teacher_capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage_limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
         "required": [
@@ -2015,6 +2792,12 @@
           },
           "goal__agenttask__paused": {
             "type": "boolean"
+          },
+          "catalog_snapshot": {
+            "$ref": "#/components/schemas/ProductSnapshot"
+          },
+          "goal__event__kind": {
+            "type": "string"
           }
         },
         "required": [
@@ -2075,6 +2858,12 @@
       "Order": {
         "type": "object",
         "properties": {
+          "offer__contest_id": {
+            "type": "string"
+          },
+          "offer__catalog_snapshot": {
+            "$ref": "#/components/schemas/ProductSnapshot"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -2189,7 +2978,10 @@
             "format": "date-time"
           },
           "expires_at": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "order__offer__seat_capacity": {
@@ -2207,6 +2999,9 @@
               "teacher",
               "university"
             ]
+          },
+          "order__offer__catalog_snapshot": {
+            "$ref": "#/components/schemas/ProductSnapshot"
           }
         },
         "required": [
@@ -2237,6 +3032,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 100000
+              },
+              "contest_id": {
+                "type": "string",
+                "maxLength": 96
               }
             },
             "required": [
@@ -2262,6 +3061,42 @@
               "contest_id"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "assigned": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "contest_id": {
+                "type": "string",
+                "maxLength": 96
+              },
+              "budget_rub": {
+                "type": "string",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
+              }
+            },
+            "required": [
+              "assigned",
+              "attempts",
+              "completed",
+              "contest_id",
+              "budget_rub"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -2281,7 +3116,8 @@
               "student.progress_updated",
               "submission.completed",
               "teacher.contest_created",
-              "teacher.limit_reached"
+              "teacher.limit_reached",
+              "student.course_path_requested"
             ]
           },
           "payload": {
@@ -2323,6 +3159,106 @@
             "string",
             "null"
           ]
+        },
+        "properties": {
+          "tariff_views": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offers_displayed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reminders_displayed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tariff_performance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tariff__code": {
+                  "type": "string"
+                },
+                "discount_percent": {
+                  "type": "string"
+                },
+                "offers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "paid": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "conversion": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "average_paid": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "known_margin_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "contribution_profit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tariff__name": {
+                  "type": "string"
+                },
+                "tariff__course_id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "course_views": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "test_average_order_rub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "course_sales_funnel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "enum": [
+                    "displayed",
+                    "accepted",
+                    "checkout_opened",
+                    "paid"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from_previous": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
         }
       },
       "AnalyticsPeriod": {
@@ -2699,7 +3635,7 @@
                   },
                   "days": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 0
                   },
                   "seat_capacity": {
                     "type": "integer",
@@ -2720,6 +3656,9 @@
                   "expires_at": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "product": {
+                    "$ref": "#/components/schemas/ProductSnapshot"
                   }
                 },
                 "required": [
@@ -2791,6 +3730,13 @@
           "discount_percent": {
             "type": "string",
             "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "purchase_probability": {
+            "type": "string",
+            "description": "Simulation input in [0, 1]"
+          },
+          "operation_cost": {
+            "type": "string"
           }
         },
         "required": [
@@ -2832,6 +3778,36 @@
               "null"
             ],
             "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "entitlements_enabled": {
+            "type": "boolean"
+          },
+          "commission": {
+            "type": "string"
+          },
+          "commission_rate": {
+            "type": "string"
+          },
+          "unit_cost": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minimum_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected_profit_simulation": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2880,6 +3856,40 @@
           },
           "allow_recovery_discount": {
             "type": "boolean"
+          },
+          "offer_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reminder_limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reminder_cooldown_hours": {
+            "type": "integer",
+            "minimum": 24
+          },
+          "max_offers_per_buyer_24h": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_discount_budget_24h": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed_segments": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "free",
+                "student",
+                "teacher",
+                "university"
+              ]
+            }
           }
         },
         "required": [
@@ -2911,6 +3921,40 @@
           },
           "allow_recovery_discount": {
             "type": "boolean"
+          },
+          "offer_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reminder_limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reminder_cooldown_hours": {
+            "type": "integer",
+            "minimum": 24
+          },
+          "max_offers_per_buyer_24h": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_discount_budget_24h": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed_segments": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "free",
+                "student",
+                "teacher",
+                "university"
+              ]
+            }
           }
         },
         "required": []
@@ -2937,7 +3981,7 @@
           },
           "days": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0
           },
           "segment": {
             "enum": [
@@ -2965,6 +4009,57 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "product_type": {
+            "enum": [
+              "access",
+              "group",
+              "consumable",
+              "free"
+            ]
+          },
+          "duration_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "teacher_capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage_limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "commission_rate": {
+            "type": "string"
+          },
+          "minimum_margin": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "course_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
           }
         },
         "required": [
@@ -2999,7 +4094,7 @@
           },
           "days": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0
           },
           "segment": {
             "enum": [
@@ -3027,6 +4122,52 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "product_type": {
+            "enum": [
+              "access",
+              "group",
+              "consumable",
+              "free"
+            ]
+          },
+          "duration_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "teacher_capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage_limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "commission_rate": {
+            "type": "string"
+          },
+          "minimum_margin": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,96}$"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
           }
         },
         "required": [
@@ -3097,6 +4238,13 @@
               "grant",
               "revoke"
             ]
+          },
+          "seat_role": {
+            "enum": [
+              "student",
+              "teacher"
+            ],
+            "default": "student"
           }
         },
         "required": [
@@ -3111,7 +4259,7 @@
         "properties": {
           "capacity": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 500
           },
           "used": {
@@ -3127,6 +4275,9 @@
       "DeltaFeatures": {
         "type": "object",
         "properties": {
+          "course_id": {
+            "type": "string"
+          },
           "goal_id": {
             "type": "integer",
             "minimum": 1
@@ -3170,6 +4321,38 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "prerequisite_course_id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "budget_rub": {
+            "type": "string",
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
+          },
+          "course_candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "course_id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "name": {
+                  "type": "string"
+                },
+                "minimum_quote_rub": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$"
+                }
+              },
+              "required": [
+                "course_id",
+                "name",
+                "minimum_quote_rub"
+              ]
+            }
           }
         },
         "required": [
@@ -3200,6 +4383,11 @@
               "unknown"
             ]
           },
+          "recommended_course": {
+            "type": "string",
+            "description": "Active paid course ID associated with the current goal",
+            "maxLength": 96
+          },
           "recommended_tariff": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]+$"
@@ -3219,6 +4407,15 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "ranked_courses": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 96
+            }
           }
         },
         "required": [

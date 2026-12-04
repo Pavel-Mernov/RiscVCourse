@@ -1,7 +1,13 @@
 services:
   frontend:
     labels:
-      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_default"
+      traefik.docker.network: ${COMPOSE_PROJECT_NAME}_default
+    networks:
+      default: {}
+      agent-team: {}
+  contest-service:
+    labels:
+      traefik.docker.network: ${COMPOSE_PROJECT_NAME}_default
     networks:
       default: {}
       agent-team: {}

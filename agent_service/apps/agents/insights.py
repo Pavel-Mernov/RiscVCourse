@@ -10,12 +10,13 @@ from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.commerce.catalog import buyer_budget
 from apps.commerce.models import Tariff
 from apps.memory.models import AgentMemory
 from integrations.riscvcourse.auth import ServiceAuthentication
 
-from .models import RUNNABLE, AgentTask
-from .tool_registry import SEGMENTS
+from .models import RUNNABLE, AgentTask, BusinessPolicy
+from .tool_registry import SEGMENTS, offer_tools, path_course_ids
 
 
 class DeltaAuthentication(ServiceAuthentication):
@@ -40,6 +41,8 @@ class InsightSerializer(serializers.Serializer):
     purchase_probability = Probability(min_value=0, max_value=1, required=False)
     churn_probability = Probability(min_value=0, max_value=1, required=False)
     recommended_tariff = serializers.SlugField(max_length=40, required=False)
+    recommended_course = serializers.SlugField(max_length=96, required=False)
+    ranked_courses = serializers.ListField(child=serializers.SlugField(max_length=96), max_length=10, required=False)
     ttl_hours = serializers.IntegerField(min_value=1, max_value=168, default=24)
 
     def validate(self, attrs):
@@ -55,7 +58,8 @@ def insight_for(goal):
     ).first()
     if insight is None:
         return {}
-    fields = ("cohort", "conversion_band", "purchase_probability", "churn_probability", "recommended_tariff")
+    fields = ("cohort", "conversion_band", "purchase_probability", "churn_probability",
+              "recommended_tariff", "recommended_course", "ranked_courses")
     return {field: insight.data[field] for field in fields if field in insight.data}
 
 
@@ -68,12 +72,35 @@ def accepting_insight(task, now):
     )
 
 
+def candidate_quotes(goal):
+    data = goal.event.data
+    policy = BusinessPolicy.objects.filter(pk="default").first()
+    if policy is None:
+        return []
+    candidates = path_course_ids(goal.event.user_id, data["contest_id"], data)
+    tools = offer_tools(policy, mode="sales", requested_seats=1, course_candidates=candidates,
+                        buyer_max=buyer_budget(data))
+    quotes = {}
+    for tool in tools.values():
+        code = tool.tariff.course_id
+        amount = min(tool.quote.amount, quotes[code][1]) if code in quotes else tool.quote.amount
+        quotes[code] = (tool.tariff.name, amount)
+    return [{"course_id": code, "name": name, "minimum_quote_rub": str(amount)}
+            for code, (name, amount) in quotes.items()]
+
+
 def goal_features(task, now):
     goal = task.goal
     fields = ("assigned", "completed", "attempts", "requested_seats")
     features = {name: goal.event.data[name] for name in fields if type(goal.event.data.get(name)) is int}
+    scoped_path = buyer_budget(goal.event.data) is not None
     return {
         "goal_id": goal.pk, "mode": goal.mode, "features": features,
+        **({"prerequisite_course_id": goal.event.data["contest_id"], "budget_rub": goal.event.data["budget_rub"],
+            "course_candidates": candidate_quotes(goal)}
+           if scoped_path else {}),
+        **({"course_id": goal.event.data["contest_id"]}
+           if not scoped_path and goal.mode == "sales" and goal.event.data.get("contest_id") else {}),
         "accepting_insight": accepting_insight(task, now),
         "planning_due_at": task.due_at if task.phase == "plan" else None,
     }
@@ -121,8 +148,28 @@ def goal_insight(request, pk):
     serializer = InsightSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     payload = dict(serializer.validated_data)
+    if "ranked_courses" in payload:
+        if buyer_budget(goal.event.data) is None or {"recommended_tariff", "recommended_course"} & payload.keys():
+            raise serializers.ValidationError({"ranked_courses": "Use rankings only for a course path request"})
+        ranked = payload["ranked_courses"]
+        candidates = {item["course_id"] for item in candidate_quotes(goal)}
+        if len(set(ranked)) != len(ranked) or set(ranked) - candidates:
+            raise serializers.ValidationError({"ranked_courses": "Use distinct eligible course IDs"})
+    if recommended_course := payload.get("recommended_course"):
+        course_id = goal.event.data.get("contest_id")
+        if goal.mode != "sales" or recommended_course != course_id:
+            raise serializers.ValidationError({"recommended_course": "Use the course ID associated with this goal"})
+        course = Tariff.objects.filter(course_id=course_id, active=True, segment=Tariff.Segment.STUDENT).first()
+        if course is None:
+            raise serializers.ValidationError({"recommended_course": "An active paid course is required"})
+        if payload.get("recommended_tariff", course.code) != course.code:
+            raise serializers.ValidationError({"recommended_tariff": "The catalog item does not match the course"})
+        payload["recommended_tariff"] = course.code
     if recommended := payload.get("recommended_tariff"):
-        if not Tariff.objects.filter(code=recommended, segment=SEGMENTS.get(goal.mode), active=True).exists():
+        eligible = Tariff.objects.filter(code=recommended, segment=SEGMENTS.get(goal.mode), active=True)
+        if goal.mode == "sales":
+            eligible = eligible.filter(course_id=goal.event.data.get("contest_id", ""))
+        if not eligible.exists():
             raise serializers.ValidationError({"recommended_tariff": "Active tariff in the goal segment required"})
     expires_at = now + timedelta(hours=payload.pop("ttl_hours"))
     AgentMemory.objects.update_or_create(user_id=goal.event.user_id, key=f"delta:{goal.pk}", defaults={

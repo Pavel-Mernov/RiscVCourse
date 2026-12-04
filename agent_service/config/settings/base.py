@@ -115,3 +115,11 @@ SUBMISSION_SERVICE_URL = os.getenv("SUBMISSION_SERVICE_URL", "http://submission-
 RECOVERY_EXPERIMENT = os.getenv("RECOVERY_EXPERIMENT", "").strip()
 if RECOVERY_EXPERIMENT and not fullmatch(r"[A-Za-z0-9_-]{1,48}", RECOVERY_EXPERIMENT):
     raise ValueError("RECOVERY_EXPERIMENT must be a slug of at most 48 characters")
+
+# Legacy product sales can be enabled in the compatibility test environment.
+LEGACY_PRODUCT_SALES_ENABLED = enabled("LEGACY_PRODUCT_SALES_ENABLED")
+
+# Enable only entitlements enforced by the deployed platform.
+PRICING_ENABLED_FEATURES = tuple(
+    feature.strip() for feature in os.getenv("PRICING_ENABLED_FEATURES", "").split(",") if feature.strip()
+)

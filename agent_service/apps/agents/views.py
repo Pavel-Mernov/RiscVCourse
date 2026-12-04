@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db.models import Count
+from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
@@ -46,8 +47,20 @@ def tasks(request):
     return Response([{**row, "llm_cost_usd": str(row["llm_cost_usd"])} for row in result[:100]])
 
 
+class ActionsQuery(serializers.Serializer):
+    order_id = serializers.UUIDField(required=False)
+    goal_id = serializers.IntegerField(min_value=1, max_value=9223372036854775807, required=False)
+
+
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def actions(request):
-    result = AgentAction.objects.order_by("-id").values("goal_id", "task_id", "agent", "phase", "action", "outcome", "duration_ms", "cost_usd", "created_at", "details")
+    query = ActionsQuery(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    actions = AgentAction.objects.all()
+    if order := query.validated_data.get("order_id"):
+        actions = actions.filter(goal__offer__order__pk=order)
+    if goal := query.validated_data.get("goal_id"):
+        actions = actions.filter(goal_id=goal)
+    result = actions.order_by("-id").values("goal_id", "task_id", "agent", "phase", "action", "outcome", "duration_ms", "cost_usd", "created_at", "details")
     return Response([{**row, "cost_usd": str(row["cost_usd"])} for row in result[:100]])

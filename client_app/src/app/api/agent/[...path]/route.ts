@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 
+const courseId = "[a-z0-9_-]{1,96}"
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-const read = new RegExp(`^(tariffs|offers|orders|orders/${uuid}|payments|licenses|v1/reminders|goals/[0-9]+(?:/explanation)?|agents/(?:goals|tasks|actions|pricing/(?:catalog|policy))|analytics/(?:overview|cohorts|recovery))$`, 'i')
-const write = new RegExp(`^(offers/${uuid}/(?:accept|decline)|tariffs/[a-z0-9_-]{1,40}/select|agents/pricing/preview)$`, 'i')
+const read = new RegExp(`^(courses|courses/${courseId}/access|tariffs|offers|orders|orders/${uuid}|payments|licenses|v1/reminders|goals/[0-9]+(?:/explanation)?|agents/(?:goals|tasks|actions|orders/${uuid}/evidence|pricing/(?:catalog|policy))|analytics/(?:overview|cohorts|recovery))$`, 'i')
+const write = new RegExp(`^(offers/${uuid}/(?:accept|decline)|courses/${courseId}/(?:select|recommend)|tariffs/[a-z0-9_-]{1,40}/select|commerce/impressions|agents/pricing/preview)$`, 'i')
 const patch = /^agents\/(?:goals\/[0-9]+|pricing\/policy)$/
 const put = /^agents\/pricing\/catalog\/[a-z0-9_-]{1,40}$/i
 
@@ -14,7 +15,8 @@ async function proxy(request: Request, { params }: Context) {
   if (!allowed.test(path)) return NextResponse.json({ detail: 'Маршрут не найден.' }, { status: 404 })
 
   const authorization = request.headers.get('authorization')
-  if (!authorization || !/^Bearer [^\s]+$/i.test(authorization)) {
+  const publicCatalog = request.method === 'GET' && path === 'courses'
+  if (!publicCatalog && (!authorization || !/^Bearer [^\s]+$/i.test(authorization))) {
     return NextResponse.json({ detail: 'Войдите в аккаунт.' }, { status: 401 })
   }
 
@@ -28,7 +30,7 @@ async function proxy(request: Request, { params }: Context) {
     if (body && body.length > 16384) return NextResponse.json({ detail: 'Запрос слишком большой.' }, { status: 413 })
     const response = await fetch(url, {
       method: request.method,
-      headers: { Authorization: authorization, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { ...(!publicCatalog && authorization ? { Authorization: authorization } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body,
       cache: 'no-store',
       redirect: 'manual',

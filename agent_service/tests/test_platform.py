@@ -109,6 +109,30 @@ def test_delta_handoff_is_scoped_and_rejects_unrecognized_fields(platform):
     assert insight_for(AgentGoal.objects.get(pk=goal_id)) == {"cohort": "active", "conversion_band": "medium"}
 
 
+def test_delta_can_recommend_the_paid_course_linked_to_the_goal(platform):
+    from apps.agents.insights import insight_for
+    from apps.agents.models import AgentGoal
+    from apps.commerce.models import Tariff
+
+    settings, payload, _ = platform
+    settings.DELTA_SERVICE_TOKEN = "d" * 32
+    client = APIClient()
+    alpha = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    delta = {"HTTP_AUTHORIZATION": f"Delta {settings.DELTA_SERVICE_TOKEN}"}
+    Tariff.objects.create(code="assembly-course", course_id="assembly", name="Assembly", amount=99, days=0)
+    Tariff.objects.create(code="memory-course", course_id="memory", name="Memory", amount=99, days=0)
+    payload = {**payload, "payload": {**payload["payload"], "contest_id": "assembly"}}
+    goal_id = client.post("/api/internal/events/", payload, format="json", **alpha).data["goal_id"]
+    url = f"/api/internal/analytics/goals/{goal_id}/"
+    assert client.get(url, **delta).data["course_id"] == "assembly"
+    assert client.put(url, {"cohort": "active", "recommended_course": "memory"}, format="json", **delta).status_code == 400
+    response = client.put(url, {"cohort": "active", "recommended_course": "assembly"}, format="json", **delta)
+    assert response.status_code == 200
+    assert insight_for(AgentGoal.objects.get(pk=goal_id)) == {
+        "cohort": "active", "recommended_course": "assembly", "recommended_tariff": "assembly-course",
+    }
+
+
 def test_university_event_routes_and_seat_grants_are_scoped(platform):
     from datetime import timedelta
     from decimal import Decimal
@@ -219,3 +243,37 @@ def test_planning_continues_when_delta_misses_deadline(platform, monkeypatch):
     task.refresh_from_db()
     assert task.context["plan"]["tariff"] == "fallback"
     assert not task.context["plan"]["delta_hint_used"]
+
+
+def test_delta_ranking_is_limited_to_budget_and_verified_course(platform):
+    from apps.agents.insights import insight_for
+    from apps.agents.models import AgentGoal
+    from apps.commerce.models import Tariff
+
+    settings, payload, _ = platform
+    settings.DELTA_SERVICE_TOKEN = "d" * 32
+    alpha = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    delta = {"HTTP_AUTHORIZATION": f"Delta {settings.DELTA_SERVICE_TOKEN}"}
+    for code, previous, price in [("memory", "intro", 99), ("registers", "intro", 90),
+                                  ("expensive", "intro", 195), ("stack", "memory", 99)]:
+        Tariff.objects.create(code=code, course_id=code, prerequisite_course_id=previous,
+                              name=code, amount=price, days=0)
+    event = {**payload, "kind": "student.course_path_requested", "payload": {
+        "contest_id": "intro", "assigned": 2, "completed": 2, "attempts": 3, "budget_rub": "120.00",
+    }}
+    client = APIClient()
+    invalid = {**event, "payload": {**event["payload"], "budget_rub": "-1.00"}}
+    assert client.post("/api/internal/events/", invalid, format="json", **alpha).status_code == 400
+    created = client.post("/api/internal/events/", event, format="json", **alpha)
+    assert created.status_code == 202
+    goal_id = created.data["goal_id"]
+    url = f"/api/internal/analytics/goals/{goal_id}/"
+    goal = client.get(url, **delta).data
+    assert goal["budget_rub"] == "120.00"
+    assert {row["course_id"] for row in goal["course_candidates"]} == {"registers", "memory"}
+    for invalid_rank in (["stack"], ["expensive"], ["memory", "memory"]):
+        assert client.put(url, {"cohort": "active", "ranked_courses": invalid_rank},
+                          format="json", **delta).status_code == 400
+    result = client.put(url, {"cohort": "active", "ranked_courses": ["memory", "registers"]}, format="json", **delta)
+    assert result.status_code == 200
+    assert insight_for(AgentGoal.objects.get(pk=goal_id))["ranked_courses"] == ["memory", "registers"]

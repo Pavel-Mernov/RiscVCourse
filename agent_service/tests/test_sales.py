@@ -150,6 +150,15 @@ def test_catalog_selection_requires_consent_and_keeps_one_open_student_order(lif
         "accepted": True, "amount": "149.00", "currency": "RUB",
     }, format="json").status_code == 409
 
+    # Expiry emits one event and releases the buyer to confirm a separate renewal.
+    from workers.tasks import record_expired_licenses
+    now = timezone.now()
+    License.objects.filter(order_id=order.data["order_id"]).update(expires_at=now)
+    record_expired_licenses(now)
+    record_expired_licenses(now)
+    assert BusinessEvent.objects.filter(kind="license.expired").count() == 1
+    assert client.post(url).status_code == 201
+
 
 def test_catalog_quote_is_refreshed_after_price_change(lifecycle):
     client, _, _, _ = lifecycle
@@ -482,8 +491,8 @@ def test_recovery_offer_waits_for_verified_cancellation_and_requires_new_consent
     replacement = AgentTask.objects.get(goal__event__kind="checkout.retry_discount")
     advance(replacement, 7)
     discounted = Offer.objects.get(goal=replacement.goal)
-    assert discounted.amount == Decimal("89.10")
-    assert discounted.discount_percent == Decimal("10")
+    assert discounted.amount == Decimal("94.05")
+    assert discounted.discount_percent == Decimal("5")
     assert not Order.objects.filter(offer=discounted).exists()
     assert provider.sent == 1
 
@@ -585,3 +594,189 @@ def test_operator_applies_and_restores_evidence_based_recovery_strategy(lifecycl
     assert active_mode() == "holdout"
     assert BusinessEvent.objects.filter(kind="recovery.strategy_changed").count() == 1
     assert client.delete(endpoint).data["mode"] == "reminder_policy"
+
+
+def test_consumable_checkout_does_not_unlock_student_access(lifecycle, settings):
+    from apps.analytics.services import tariff_performance
+    from apps.licenses.usage import consume_feature
+    from integrations.riscvcourse.auth import course_user
+
+    client, provider, original_user, _ = lifecycle
+    settings.KEYCLOAK_ISSUER = "https://keycloak.example.test/realms/course"
+    settings.INTERNAL_SERVICE_TOKEN = "w" * 32
+    settings.PRICING_ENABLED_FEATURES = ("ai_hints",)
+    buyer = course_user("buyer-with-booster")
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_token(buyer)}")
+    Tariff.objects.create(
+        code="booster", name="Hints", amount=99, unit_cost=45, days=0,
+        product_type=Tariff.ProductType.CONSUMABLE, usage_limits={"ai_hints": 2},
+    )
+    quote = client.post("/api/tariffs/booster/select/").data
+    offer = Offer.objects.get(pk=quote["id"])
+    assert accept(client, offer).status_code == 202
+    advance(offer.goal.agenttask)
+    provider.status = "succeeded"
+    reconcile(provider)
+    assert License.objects.get(order__offer=offer).expires_at is None
+    assert consume_feature(buyer, "ai_hints", "one") == (True, 1)
+    assert consume_feature(original_user, "ai_hints", "one") == (False, 0)
+    entitlements = APIClient().post("/api/internal/licenses/entitlements/", {"subject": "buyer-with-booster"},
+                                    format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}")
+    assert entitlements.data == {"active": False, "segments": []}
+    assert client.post("/api/tariffs/week/select/").status_code == 201
+    metrics = next(row for row in tariff_performance() if row["tariff__code"] == "booster")
+    assert (metrics["paid"], metrics["known_margin_count"]) == (1, 1)
+    assert Decimal(metrics["contribution_profit"]) == Decimal("54.00")
+
+
+def test_buying_a_course_grants_only_its_lessons_and_allows_other_purchases(lifecycle, monkeypatch):
+    from apps.analytics.services import course_sales_funnel
+
+    client, provider, _, _ = lifecycle
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": True,
+    })
+    for code in ("assembly", "memory"):
+        Tariff.objects.create(code=code, course_id=code, name=code, amount=99, days=0,
+                              unit_cost=30, commission_rate=Decimal("3.5"))
+    catalog = APIClient().get("/api/courses/")
+    assert catalog.status_code == 200
+    assert {item["course_id"] for item in catalog.data} == {"assembly", "memory"}
+    assert "unit_cost" not in catalog.data[0]
+    assert client.post("/api/tariffs/assembly/select/").status_code == 404
+    quote = client.post("/api/courses/assembly/select/")
+    assert quote.status_code == 201 and quote.data["course_id"] == "assembly"
+    offer = Offer.objects.get(pk=quote.data["id"])
+    assert offer.contest_id == "assembly"
+    impressions = "/api/commerce/impressions/"
+    assert client.post(impressions, {"kind": "offer.displayed", "target": str(offer.pk)}, format="json").status_code == 204
+    assert client.get("/api/courses/assembly/access/").data["allowed"] is False
+
+    accepted = accept(client, offer)
+    assert accepted.status_code == 202
+    opened = {"kind": "checkout.opened", "target": str(accepted.data["order_id"])}
+    assert client.post(impressions, opened, format="json").status_code == 404
+    assert client.post("/api/courses/assembly/select/").status_code == 409
+    assert client.post("/api/courses/memory/select/").status_code == 201
+    assert client.get("/api/courses/assembly/access/").data["allowed"] is False
+    advance(offer.goal.agenttask)
+    for _ in range(2):
+        assert client.post(impressions, opened, format="json").status_code == 204
+    assert [step["count"] for step in course_sales_funnel()] == [1, 1, 1, 0]
+    provider.status = "succeeded"
+    reconcile(provider)
+    assert License.objects.get(order__offer=offer).expires_at is None
+    assert [step["count"] for step in course_sales_funnel()] == [1, 1, 1, 1]
+    admin = APIClient()
+    admin.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_token(get_user_model().objects.create_user(username='ops', is_staff=True))}")
+    trace = admin.get("/api/agents/actions/", {"order_id": accepted.data["order_id"]})
+    assert trace.status_code == 200 and trace.data
+    assert {row["goal_id"] for row in trace.data} == {offer.goal_id}
+    assert any(row["action"] == "mcp_tool" for row in trace.data)
+    assert client.get("/api/agents/actions/", {"order_id": accepted.data["order_id"]}).status_code == 403
+    proof_url = f"/api/agents/orders/{accepted.data['order_id']}/evidence/"
+    assert client.get(proof_url).status_code == 403
+    proof = admin.get(proof_url)
+    assert proof.status_code == 200
+    assert proof.data["confirmed_test_amount"] == "99.00"
+    assert proof.data["pricing"]["unit_cost"] == "30.00"
+    assert proof.data["pricing"]["commission"] == "3.47"
+    assert proof.data["pricing"]["margin_amount"] == "65.53"
+    assert proof.data["license"]["active"] is True
+    assert proof.data["payment"]["provider_id"] == provider.identifier
+    assert "checkout_url" not in proof.data["payment"]
+    Tariff.objects.filter(code="assembly").update(unit_cost=80)
+    assert admin.get(proof_url).data["pricing"]["unit_cost"] == "30.00"
+    assert client.get("/api/courses/assembly/access/").data == {"course_id": "assembly", "allowed": True}
+    assert client.get("/api/courses/memory/access/").data["allowed"] is False
+    alien = APIClient()
+    alien.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_token(get_user_model().objects.create_user(username='alien'))}")
+    assert alien.get("/api/courses/assembly/access/").data["allowed"] is False
+    assert client.post("/api/courses/assembly/select/").status_code == 409
+
+    memory_quote = client.post("/api/courses/memory/select/")
+    memory_offer = Offer.objects.get(pk=memory_quote.data["id"])
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": False,
+    })
+    assert accept(client, memory_offer).status_code == 409
+    assert provider.sent == 1
+
+
+def test_agent_recommends_only_the_requested_course(lifecycle, monkeypatch):
+    client, _, _, _ = lifecycle
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": True,
+    })
+    Tariff.objects.create(code="assembly", course_id="assembly", name="Assembly", amount=99, days=0)
+    Tariff.objects.create(code="memory", course_id="memory", name="Memory", amount=90, days=0)
+    url = "/api/courses/assembly/recommend/"
+    intent = client.post(url)
+    assert intent.status_code == 202
+    assert client.post(url).data["goal_id"] == intent.data["goal_id"]
+    task = AgentTask.objects.get(goal_id=intent.data["goal_id"])
+    advance(task, 7)
+    assert Offer.objects.get(goal=task.goal).contest_id == "assembly"
+    assert task.context["plan"]["eligible_tariffs"] == ["assembly"]
+
+
+def test_roadmap_mvp_recommends_different_courses_with_the_same_budget(lifecycle, settings, monkeypatch):
+    from integrations.riscvcourse.auth import course_user
+
+    _, provider, _, _ = lifecycle
+    settings.INTERNAL_SERVICE_TOKEN = "s" * 32
+    settings.KEYCLOAK_ISSUER = "https://auth.example.test/realms/riscvcourse"
+    settings.DELTA_SERVICE_TOKEN = ""
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": True,
+    })
+    for code, previous in [("memory", "intro"), ("stack", "memory")]:
+        Tariff.objects.create(code=code, course_id=code, prerequisite_course_id=previous,
+                              name=code, amount=99, days=0)
+    service = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    ingress = "/api/internal/events/"
+
+    def request_path(subject, finished_course, budget, key, *, completed=4):
+        payload = {"contest_id": finished_course, "assigned": 4, "completed": completed, "attempts": 5,
+                   "budget_rub": budget}
+        event = {"kind": "student.course_path_requested", "subject": subject, "key": key, "payload": payload}
+        response = APIClient().post(ingress, event, format="json", **service)
+        assert response.status_code == 202
+        task = AgentTask.objects.get(goal_id=response.data["goal_id"])
+        advance(task, 7)
+        return task
+
+    beginner = request_path("beginner", "intro", "120.00", "beginner-request")
+    experienced = request_path("experienced", "memory", "120.00", "experienced-request")
+    assert Offer.objects.get(goal=beginner.goal).contest_id == "memory"
+    assert Offer.objects.get(goal=experienced.goal).contest_id == "stack"
+    insufficient = request_path("low-budget", "intro", "98.99", "budget-request")
+    assert insufficient.goal.status == "no_offer"
+    assert insufficient.context["plan"]["reason"] == "no_eligible_course"
+    assert not Offer.objects.filter(goal=insufficient.goal).exists()
+    unfinished = request_path("unfinished", "intro", "120.00", "unfinished-request", completed=2)
+    assert not unfinished.context["plan"]["model_called"]
+    assert not Offer.objects.filter(goal=unfinished.goal).exists()
+
+    buyer = APIClient()
+    user = course_user("beginner")
+    buyer.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_token(user)}")
+    offer = Offer.objects.get(goal=beginner.goal)
+    assert accept(buyer, offer).status_code == 202
+    advance(beginner)
+    assert provider.sent == 1
+    provider.status = "succeeded"
+    reconcile(provider)
+    assert buyer.get("/api/courses/memory/access/").data["allowed"] is True
+    assert buyer.get("/api/courses/stack/access/").data["allowed"] is False
+
+
+def test_checkout_rechecks_the_buyer_budget(lifecycle):
+    from apps.agents.policies import CheckoutPolicyRejected, validate_checkout
+
+    client, _, _, policy = lifecycle
+    offer_id = client.post("/api/tariffs/week/select/").data["id"]
+    offer = Offer.objects.select_related("tariff", "goal__event").get(pk=offer_id)
+    offer.goal.event.data = {**offer.goal.event.data, "budget_rub": "98.99"}
+    with pytest.raises(CheckoutPolicyRejected):
+        validate_checkout(policy, offer.tariff, offer, offer.amount, offer.currency)

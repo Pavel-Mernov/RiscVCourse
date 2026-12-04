@@ -112,6 +112,7 @@ function CreateContestForm({ token }: { token: string }) {
     const [members, setMembers, removeMembers] = useLocalStorage<ContestMemberLists>('newContest:members', { canRead: [], canWrite: [] })
 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
+    const [paidAccess, setPaidAccess] = useState(false)
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
 
     const [deadline, setDeadline, removeDeadline] = useLocalStorage('newContest:deadline', '')
@@ -187,6 +188,7 @@ function CreateContestForm({ token }: { token: string }) {
             title: title.trim(),
             description,
             authorized_only,
+            ...(paidAccess ? { paid_access: true } : {}),
             number,
             deadline: toTimestampTz(deadline),
             is_active,
@@ -336,6 +338,11 @@ function CreateContestForm({ token }: { token: string }) {
                         onChange={(e) => { setAuthorizedOnly(e.target.checked) }}
                     />
                 </Stack>
+
+                <label>
+                    <Checkbox checked={paidAccess} onChange={event => setPaidAccess(event.target.checked)} />
+                    Доступ после покупки курса
+                </label>
 
                 <TextField
                     label="Введите дедлайн"

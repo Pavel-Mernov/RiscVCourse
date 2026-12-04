@@ -79,6 +79,10 @@ class BusinessPolicy(models.Model):
     max_amount = models.DecimalField(max_digits=10, decimal_places=2)
     offer_minutes = models.PositiveIntegerField(default=120)
     recovery_minutes = models.PositiveIntegerField(default=30)
+    reminder_cooldown_hours = models.PositiveSmallIntegerField(default=24)
+    max_offers_per_buyer_24h = models.PositiveSmallIntegerField(default=0)
+    max_discount_budget_24h = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    allowed_segments = models.JSONField(default=list, blank=True)
 
 
 class AgentControl(models.Model):

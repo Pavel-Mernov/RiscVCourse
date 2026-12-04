@@ -50,9 +50,20 @@ it('filters the public catalog, sorts it and submits a trimmed search', () => {
   ] })
   render(<ContestsPage />)
   expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual(['Основы', 'Введение'])
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Название контеста' }), { target: { value: ' RISC V ' } })
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Название курса' }), { target: { value: ' RISC V ' } })
   fireEvent.submit(screen.getByRole('search'))
   expect(state.push).toHaveBeenCalledWith('/contests?q=RISC+V')
+})
+
+it.each([401, 403])('distinguishes an expired session from a purchase requirement for a paid course (%s)', async status => {
+  state.signedIn = true
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/tasks')
+    ? new Response(null, { status })
+    : Response.json({ ...course, paid_access: true })))
+  render(<ContestPage />)
+  const link = status === 401 ? 'Перенаправление' : 'Посмотреть цену и купить'
+  expect((await screen.findByRole('link', { name: link })).getAttribute('href'))
+    .toBe(status === 401 ? '/login' : '/account/offers?course=intro')
 })
 
 it('shows a catalog error and retries loading', () => {

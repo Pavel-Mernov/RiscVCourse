@@ -14,12 +14,13 @@ export default function Navbar() {
     try { await fetch(`${authApiUrl}/logout`, { method: 'POST', credentials: 'include' }) } finally { setAccessToken(undefined) }
   }
   const links = [
-    { href: '/contests', label: 'Каталог' },
+    { href: '/contests', label: 'Курсы' },
     ...(signedIn ? [{
       href: isUserValidTeacher() ? 'https://students.riscvcourse.ru' : '/report',
       label: isUserValidTeacher() ? 'Студенты' : 'Моё обучение',
     }] : []),
     { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },
+    ...(signedIn ? [{ href: '/account/offers', label: 'Покупки' }] : []),
   ]
 
   return (

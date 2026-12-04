@@ -14,7 +14,7 @@ const router = Router()
 
 async function canViewContest(contest: Contest, req: Request, res: Response) {
   res.set('Cache-Control', 'private, no-store')
-  if (contest.is_active && !contest.authorized_only) return true
+  if (contest.is_active && !contest.authorized_only && !contest.paid_access) return true
   const token = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1]
   const user = token ? await verifyToken(token) : null
   if (!user) {
@@ -22,8 +22,40 @@ async function canViewContest(contest: Contest, req: Request, res: Response) {
     return false
   }
   const roles = (user.realm_access as { roles?: string[] } | undefined)?.roles
-  if (contest.is_active || roles?.includes('teacher')) return true
-  res.status(403).json({ error: 'This contest is inactive' })
+  if (!contest.paid_access) {
+    if (contest.is_active || roles?.includes('teacher')) return true
+    res.status(403).json({ error: 'This contest is inactive' })
+    return false
+  }
+  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
+  if (roles?.includes('teacher') && email && contest.canWrite?.some(writer => writer.trim().toLowerCase() === email)) return true
+  if (!contest.is_active) {
+    res.status(403).json({ error: 'This contest is inactive' })
+    return false
+  }
+  const upstream = process.env.AGENT_API_UPSTREAM
+  if (upstream) {
+    try {
+      const url = new URL('api/courses/' + encodeURIComponent(contest.id) + '/access/', upstream.replace(/\/?$/, '/'))
+      const response = await fetch(url, {
+        headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(5000),
+      })
+      if (response.ok) {
+        const result = await response.json()
+        if (result.course_id === contest.id && typeof result.allowed === 'boolean') {
+          if (result.allowed) return true
+          res.status(403).json({ error: 'Course purchase required' })
+          return false
+        }
+      } else if (response.status === 401 || response.status === 403) {
+        res.status(response.status).json({ error: 'Course session could not be verified' })
+        return false
+      }
+    } catch {
+      // The gate stays closed when the access service cannot be reached.
+    }
+  }
+  res.status(503).json({ error: 'Course access service unavailable' })
   return false
 }
 
@@ -186,6 +218,12 @@ router.get('/tasks/:taskId/teacher', authenticateTeacher, async (req, res) => {
   try {
     const task = (await getTasks()).find(item => item.id === req.params.taskId)
     if (!task) return res.status(404).json({ error: 'Task not found' })
+    const contest = (await getContests()).find(item => item.id === task.contest_id)
+    if (contest?.paid_access && !(await canViewContest(contest, req, res))) return
+    if (contest?.paid_access && !contest.canWrite?.some(writer => writer.trim().toLowerCase() ===
+      String(res.locals.teacherEmail ?? '').trim().toLowerCase())) {
+      return res.status(403).json({ error: 'Course editor permission required' })
+    }
     if (task.answer_type !== 'code') return res.json(task)
     const tests = (await getTests(task.id)).map(({ id, input, expected_output }) => ({ id, input, expected_output }))
     res.json({ ...task, task_data: { ...task.task_data, tests } })

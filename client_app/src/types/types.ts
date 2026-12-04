@@ -5,6 +5,7 @@ export interface Contest {
   number?: number
   description?: string
   authorized_only ?: boolean
+  paid_access?: boolean
   is_active : boolean
 }
 

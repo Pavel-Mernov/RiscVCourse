@@ -3,9 +3,10 @@ x-agent-runtime: &agent-runtime
   env_file:
     - path: ${BRAVO_ENV_FILE:-./agent_service/.env}
       required: false
-  environment:
-    POSTGRES_HOST: db
+  environment: &agent-environment
+    POSTGRES_HOST: agent-db
     POSTGRES_PORT: "5432"
+    CELERY_BROKER_URL: ${AGENT_CELERY_BROKER_URL:-redis://agent-redis:6379/1}
   init: true
   networks: [agent-backend]
 
@@ -224,6 +225,7 @@ services:
         - "3002"
       environment:
         NODE_ENV: production
+        AGENT_API_UPSTREAM: ${AGENT_API_UPSTREAM:-http://bravo-api:8000}
         MONGODB_URI: mongodb://contest-mongo:27017
         KEYCLOAK_URL: http://keycloak:8080
         KEYCLOAK_REALM: riscvcourse
@@ -333,9 +335,7 @@ services:
         required: false
     volumes:
       - agent_postgres:/var/lib/postgresql/data
-    networks:
-      agent-backend:
-        aliases: [db]
+    networks: [agent-backend]
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER:-postgres}" -d "$${POSTGRES_DB:-postgres}"']
       interval: 3s
@@ -347,9 +347,7 @@ services:
     command: [redis-server, --appendonly, "yes"]
     volumes:
       - agent_redis:/data
-    networks:
-      agent-backend:
-        aliases: [redis]
+    networks: [agent-backend]
     healthcheck:
       test: [CMD, redis-cli, ping]
       interval: 5s
@@ -369,8 +367,7 @@ services:
     ports:
       - "127.0.0.1:${CHIPLAB_PORT:-8010}:8000"
     environment:
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
+      <<: *agent-environment
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1},bravo-api,agent-service
     networks:
       agent-backend: {}
@@ -387,6 +384,7 @@ services:
   agent-worker:
     <<: *agent-runtime
     pull_policy: never
+    networks: [agent-backend, default]
     command: [celery, -A, config.celery, worker, --loglevel=INFO, --concurrency=2]
     depends_on:
       agent-migrate: {condition: service_completed_successfully}

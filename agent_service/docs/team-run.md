@@ -20,6 +20,29 @@ docker compose -f compose.yaml -f compose.team.yaml up --build -d --wait
 - **Для обработки учебных событий:** `AGENT_ENABLED=true`, ключ модели и правила каталога. Для пустого локального стенда запустите `docker compose exec api python manage.py seed_demo`.
 - **Для интеграции без оплаты:** `PAYMENTS_ENABLED=false`. В таком режиме можно получить предложение и объяснение. Запрос согласия на оплату будет отклонён финансовой политикой.
 
+### Если витрина сообщает, что Agent Service недоступен
+
+Выполните из корня проекта на сервере, где запущен фронтенд. Проверка выводит только HTTP-статус или код сетевой ошибки.
+
+```bash
+docker compose exec -T frontend node -e '
+  const upstream = process.env.AGENT_API_UPSTREAM;
+  if (!upstream) { console.error("AGENT_API_UPSTREAM missing"); process.exit(1); }
+  const url = new URL("readyz", upstream.endsWith("/") ? upstream : upstream + "/");
+  fetch(url, { signal: AbortSignal.timeout(5000) })
+    .then(response => {
+      console.log("Agent Service readiness HTTP", response.status);
+      if (!response.ok) process.exitCode = 1;
+    })
+    .catch(error => { console.error(error.cause?.code ?? error.name); process.exitCode = 1; });
+'
+```
+
+- При `AGENT_API_UPSTREAM missing` добавьте адрес Bravo в окружение Compose фронтенда и пересоздайте контейнер.
+- При `ENOTFOUND` проверьте, что фронтенд и API Bravo подключены к одной внешней сети и у API есть псевдоним `bravo-api` из `compose.team.yaml`.
+- При `ECONNREFUSED` или таймауте проверьте состояние API и миграций в проекте Bravo. Из каталога `agent_service` доступны `docker compose -f compose.yaml -f compose.team.yaml ps -a` и `docker compose -f compose.yaml -f compose.team.yaml logs --tail=50 api migrate`.
+- Когда проверка готовности вернёт HTTP 200, откройте витрину заново. Если витрина вернёт 401 для вошедшего пользователя, проверьте параметры Keycloak ниже.
+
 ### Alpha и Keycloak
 
 [Серверный клиент Alpha](../examples/alpha_client.mjs) принимает подтверждённый `subject` для доверенных событий и обычный пользовательский access token для покупательских маршрутов. В Docker передайте `allowInternalHttp: true` для адреса `http://bravo-api:8000`. Подключайте его из серверного слоя Alpha. Для учебного события используйте один и тот же `key` при повторной доставке.

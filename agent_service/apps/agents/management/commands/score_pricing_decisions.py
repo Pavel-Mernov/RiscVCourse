@@ -13,6 +13,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("labels", type=Path)
+        parser.add_argument("--fixed-product", help="One preselected catalog code for all comparable goals.")
 
     def handle(self, *args, **options):
         try:
@@ -36,6 +37,7 @@ class Command(BaseCommand):
         latest = {}
         for goal_id, decision in choices.values_list("goal_id", "details").iterator():
             latest.setdefault(goal_id, decision)
+        fixed_product = options["fixed_product"]
         counts = Counter()
         skipped, models = Counter(), Counter()
         for goal_id, accepted in cases.items():
@@ -52,6 +54,9 @@ class Command(BaseCommand):
             baseline_ok = decision["baseline_tariff"] in accepted
             counts["model_accepted"] += model_ok
             counts["baseline_accepted"] += baseline_ok
+            if fixed_product is not None:
+                fixed_choice = fixed_product if fixed_product in decision["eligible_tariffs"] else None
+                counts["fixed_accepted"] += fixed_choice in accepted
             counts["only_model_accepted"] += model_ok and not baseline_ok
             counts["only_baseline_accepted"] += baseline_ok and not model_ok
         self.stdout.write(json.dumps({
@@ -61,4 +66,6 @@ class Command(BaseCommand):
             "baseline_agreement": ratio(counts["baseline_accepted"], counts["pairs"]),
             "only_model_accepted": counts["only_model_accepted"],
             "only_baseline_accepted": counts["only_baseline_accepted"],
+            **({"fixed_product": fixed_product, "fixed_agreement": ratio(counts["fixed_accepted"], counts["pairs"])}
+               if fixed_product is not None else {}),
         }, indent=2))

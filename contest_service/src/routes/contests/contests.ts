@@ -83,10 +83,13 @@ router.post('/contests', authenticateTeacher, async (req, res) => {
     return res.status(400).json({ error: 'canRead and canWrite must be arrays of emails' })
   }
 
-  const { title, description, deadline, authorized_only, number, is_active } = body
+  if (body.paid_access !== undefined && typeof body.paid_access !== 'boolean') {
+    return res.status(400).json({ error: 'paid_access must be a boolean' })
+  }
+  const { title, description, deadline, authorized_only, paid_access, number, is_active } = body
   const contest: Contest = {
     id: uuid(), title, is_active,
-    ...Object.fromEntries(Object.entries({ description, deadline, authorized_only, number })
+    ...Object.fromEntries(Object.entries({ description, deadline, authorized_only, paid_access, number })
       .filter(([, value]) => value !== undefined)),
     ...(body.canRead === undefined ? {} : { canRead: normalizeEmails(body.canRead) }),
     canWrite: normalizeEmails([author, ...(body.canWrite ?? [])]),
@@ -170,15 +173,21 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
   }
 
   try {
-    const { title, description, deadline, authorized_only, number, is_active, canRead, canWrite } = updatedData
-    if ((canRead !== undefined || canWrite !== undefined) && !canManageMembers(existing, res.locals.teacherEmail)) {
+    const { title, description, deadline, authorized_only, paid_access, number, is_active, canRead, canWrite } = updatedData
+    if (paid_access !== undefined && typeof paid_access !== 'boolean') {
+      return res.status(400).json({ error: 'paid_access must be a boolean' })
+    }
+    if (existing.paid_access === true && paid_access === false) {
+      return res.status(409).json({ error: 'Paid course access cannot be removed through editing' })
+    }
+    if ((canRead !== undefined || canWrite !== undefined || paid_access !== undefined) && !canManageMembers(existing, res.locals.teacherEmail)) {
       return res.status(403).json({ error: 'Недостаточно прав для управления списками контеста.' })
     }
     if ((canRead !== undefined && !isEmailList(canRead)) ||
         (canWrite !== undefined && !isEmailList(canWrite))) {
       return res.status(400).json({ error: 'canRead and canWrite must be arrays of emails' })
     }
-    const fields = { title, description, deadline, authorized_only, number, is_active }
+    const fields = { title, description, deadline, authorized_only, paid_access, number, is_active }
     const updatedContest: Contest = {
       ...existing,
       ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
