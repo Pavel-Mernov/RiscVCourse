@@ -1,13 +1,11 @@
-import { Button, Checkbox, IconButton, Stack, TextField, Typography } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import Link from "next/link";
-import type { Task } from "../types/types";
+import { Button, Checkbox, Stack, TextField, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation"
 import { Navigate, useNavigate } from "../navigation"
 import { useAuth } from "../context/AuthContext";
 import DeletionDialog from "../components/deletionDialog";
 import ContestMembers from "../components/ContestMembers";
+import ContestTasks from "../components/ContestTasks";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useLocalStorage } from "../localStorage/useLocalStorage";
 
@@ -112,57 +110,12 @@ export default () => {
     const [deadLineError, setDeadlineError] = useState('')
 
     const [isDeletionDialogOpen, setDeletionDialogOpen] = useState(false)
-    const [tasks, setTasks] = useState<Task[] | null>(null)
-    const [taskLoadError, setTaskLoadError] = useState(false)
-    const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
-    const [deletingTask, setDeletingTask] = useState(false)
-    const [taskDeleteError, setTaskDeleteError] = useState('')
 
     const [is_active, setActive, removeActive] = useLocalStorage<boolean | undefined>(`contests:${id}:is_active`, undefined)
 
     const navigate = useNavigate()
 
     const { contestApiUrl } = useServerConnection()
-
-    useEffect(() => {
-        if (!id || !accessToken) return
-        const controller = new AbortController()
-        setTasks(null)
-        setTaskLoadError(false)
-        fetch(`${contestApiUrl}/contests/${id}/tasks`, {
-            signal: controller.signal,
-            headers: { Authorization: `Bearer ${accessToken}` },
-        }).then(async response => {
-            if (!response.ok) throw new Error('Failed to load tasks')
-            const list: Task[] = await response.json()
-            if (!Array.isArray(list)) throw new Error('Invalid task list')
-            if (!controller.signal.aborted) {
-                setTasks(list.sort((a, b) => (a.number_in_contest ?? Infinity) - (b.number_in_contest ?? Infinity)))
-            }
-        }).catch(() => {
-            if (!controller.signal.aborted) setTaskLoadError(true)
-        })
-        return () => controller.abort()
-    }, [id, contestApiUrl, accessToken])
-
-    async function deleteSelectedTask() {
-        if (!taskToDelete || !accessToken || deletingTask) return
-        setDeletingTask(true)
-        setTaskDeleteError('')
-        try {
-            const response = await fetch(`${contestApiUrl}/tasks/${taskToDelete.id}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${accessToken}` },
-            })
-            if (!response.ok) throw new Error('Failed to delete task')
-            setTasks(list => list?.filter(task => task.id !== taskToDelete.id) ?? null)
-            setTaskToDelete(null)
-        } catch {
-            setTaskDeleteError('Не удалось удалить задачу. Попробуйте ещё раз.')
-        } finally {
-            setDeletingTask(false)
-        }
-    }
 
     useEffect(() => { 
         const fetchContest = async () => {
@@ -464,37 +417,8 @@ export default () => {
                 </Button>
 
                 {accessToken && <ContestMembers key={id} id={id} token={accessToken} />}
-
-                <section aria-labelledby="edit-contest-tasks-title">
-                    <h2 id="edit-contest-tasks-title">Изменить задачи</h2>
-                    {taskLoadError && <p role="alert">Не удалось загрузить задачи.</p>}
-                    {!tasks && !taskLoadError && <p role="status">Загружаем задачи…</p>}
-                    {tasks?.length === 0 && <p>В контесте пока нет задач.</p>}
-                    {!!tasks?.length && <ul className="contest-edit-task-list">
-                        {tasks.map(task => (
-                            <li key={task.id}>
-                                <Link href={`/tasks/${task.id}/edit`}>{task.name}</Link>
-                                <IconButton className="editor-delete-button" aria-label={`Удалить задачу «${task.name}»`} onClick={() => {
-                                    setTaskDeleteError('')
-                                    setTaskToDelete(task)
-                                }}>
-                                    <CloseIcon />
-                                </IconButton>
-                            </li>
-                        ))}
-                    </ul>}
-                    <Link className="contest-add-task-link" href={`/contests/${id}/create-task`}>Добавить задачу</Link>
-                </section>
+                {accessToken && <ContestTasks key={`tasks-${id}`} id={id} token={accessToken} />}
             </Stack>
-
-            {taskToDelete && <DeletionDialog
-                onClose={() => setTaskToDelete(null)}
-                onDelete={deleteSelectedTask}
-                title="Удаление задачи"
-                content={`Вы действительно хотите удалить задачу «${taskToDelete.name}»?`}
-                pending={deletingTask}
-                error={taskDeleteError}
-            />}
 
             {
                 isDeletionDialogOpen && <DeletionDialog 

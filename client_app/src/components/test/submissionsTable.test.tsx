@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import SubmissionsTable from './submissionsTable'
-import type { Submission } from './codeTaskView'
+import SubmissionsTable from '../submissionsTable'
+import type { Submission } from '../codeTaskView'
 
 const first: Submission = {
     submission_id: 'one',

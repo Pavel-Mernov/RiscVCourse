@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import OffersPage from './page'
+import OffersPage from '../../app/account/offers/page'
 
-vi.mock('../../../context/AuthContext', () => ({
+vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
     ready: true, accessToken: 'fixture-token', isTokenValid: () => true, isUserValidTeacher: () => false,
   }),
 }))
-vi.mock('../../../context/ServerConnectionContext', () => ({
+vi.mock('../../context/ServerConnectionContext', () => ({
   useServerConnection: () => ({ contestApiUrl: '/fixture-contests' }),
 }))
 

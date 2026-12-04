@@ -1,5 +1,9 @@
 import { Button, Checkbox, Stack, TextField, Typography } from "@mui/material"
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from "react"
+import ContestMembers, { type ContestMemberLists } from '../components/ContestMembers'
+import ContestTasks from '../components/ContestTasks'
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext"
@@ -62,8 +66,35 @@ function toTimestampTz(dateStr: string): string | undefined {
     return date.toISOString();
 }
 
-export default () => {
-    const { isTokenValid, isUserValidTeacher } = useAuth()
+export default function CreateContestPage() {
+    const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
+    const contestId = useSearchParams().get('contestId')
+
+    if (!isTokenValid() || !accessToken) return <Navigate to='/login' />
+    if (!isUserValidTeacher()) return (
+        <Stack className="frame content" spacing={3}>
+            <Typography variant="h2" fontSize='30px' fontWeight='semiBold'>403 Доступ Запрещён</Typography>
+        </Stack>
+    )
+
+    if (!contestId) return <CreateContestForm token={accessToken} />
+
+    const contestPath = `/contests/${encodeURIComponent(contestId)}`
+    return <Stack className="frame content" spacing={3}>
+        <Stack key={contestId} spacing={3} alignSelf='center' className="surface author-form">
+            <Typography component="h1" variant="h5">Контест создан</Typography>
+            <ContestMembers id={contestId} token={accessToken} />
+            <ContestTasks id={contestId} token={accessToken} />
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                <Button component={Link} href={contestPath} variant="contained">Открыть контест</Button>
+                <Button component={Link} href={`${contestPath}/edit`} variant="outlined">Изменить контест</Button>
+                <Button component={Link} href="/contests">К списку контестов</Button>
+            </Stack>
+        </Stack>
+    </Stack>
+}
+
+function CreateContestForm({ token }: { token: string }) {
 
     const [number, setNumber, removeNumber] = useLocalStorage<number | undefined>('newContest:number', undefined)
 
@@ -71,6 +102,7 @@ export default () => {
     const [titleError, setTitleError] = useState(false)
     const [submitError, setSubmitError] = useState('')
     const [saving, setSaving] = useState(false)
+    const [members, setMembers] = useState<ContestMemberLists>({ canRead: [], canWrite: [] })
 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
@@ -80,11 +112,10 @@ export default () => {
 
     const [is_active, setActive, removeActive] = useLocalStorage('newContest:is_active', true)
 
-    const { accessToken } = useAuth()
-
     const { contestApiUrl } = useServerConnection()
 
     const navigate = useNavigate()
+    const router = useRouter()
 
     const formatDateTime = (value : string) => {
         const digits = value.replace(/\D/g, '').slice(0, 12); // только цифры, максимум 12 (ДДММГГГГччмм)
@@ -141,44 +172,29 @@ export default () => {
         return true;
     } 
 
-    if (!isTokenValid()) {
-        return <Navigate to='/login' />
-    }
-
-    if (!isUserValidTeacher()) {
-        return (
-            <Stack
-                className="frame content" spacing={3}
-            >
-
-
-                <Typography variant="h2" fontSize='30px' fontWeight='semiBold'>
-                    403 Доступ Запрещён
-                </Typography>
-            </Stack>
-        )
-    }
-
     const fetchAddContest = async () => {
         setSubmitError('')
         if (saving || !isValid()) return
 
-        const newContest: Omit<Contest, 'id'> = {
+        const newContest: Omit<Contest, 'id'> & Partial<ContestMemberLists> = {
             title: title.trim(),
             description,
             authorized_only,
             number,
             deadline: toTimestampTz(deadline),
             is_active,
+            ...(members.canRead.length ? { canRead: members.canRead } : {}),
+            ...(members.canWrite.length ? { canWrite: members.canWrite } : {}),
         }
 
         setSaving(true)
+        let createdContest = false
         try {
             const response = await fetch(`${contestApiUrl}/contests`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${accessToken}`,
+                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify(newContest),
             })
@@ -190,17 +206,24 @@ export default () => {
                 return
             }
 
+            const created: Contest = await response.json()
+            if (typeof created?.id !== 'string' || !created.id) {
+                throw new Error('Contest API did not return the created contest ID')
+            }
+            const query = new URLSearchParams({ contestId: created.id })
+            router.replace(`/create-contest?${query}`)
+            createdContest = true
+
             removeTitle()
             removeDescription()
             removeAuthorizedOnly()
             removeDeadline()
             removeActive()
             removeNumber()
-            navigate('/contests')
         } catch {
-            setSubmitError('Не удалось получить ответ сервера. Проверьте каталог перед повторной отправкой.')
+            if (!createdContest) setSubmitError('Не удалось получить ответ сервера. Проверьте каталог перед повторной отправкой.')
         } finally {
-            setSaving(false)
+            if (!createdContest) setSaving(false)
         }
     }
 
@@ -302,6 +325,11 @@ export default () => {
                         onChange={(e) => { setActive(e.target.checked) }}
                     />
                 </Stack>
+
+                <ContestMembers token={token} draft={members}
+                    onChange={(list, emails) => setMembers(current => ({ ...current, [list]: emails }))} />
+
+                <Typography color="text.secondary">Создание и редактирование задач откроется после сохранения контеста на этой странице.</Typography>
 
                 {submitError && <p role="alert">{submitError}</p>}
                 <Button

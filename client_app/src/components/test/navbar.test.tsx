@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Navbar from './navbar'
+import Navbar from '../navbar'
 
 const auth = vi.hoisted(() => ({
   isTokenValid: vi.fn(),
@@ -9,7 +9,7 @@ const auth = vi.hoisted(() => ({
   setAccessToken: vi.fn(),
 }))
 
-vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/tasks/example' }))
 
 beforeEach(() => {

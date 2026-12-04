@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import ContestPage from '../../screens/ContestPage'
+import ContestsPage from '../../screens/ContestsPage'
+import TaskPage from '../../screens/TaskPage'
+import CreateTaskPage from '../../screens/CreateTaskPage'
+import EditTaskPage from '../../screens/EditTaskPage'
+import EditContestPage from '../../screens/EditContestPage'
+import ReportPage from '../../screens/ReportPage'
+
+const state = vi.hoisted(() => ({
+  query: '', id: 'intro', signedIn: false, teacher: false, push: vi.fn(), catalog: vi.fn(),
+}))
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ id: state.id }),
+  useSearchParams: () => new URLSearchParams(state.query),
+  useRouter: () => ({ push: state.push }),
+}))
+vi.mock('../../navigation', () => ({ useNavigate: () => state.push, Navigate: ({ to }: { to: string }) => <a href={to}>Перенаправление</a> }))
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ ready: true, accessToken: 'token', getLogin: () => 'student@example.test', isTokenValid: () => state.signedIn, isUserValidTeacher: () => state.teacher }),
+}))
+vi.mock('../../context/ServerConnectionContext', () => ({
+  useServerConnection: () => ({ contestApiUrl: 'https://contests.test', authApiUrl: 'https://auth.test', submissionApiUrl: 'https://submissions.test' }),
+}))
+vi.mock('../../store/contestApi', () => ({ useGetContestsQuery: state.catalog }))
+
+const course = { id: 'intro', title: 'Введение', is_active: true }
+const steps = [{ id: 'practice', name: 'Практика', number_in_contest: 2, answer_type: 'code' },
+  { id: 'theory', name: 'Регистры', number_in_contest: 1, answer_type: 'theory' }]
+
+beforeEach(() => {
+  Object.assign(state, { query: '', id: 'intro', signedIn: false, teacher: false })
+  state.catalog.mockReset()
+  state.push.mockReset()
+})
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+it('filters the public catalog, sorts it and submits a trimmed search', () => {
+  state.catalog.mockReturnValue({ currentData: [
+    { ...course, number: 2 },
+    { ...course, id: 'base', title: 'Основы', number: 1 },
+    { ...course, id: 'private', title: 'Закрытый', authorized_only: true },
+    { ...course, id: 'inactive', title: 'Черновик', is_active: false },
+  ] })
+  render(<ContestsPage />)
+  expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual(['Основы', 'Введение'])
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Название контеста' }), { target: { value: ' RISC V ' } })
+  fireEvent.submit(screen.getByRole('search'))
+  expect(state.push).toHaveBeenCalledWith('/contests?q=RISC+V')
+})
+
+it('shows a catalog error and retries loading', () => {
+  const refetch = vi.fn()
+  state.catalog.mockReturnValue({ isError: true, refetch })
+  render(<ContestsPage />)
+  expect(screen.getByRole('alert').textContent).toMatch(/Не удалось загрузить каталог/)
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+  expect(refetch).toHaveBeenCalledOnce()
+})
+
+it('resumes the previous step of an active contest', async () => {
+  localStorage.setItem('riscvcourse:last-step:intro', 'practice')
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.endsWith('/tasks') ? steps : course)))
+  render(<ContestPage />)
+  expect((await screen.findByRole('link', { name: 'Продолжить' })).getAttribute('href')).toBe('/tasks/practice')
+  expect(screen.getAllByRole('listitem').map(item => item.querySelector('a')?.getAttribute('href')))
+    .toEqual(['/tasks/theory', '/tasks/practice'])
+})
+
+it.each([
+  [401, 'Перенаправление'],
+  [403, 'У вас нет доступа к этому заданию.'],
+  [404, 'Задача не найдена.'],
+  [503, 'Не удалось загрузить задание.'],
+])('handles task status %s', async (status, message) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status })))
+  render(<TaskPage />)
+  const feedback = await screen.findByText(message)
+  if (status === 401) expect(feedback.getAttribute('href')).toBe('/login')
+  else expect(feedback.getAttribute('role')).toBe('alert')
+})
+
+it('saves the opened task for resuming the contest and reveals a hint', async () => {
+  state.id = 'theory'
+  const task = { ...steps[1], contest_id: 'intro', text: 'Условие задачи' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/tasks/theory')) return Response.json(task)
+    if (url.endsWith('/contests/intro/tasks')) return Response.json(steps)
+    return Response.json(course)
+  }))
+  render(<TaskPage />)
+  expect(await screen.findByRole('heading', { name: '1. Регистры' })).toBeTruthy()
+  expect(localStorage.getItem('riscvcourse:last-step:intro')).toBe('theory')
+  fireEvent.click(screen.getByRole('button', { name: 'Подсказки' }))
+  expect(screen.getByRole('button', { name: 'Подсказки' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Показать подсказку' }))
+  expect(screen.getByText(/Сформулируйте главное правило/)).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Шаг 1: Регистры' })).toBeTruthy()
+})
+
+it('creates a task through the contest authoring form', async () => {
+  state.signedIn = state.teacher = true
+  const request = vi.fn(async (_url: string, options?: RequestInit) =>
+    options?.method === 'POST' ? Response.json({ id: 'new-task' }) : Response.json(course))
+  vi.stubGlobal('fetch', request)
+  render(<CreateTaskPage />)
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Введите название задачи' }), { target: { value: 'Новая задача' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите текст задачи' }), { target: { value: 'Условие' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
+  await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
+  const post = request.mock.calls.find(([, options]) => options?.method === 'POST')
+  expect(post?.[0]).toBe('https://contests.test/contests/intro/tasks')
+  expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ name: 'Новая задача', text: 'Условие', answer_type: 'theory' })
+})
+
+it('loads and saves changes to a task', async () => {
+  state.signedIn = state.teacher = true
+  state.id = 'theory'
+  const request = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === 'PUT') return Response.json({})
+    return Response.json(url.endsWith('/teacher') ? { ...steps[1], contest_id: 'intro', text: 'Условие' } : course)
+  })
+  vi.stubGlobal('fetch', request)
+  render(<EditTaskPage />)
+  const title = await screen.findByRole('textbox', { name: 'Введите название задачи' })
+  expect((title as HTMLInputElement).value).toBe('Регистры')
+  fireEvent.change(title, { target: { value: 'Регистры процессора' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить Изменения' }))
+  await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
+  const put = request.mock.calls.find(([, options]) => options?.method === 'PUT')
+  expect(put?.[0]).toBe('https://contests.test/tasks/theory')
+  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ name: 'Регистры процессора' })
+})
+
+it('updates the contest and exposes the shared task editor', async () => {
+  state.signedIn = state.teacher = true
+  const request = vi.fn(async (url: string, options?: RequestInit) =>
+    options?.method === 'PUT' ? Response.json({}) : Response.json(url.endsWith('/tasks') ? steps : course))
+  vi.stubGlobal('fetch', request)
+  render(<EditContestPage />)
+  const title = await screen.findByRole('textbox', { name: 'Введите название контеста' })
+  fireEvent.change(title, { target: { value: 'Обновлённый контест' } })
+  expect((await screen.findByRole('link', { name: 'Регистры' })).getAttribute('href')).toBe('/tasks/theory/edit')
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить контест' }))
+  await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
+  const put = request.mock.calls.find(([, options]) => options?.method === 'PUT')
+  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ title: 'Обновлённый контест' })
+})
+
+it('shows personal scores grouped by contest', async () => {
+  state.signedIn = true
+  const request = vi.fn(async (url: string) => {
+    if (url.includes('/users/')) return Response.json({ email: 'student@example.test' })
+    if (url.endsWith('/contests')) return Response.json([course])
+    if (url.endsWith('/tasks')) return Response.json([steps[1]])
+    return Response.json({ points: 3 })
+  })
+  vi.stubGlobal('fetch', request)
+  render(<ReportPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Введение' }))
+  expect(screen.getByText('Регистры')).toBeTruthy()
+  expect(screen.getByText('3')).toBeTruthy()
+})
