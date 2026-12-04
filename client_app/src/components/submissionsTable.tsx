@@ -119,7 +119,7 @@ export default ({ taskName, submissions, showContent, showLanguage = false } : P
                     </TableCell>
                     {showContent && (
                         <TableCell>
-                            <Link component="button" type="button" underline="always" sx={{ whiteSpace: 'nowrap' }} onClick={() => setSelected(submission)}>
+                            <Link component="button" type="button" underline="always" sx={{ whiteSpace: 'nowrap', fontSize: '18px' }} onClick={() => setSelected(submission)}>
                                 Смотреть
                             </Link>
                         </TableCell>
