@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from "react"
 import ContestMembers, { type ContestMemberLists } from '../components/ContestMembers'
 import ContestTasks from '../components/ContestTasks'
+import AiPromptAction from '../components/AiPromptAction'
 import { CreateTaskForm, type TaskDraft } from './CreateTaskPage'
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
@@ -406,6 +407,7 @@ function CreateContestForm({ token }: { token: string }) {
                 >
                     {saving ? 'Сохраняем…' : savedContestId ? 'Сохранить задачи' : 'Добавить контест'}
                 </Button>
+                {!savedContestId && <AiPromptAction mode="create" entity="contest" />}
             </Stack>
         </Stack>
     )

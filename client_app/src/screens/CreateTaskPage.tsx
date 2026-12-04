@@ -7,6 +7,7 @@ import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
 import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
+import AiPromptAction from "../components/AiPromptAction"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, type Test, type TextAnswer } from "../types/types"
@@ -384,6 +385,7 @@ export function CreateTaskForm({ contestId, inline, onDraft, authorizedOnly }: {
                 >
                     <span className="create-task-button-label">Добавить задачу</span>
                 </Button>
+                <AiPromptAction mode="create" entity="task" />
             </Stack>
         </Stack>
     )

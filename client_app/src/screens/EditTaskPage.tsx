@@ -9,6 +9,7 @@ import ChoiceAnswersEditor from "../components/choiceAnswersEditor"
 import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
+import AiPromptAction from "../components/AiPromptAction"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import { defaultTaskAnswers, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type Test, type TextAnswer } from "../types/types"
@@ -534,6 +535,7 @@ export default () => {
                 >
                     Сохранить Изменения
                 </Button>
+                <AiPromptAction mode="edit" entity="task" />
 
                 <Button 
                     className="editor-delete-button"

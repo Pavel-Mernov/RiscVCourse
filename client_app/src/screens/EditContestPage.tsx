@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import DeletionDialog from "../components/deletionDialog";
 import ContestMembers from "../components/ContestMembers";
 import ContestTasks from "../components/ContestTasks";
+import AiPromptAction from "../components/AiPromptAction";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useLocalStorage } from "../localStorage/useLocalStorage";
 
@@ -407,6 +408,7 @@ export default () => {
                 >
                     Изменить контест
                 </Button>
+                <AiPromptAction mode="edit" entity="contest" />
 
                 <Button 
                     className="editor-delete-button"
