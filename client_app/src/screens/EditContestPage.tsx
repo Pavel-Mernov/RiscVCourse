@@ -352,7 +352,8 @@ export default () => {
                 <TextField 
                     sx={{marginTop: '20px', background : 'white'}} 
                     variant="filled" 
-                    value={description} 
+                    value={description ?? ''}
+                    multiline
                     onChange={(e) => { 
                         setDescription(e.target.value) 
                     }} 

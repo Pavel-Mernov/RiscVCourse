@@ -38,7 +38,7 @@ it('keeps existing tasks when DeepSeek returns additions and restores them on un
     name, text: 'Реализуйте класс', answer_type: 'code', task_data: { languages: ['c++', 'java'] },
   }))
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
-    title: 'ООП', is_active: true, tasks: added,
+    title: 'ООП', description: 'Практикум по классам.', is_active: true, tasks: added,
   })))
   render(<CreateContestPage />)
   fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
@@ -49,6 +49,10 @@ it('keeps existing tasks when DeepSeek returns additions and restores them on un
   fireEvent.click(dialog.getByRole('checkbox', { name: 'Сгенерировать задачи вместе с контестом' }))
   fireEvent.click(dialog.getByRole('button', { name: 'Отправить запрос к ИИ' }))
   const undo = await screen.findByRole('button', { name: 'Отменить' })
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Введите название контеста' }).value).toBe('ООП')
+  const description = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Введите описание' })
+  expect(description.value).toBe('Практикум по классам.')
+  expect(description.labels?.[0]?.getAttribute('data-shrink')).toBe('true')
   const tasks = within(screen.getByRole('region', { name: 'Задачи контеста' }))
   expect(tasks.getAllByRole('listitem')).toHaveLength(4)
   expect(tasks.getByText(original.name)).toBeTruthy()

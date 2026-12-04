@@ -313,7 +313,8 @@ function CreateContestForm({ token }: { token: string }) {
                 <TextField 
                     sx={{marginTop: '20px', background : 'white'}} 
                     variant="filled" 
-                    value={description} 
+                    value={description ?? ''}
+                    multiline
                     onChange={(e) => { 
                         setDescription(e.target.value) 
                     }} 
@@ -397,14 +398,15 @@ function CreateContestForm({ token }: { token: string }) {
                 </Button>
                 {!savedContestId && <AiPromptAction mode="create" entity="contest"
                     context={{
-                        contest: { title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) },
+                        contest: { title: title.trim(), description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) },
                         tasks: draftTasks.map(({ task, tests }) => ({
                             ...task, task_data: task.answer_type === 'code' ? { ...task.task_data, tests } : task.task_data,
                         })),
                     }}
                     apply={result => {
                         const generated = result as GeneratedContest
-                        setTitle(generated.title)
+                        setTitle(generated.title.trim())
+                        setTitleError(false)
                         setDescription(generated.description ?? '')
                         setNumber(generated.number)
                         setAuthorizedOnly(generated.authorized_only ?? authorized_only)
