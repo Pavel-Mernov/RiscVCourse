@@ -275,7 +275,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                         Формат входных данных
                     </Typography>
 
-                    <UrlText fontSize="24px">{input_data_format}</UrlText>
+                    <UrlText>{input_data_format}</UrlText>
                 </Stack>
             }
 
@@ -291,7 +291,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                         Формат выходных данных
                     </Typography>
 
-                    <UrlText fontSize="24px">{output_data_format}</UrlText>
+                    <UrlText>{output_data_format}</UrlText>
                 </Stack>
             }
             

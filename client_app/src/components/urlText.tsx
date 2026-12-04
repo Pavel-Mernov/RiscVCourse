@@ -3,11 +3,11 @@ import { parseInline, parseText } from '../textParser/parseText'
 import MappedText from './MappedText'
 import CodeInTextView from './CodeInTextView'
 
-export default function UrlText({ children, fontSize }: { children: string; fontSize?: string }) {
-    return <>
+export default function UrlText({ children }: { children: string }) {
+    return <div className="task-statement">
         {parseText(children).map((part, index) => {
             if (typeof part === 'string') {
-                return <MappedText key={index} splitParts={parseInline(part)} fontSize={fontSize} />
+                return <MappedText key={index} splitParts={parseInline(part)} />
             }
             if ('heading' in part) {
                 return <Typography key={index} component={`h${part.level}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6'}
@@ -24,9 +24,9 @@ export default function UrlText({ children, fontSize }: { children: string; font
                         return <li key={itemIndex}><CodeInTextView>{item.code}</CodeInTextView></li>
                     }
                     return <MappedText key={itemIndex} splitParts={typeof item === 'string' ? parseInline(item) : item}
-                        li fontSize={fontSize} />
+                        li />
                 })}
             </Typography>
         })}
-    </>
+    </div>
 }

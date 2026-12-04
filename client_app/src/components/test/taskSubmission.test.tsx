@@ -65,9 +65,11 @@ it('submits source code with the allowed language and displays the saved submiss
     submission_id: 'old', timestamp: '2026-12-03T00:00:00Z', verdict: 'WA', text: 'print(41)',
   }])
   render(<CodeTaskView {...task} tests={[]} taskData={{
-    languages: ['python3'], points: 1, input_data_format: '**Два числа**', output_data_format: '`Сумма`',
+    languages: ['python3'], points: 1, input_data_format: 'Введите **два числа**', output_data_format: 'Аргумент: `Сумма`',
   }} />)
-  expect(screen.getByText('Два числа').tagName).toBe('STRONG')
+  expect(screen.getByText('Введите').closest('.task-statement')).toBeTruthy()
+  expect(screen.getByText('Аргумент:').closest('.task-statement')).toBeTruthy()
+  expect(screen.getByText('два числа').tagName).toBe('STRONG')
   expect(screen.getByText('Сумма', { selector: 'code' })).toBeTruthy()
   expect(screen.getByRole('combobox', { name: 'Язык решения' }).textContent).toBe('Python 3')
   await screen.findByRole('cell', { name: 'WA' })
