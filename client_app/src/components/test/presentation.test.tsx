@@ -40,7 +40,8 @@ it('renders a Markdown lesson heading, bold label and indented fenced example', 
   ].join('\n')
   const { container } = render(<UrlText>{source}</UrlText>)
   const heading = screen.getByRole('heading', { level: 2, name: 'Классы и объекты' })
-  expect(getComputedStyle(heading).fontSize).toBe('1.5rem')
+  expect(getComputedStyle(heading).fontSize).toBe('1.75rem')
+  expect(getComputedStyle(heading).fontWeight).toBe('800')
   const paragraph = screen.getByText('Python:').closest('p')!
   expect(heading.nextElementSibling).toBe(paragraph)
   expect(getComputedStyle(paragraph).fontFamily).toContain('Georgia')

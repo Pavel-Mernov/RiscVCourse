@@ -11,7 +11,9 @@ export default function UrlText({ children }: { children: string }) {
             }
             if ('heading' in part) {
                 return <Typography key={index} component={`h${part.level}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6'}
-                    variant="h5" marginBlock="16px 8px" style={part.level === 2 ? { fontSize: '1.5rem' } : undefined}>
+                    variant="h5" marginBlock="16px 8px" style={part.level === 2
+                        ? { fontSize: index === 0 ? '1.75rem' : '1.5rem', fontWeight: index === 0 ? 800 : undefined }
+                        : undefined}>
                     {part.heading}
                 </Typography>
             }

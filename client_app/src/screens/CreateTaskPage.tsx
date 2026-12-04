@@ -8,6 +8,7 @@ import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
 import AiPromptAction, { type GeneratedTask } from "../components/AiPromptAction"
+import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, type Test, type TextAnswer } from "../types/types"
@@ -336,6 +337,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                     helperText={ textError ? "Текст задачи не может быть пустым" : "" }
                     error={textError}    
                 />
+                <TaskTextPreview text={text} />
 
                 <Stack spacing='10px'>
                     <InputLabel id="select-type">Выберите тип задачи</InputLabel>
