@@ -6,6 +6,26 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
+it.each([
+    [401, null, 401],
+    [403, null, 403],
+    [200, 'different-user', 401],
+    [200, 'teacher-id', 502],
+] as const)('distinguishes identity status %s and subject %s from an upstream credential failure', async (status, sub, expected) => {
+    vi.stubEnv('AGENT_API_UPSTREAM', 'http://agent.test')
+    vi.stubEnv('AGENT_INTERNAL_SERVICE_TOKEN', 'fixture-service-token')
+    vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(Response.json({ sub }, { status }))
+        .mockResolvedValueOnce(Response.json({}, { status: 401 })))
+    const claims = Buffer.from(JSON.stringify({
+        sub: 'teacher-id', realm_access: { roles: ['teacher'] },
+    })).toString('base64url')
+    const result = await POST(new Request('https://course.test/api/agent/authoring', {
+        method: 'POST', headers: { Authorization: `Bearer test.${claims}.signature` }, body: '{}',
+    }))
+    expect(result.status).toBe(expected)
+})
+
 it.each([true, false])('forwards authoring only for a verified teacher (%s)', async teacher => {
     vi.stubEnv('AGENT_API_UPSTREAM', 'http://agent.test')
     vi.stubEnv('AGENT_INTERNAL_SERVICE_TOKEN', 'fixture-service-token')

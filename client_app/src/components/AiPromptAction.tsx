@@ -1,6 +1,7 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
 import { useId, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { redirectToLogin } from '../loginUrl'
 import type { Contest, Task, Test } from '../types/types'
 
 export type GeneratedTask = Omit<Task, 'task_data'> & {
@@ -40,7 +41,11 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
 
     async function submit(event: React.FormEvent) {
         event.preventDefault()
-        if (pending || !prompt.trim() || !accessToken) return
+        if (pending || !prompt.trim()) return
+        if (!accessToken) {
+            redirectToLogin()
+            return
+        }
         setPending(true)
         setError('')
         try {
@@ -52,12 +57,20 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 body: JSON.stringify({ kind, mode, prompt: prompt.trim(), context: snapshot }),
                 signal: AbortSignal.timeout(30000),
             })
+            if (response.status === 401) {
+                redirectToLogin()
+                return
+            }
             const result = await response.json()
             if (!response.ok) throw new Error(result.detail || 'Не удалось подготовить черновик.')
             const restore = apply(result)
             setUndo(() => restore)
             setOpen(false)
         } catch (cause) {
+            if (cause instanceof Error && 'status' in cause && cause.status === 401) {
+                redirectToLogin()
+                return
+            }
             setError(cause instanceof Error ? cause.message : 'Не удалось подготовить черновик.')
         } finally {
             setPending(false)

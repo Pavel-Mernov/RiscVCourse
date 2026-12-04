@@ -1,12 +1,31 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import AiPromptAction from '../AiPromptAction'
 
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ accessToken: 'test-token' }) }))
+const redirectToLogin = vi.hoisted(() => vi.fn())
+vi.mock('../../loginUrl', () => ({ redirectToLogin }))
 afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    redirectToLogin.mockClear()
+})
+
+it.each([401, 403])('handles HTTP %s without applying the draft', async status => {
+    const apply = vi.fn()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ detail: 'Доступ запрещён.' }, { status })))
+    render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Опишите задачу' }), { target: { value: 'Промпт' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+    if (status === 401) {
+        await waitFor(() => expect(redirectToLogin).toHaveBeenCalledOnce())
+    } else {
+        expect((await screen.findByRole('alert')).textContent).toBe('Доступ запрещён.')
+        expect(redirectToLogin).not.toHaveBeenCalled()
+    }
+    expect(apply).not.toHaveBeenCalled()
 })
 
 it.each([

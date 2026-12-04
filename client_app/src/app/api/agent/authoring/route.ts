@@ -24,9 +24,12 @@ export async function POST(request: Request) {
         const identity = await fetch(userinfo, {
             headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: AbortSignal.timeout(5000),
         })
-        if (!identity.ok) return error('Не удалось подтвердить сессию.', identity.status === 401 ? 401 : 502)
+        if (identity.status === 401) return error('Сессия недействительна. Войдите снова.', 401)
+        if (identity.status === 403) return error('Сервис авторизации не разрешил доступ.', 403)
+        if (!identity.ok) return error('Не удалось подтвердить сессию.', 502)
         const user = await identity.json()
-        if (!claims.sub || user.sub !== claims.sub || !Array.isArray(claims.realm_access?.roles)
+        if (!claims.sub || user?.sub !== claims.sub) return error('Не удалось подтвердить сессию.', 401)
+        if (!Array.isArray(claims.realm_access?.roles)
             || !claims.realm_access.roles.includes('teacher')) {
             return error('Генерация доступна преподавателям.', 403)
         }
@@ -35,6 +38,9 @@ export async function POST(request: Request) {
             method: 'POST', body: text, redirect: 'error', signal: AbortSignal.timeout(25000),
             headers: { Authorization: `Service ${secret}`, 'Content-Type': 'application/json' },
         })
+        if (response.status === 401 || response.status === 403) {
+            return error('Agent Service не подтвердил сервисную авторизацию.', 502)
+        }
         return NextResponse.json(await response.json(), { status: response.status })
     } catch {
         return error('Не удалось получить ответ от Agent Service.', 502)

@@ -414,12 +414,12 @@ export default () => {
                     loadTasks={async () => {
                         const credentials = { headers: { Authorization: `Bearer ${accessToken}` } }
                         const response = await fetch(`${contestApiUrl}/contests/${encodeURIComponent(id)}/tasks`, credentials)
-                        if (!response.ok) throw new Error('Не удалось загрузить задачи контеста.')
+                        if (!response.ok) throw Object.assign(new Error('Не удалось загрузить задачи контеста.'), { status: response.status })
                         const tasks: { id: string }[] = await response.json()
                         if (tasks.length > 20) throw new Error('Генерация поддерживает до 20 задач в контексте.')
                         return Promise.all(tasks.map(async task => {
                             const result = await fetch(`${contestApiUrl}/tasks/${encodeURIComponent(task.id)}/teacher`, credentials)
-                            if (!result.ok) throw new Error('Не удалось загрузить данные задачи.')
+                            if (!result.ok) throw Object.assign(new Error('Не удалось загрузить данные задачи.'), { status: result.status })
                             return result.json()
                         }))
                     }}
