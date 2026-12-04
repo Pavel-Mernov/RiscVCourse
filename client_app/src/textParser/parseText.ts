@@ -8,7 +8,6 @@ type BlockPart =
     | string
     | { code: string; language?: string }
     | { heading: string; level: number }
-    | { plain: string }
     | { ul: UlItem[] };
 
 type UlItem =
@@ -48,9 +47,7 @@ export function parseText(input: string): BlockPart[] {
 
         const heading = /^(#{1,6})\s+(.+)$/.exec(line);
         if (heading) {
-            result.push(heading[1] === "##"
-                ? { plain: heading[2] }
-                : { heading: heading[2], level: Math.max(2, heading[1].length) });
+            result.push({ heading: heading[2], level: Math.max(2, heading[1].length) });
             i++;
             continue;
         }

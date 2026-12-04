@@ -30,8 +30,7 @@ it('renders task text as links, code and a list', () => {
 
 it('renders a Markdown lesson heading, bold label and indented fenced example', () => {
   const source = [
-    '## Введение',
-    '### Классы и объекты',
+    '## Классы и объекты',
     '**Python:** Пример с `bark()`',
     '```python',
     'class Dog:',
@@ -40,10 +39,11 @@ it('renders a Markdown lesson heading, bold label and indented fenced example', 
     '```',
   ].join('\n')
   const { container } = render(<UrlText>{source}</UrlText>)
-  const introduction = screen.getByText('Введение')
-  expect(introduction.tagName).toBe('P')
-  expect(getComputedStyle(introduction).color).toBe('rgb(0, 0, 0)')
-  expect(screen.getByRole('heading', { level: 3, name: 'Классы и объекты' })).toBeTruthy()
+  const heading = screen.getByRole('heading', { level: 2, name: 'Классы и объекты' })
+  expect(getComputedStyle(heading).fontSize).toBe('1.5rem')
+  const paragraph = screen.getByText('Python:').closest('p')!
+  expect(heading.nextElementSibling).toBe(paragraph)
+  expect(getComputedStyle(paragraph).fontFamily).toContain('Georgia')
   expect(screen.getByText('Python:').tagName).toBe('STRONG')
   expect(screen.getByText('bark()').tagName).toBe('CODE')
   expect(container.querySelector('pre code[data-language="python"]')?.textContent).toBe(
