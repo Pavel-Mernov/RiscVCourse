@@ -6,7 +6,12 @@ import { useServerConnection } from '../context/ServerConnectionContext'
 import type { Task } from '../types/types'
 import DeletionDialog from './deletionDialog'
 
-export default function ContestTasks({ id, token }: { id: string; token: string }) {
+export default function ContestTasks({ id, token, onAdd, hideAdd = false }: {
+  id: string
+  token: string
+  onAdd?: () => void
+  hideAdd?: boolean
+}) {
   const { contestApiUrl } = useServerConnection()
   const titleId = useId()
   const [tasks, setTasks] = useState<Task[] | null>(null)
@@ -70,7 +75,9 @@ export default function ContestTasks({ id, token }: { id: string; token: string 
         </IconButton>
       </li>)}
     </ul>}
-    <Link className="contest-add-task-link" href={`/contests/${encodeURIComponent(id)}/create-task`}>Добавить задачу</Link>
+    {!hideAdd && (onAdd
+      ? <button className="contest-add-task-link" type="button" onClick={onAdd}>Добавить задачу</button>
+      : <Link className="contest-add-task-link" href={`/contests/${encodeURIComponent(id)}/create-task`}>Добавить задачу</Link>)}
     {taskToDelete && <DeletionDialog
       onClose={() => setTaskToDelete(null)}
       onDelete={deleteSelectedTask}

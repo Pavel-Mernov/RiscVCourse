@@ -30,6 +30,7 @@ afterEach(() => {
 })
 
 it('saves selected roles with the contest and opens task management using the returned ID', async () => {
+  let taskCreated = false
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === 'https://auth.example/accounts') return Response.json([{ email: 'student@example.com' }])
     if (url === 'https://auth.example/accounts?role=teacher') return Response.json([{ email: 'editor@example.com' }])
@@ -39,8 +40,14 @@ it('saves selected roles with the contest and opens task management using the re
       })
       return Response.json({ id: 'new-contest' }, { status: 201 })
     }
+    if (url === 'https://contest.example/contests/new-contest') return Response.json({ id: 'new-contest' })
     if (url === 'https://contest.example/contests/new-contest/tasks') {
-      return Response.json([{ id: 'new-task', name: 'Сумма' }])
+      if (options?.method === 'POST') {
+        expect(JSON.parse(String(options.body))).toMatchObject({ name: 'Сумма', text: 'Сложите числа' })
+        taskCreated = true
+        return Response.json({ id: 'new-task' }, { status: 201 })
+      }
+      return Response.json(taskCreated ? [{ id: 'new-task', name: 'Сумма' }] : [])
     }
     throw new Error(`Unexpected request: ${url}`)
   })
@@ -60,8 +67,12 @@ it('saves selected roles with the contest and opens task management using the re
 
   navigation.query = 'contestId=new-contest'
   page.rerender(<CreateContestPage />)
-  expect(screen.getByRole('link', { name: 'Добавить задачу' }).getAttribute('href')).toBe('/contests/new-contest/create-task')
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Введите название задачи' }), { target: { value: 'Сумма' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите текст задачи' }), { target: { value: 'Сложите числа' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
   expect((await screen.findByRole('link', { name: 'Сумма' })).getAttribute('href')).toBe('/tasks/new-task/edit')
+  expect(navigation.replace).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('button', { name: 'Добавить участников' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Добавить редакторов' })).toBeTruthy()
 })

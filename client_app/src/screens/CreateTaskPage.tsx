@@ -19,11 +19,18 @@ const answerTypeNames : AnswerTypeNames = {
     code : 'Задача на программирование'
 }
 
-export default () => {
+export default function CreateTaskPage() {
+    const { id } = useParams<{ id: string }>()
+    return <CreateTaskForm key={id} contestId={id} />
+}
+
+export function CreateTaskForm({ contestId, inline }: {
+    contestId: string
+    inline?: { onCancel: () => void; onCreated: () => void }
+}) {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const navigate = useNavigate()
-    const { id: contestId } = useParams<{ id: string }>()
-    const [contestFound, setContestFound] = useState(false)
+    const [contestFound, setContestFound] = useState<boolean | null>(null)
     const [isContestForAuthorizedOnly, setContestForAuthorizedOnly] = useState(false)
 
     const [number_in_contest, setNumberInContest, removeNumberInContest] 
@@ -90,10 +97,6 @@ export default () => {
                 return
             }
 
-            if (contestFound) {
-                return
-            }
-
             const url = `${contestApiUrl}/contests/${contestId}`
             const method = 'GET'
 
@@ -101,6 +104,7 @@ export default () => {
             method,
             headers: {
                 'Content-Type': 'application/json',
+                ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
             },
             
             })
@@ -123,8 +127,10 @@ export default () => {
             }
         }
 
-        findContest()
-    }, [])
+        void findContest().catch(() => setContestFound(false))
+    }, [accessToken, contestId, contestApiUrl])
+
+    if (contestId && contestFound === null) return <p role="status">Загружаем контест…</p>
 
     if (!contestId || !contestFound) {
         return (
@@ -235,27 +241,28 @@ export default () => {
 
                         removeTests()
 
-                        navigate(-1)
+                        if (inline) inline.onCreated()
+                        else navigate(-1)
                     }
 
     return (
         <Stack
-            className="frame content" spacing={3}
+            className={inline ? undefined : "frame content"} spacing={3}
         >
 
 
             <Stack
                 spacing={3}
-                alignSelf='center'
-                className="surface author-form"
+                alignSelf={inline ? 'stretch' : 'center'}
+                className={inline ? undefined : "surface author-form"}
             >
                 <Button
                     variant="outlined"
                     
                     sx={{ maxWidth : '300px', fontWeight : 'bold', fontSize : '18px' }}
-                    onClick={() => { navigate(-1) }}
+                    onClick={() => { if (inline) inline.onCancel(); else navigate(-1) }}
                 >
-                    Назад
+                    {inline ? 'Отмена' : 'Назад'}
                 </Button>
 
                 <TextField

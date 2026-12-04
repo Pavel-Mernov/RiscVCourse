@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from "react"
 import ContestMembers, { type ContestMemberLists } from '../components/ContestMembers'
 import ContestTasks from '../components/ContestTasks'
+import { CreateTaskForm } from './CreateTaskPage'
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext"
@@ -78,15 +79,28 @@ export default function CreateContestPage() {
     )
 
     if (!contestId) return <CreateContestForm token={accessToken} />
+    return <CreatedContest key={contestId} contestId={contestId} token={accessToken} />
+}
 
+function CreatedContest({ contestId, token }: { contestId: string; token: string }) {
+    const [addingTask, setAddingTask] = useState(false)
+    const [taskListVersion, setTaskListVersion] = useState(0)
     const contestPath = `/contests/${encodeURIComponent(contestId)}`
     return <Stack className="frame content" spacing={3}>
         <Stack key={contestId} spacing={3} alignSelf='center' className="surface author-form">
             <Typography component="h1" variant="h5">Контест создан</Typography>
-            <ContestMembers id={contestId} token={accessToken} />
-            <ContestTasks id={contestId} token={accessToken} />
+            <ContestMembers id={contestId} token={token} />
+            <ContestTasks key={taskListVersion} id={contestId} token={token}
+                onAdd={() => setAddingTask(true)} hideAdd={addingTask} />
+            {addingTask && <CreateTaskForm contestId={contestId} inline={{
+                onCancel: () => setAddingTask(false),
+                onCreated: () => {
+                    setAddingTask(false)
+                    setTaskListVersion(version => version + 1)
+                },
+            }} />}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <Button component={Link} href={contestPath} variant="contained">Открыть контест</Button>
+                <Button component={Link} href={contestPath} variant="contained" className="editor-save-button">Открыть контест</Button>
                 <Button component={Link} href={`${contestPath}/edit`} variant="outlined">Изменить контест</Button>
                 <Button component={Link} href="/contests">К списку контестов</Button>
             </Stack>
