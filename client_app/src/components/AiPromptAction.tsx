@@ -1,5 +1,5 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { redirectToLogin } from '../loginUrl'
 import type { Contest, Task, Test } from '../types/types'
@@ -32,6 +32,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const [pending, setPending] = useState(false)
     const [error, setError] = useState('')
     const [undo, setUndo] = useState<(() => void) | null>(null)
+    const draftKey = `aiPrompt:${mode}:${entity}`
     const titleId = useId()
     const creating = mode === 'create'
     const label = creating ? 'Создать с помощью ИИ' : 'Изменить с помощью ИИ'
@@ -39,11 +40,43 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         ? (entity === 'task' ? 'Опишите задачу' : 'Опишите контест')
         : (entity === 'task' ? 'Опишите изменения задачи' : 'Опишите нужные изменения')
 
+    function storageKey() {
+        return `${draftKey}:${window.location.pathname}${window.location.search}`
+    }
+
+    function savePrompt(value: string, reopen = false) {
+        try {
+            sessionStorage.setItem(storageKey(), JSON.stringify({ prompt: value, reopen }))
+        } catch {
+            // The dialog remains usable if browser storage is blocked.
+        }
+    }
+
+    useEffect(() => {
+        try {
+            const key = `${draftKey}:${window.location.pathname}${window.location.search}`
+            const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+            if (typeof saved?.prompt !== 'string') return
+            setPrompt(saved.prompt)
+            if (saved.reopen) {
+                setOpen(true)
+                sessionStorage.setItem(key, JSON.stringify({ prompt: saved.prompt, reopen: false }))
+            }
+        } catch {
+            // Ignore an unreadable draft.
+        }
+    }, [draftKey])
+
+    function signIn() {
+        savePrompt(prompt, true)
+        redirectToLogin()
+    }
+
     async function submit(event: React.FormEvent) {
         event.preventDefault()
         if (pending || !prompt.trim()) return
         if (!accessToken) {
-            redirectToLogin()
+            signIn()
             return
         }
         setPending(true)
@@ -58,7 +91,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 signal: AbortSignal.timeout(30000),
             })
             if (response.status === 401) {
-                redirectToLogin()
+                signIn()
                 return
             }
             const result = await response.json()
@@ -68,7 +101,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             setOpen(false)
         } catch (cause) {
             if (cause instanceof Error && 'status' in cause && cause.status === 401) {
-                redirectToLogin()
+                signIn()
                 return
             }
             setError(cause instanceof Error ? cause.message : 'Не удалось подготовить черновик.')
@@ -79,8 +112,8 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
 
     return <Stack alignItems="center" spacing={0.5}>
         <Typography color="text.secondary">Или</Typography>
-        <Button variant="text" aria-haspopup="dialog" onClick={() => setOpen(true)} sx={{
-            '&&': { color: '#0f5346', fontWeight: 600, textTransform: 'none' },
+        <Button variant="text" aria-haspopup="dialog" onClick={() => setOpen(true)} style={{ fontWeight: 600 }} sx={{
+            '&&': { color: '#0f5346', textTransform: 'none' },
         }}>
             {label}
         </Button>
@@ -91,7 +124,10 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             <DialogContent>
                 <TextField autoFocus fullWidth multiline minRows={4} margin="dense"
                     label={promptLabel}
-                    value={prompt} onChange={event => setPrompt(event.target.value)}
+                    value={prompt} onChange={event => {
+                        setPrompt(event.target.value)
+                        savePrompt(event.target.value)
+                    }}
                     slotProps={{ htmlInput: { maxLength: 4000 } }} disabled={pending} />
                 {entity === 'contest' && creating && <label>
                     <input type="checkbox" checked={withTasks} disabled={pending}

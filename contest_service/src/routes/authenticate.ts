@@ -38,20 +38,17 @@ export async function authenticate(req : any, res : any, next : any) {
 }
 
 export async function authenticateTeacher(req : any, res : any, next : any) {
-  const header = req.headers.authorization
-  if (!header) return res.status(401).json({ error: 'No token' })
+  const token = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? '')?.[1]
+  if (!token) return res.status(401).json({ error: 'No token' })
 
-  const [, token] = header.split(' ')
   try {
-    const payload = await verifyToken(token)
-    
-    logger.info('Authenticate teacher. payload retrieved. Payload = ' + JSON.stringify(payload))
+    const payload = await verifyToken(token, { failOnKeyLookupError: true })
 
     if (!payload || typeof payload !== 'object') {
       const error = 'Invalid token payload'
 
       logger.error('Authenticate teacher. ' + error)
-      return res.status(403).json({ error })
+      return res.status(401).json({ error })
     }
 
     const roles = (payload.realm_access as { roles?: string[] } | undefined)?.roles ?? []
@@ -69,6 +66,6 @@ export async function authenticateTeacher(req : any, res : any, next : any) {
 
     logger.error('Authenticate teacher. ' + error)
 
-    return res.status(403).json({ error })
+    return res.status(503).json({ error: 'Token verification is unavailable' })
   }
 }

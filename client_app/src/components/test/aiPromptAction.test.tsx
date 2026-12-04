@@ -8,6 +8,7 @@ const redirectToLogin = vi.hoisted(() => vi.fn())
 vi.mock('../../loginUrl', () => ({ redirectToLogin }))
 afterEach(() => {
     cleanup()
+    sessionStorage.clear()
     vi.unstubAllGlobals()
     redirectToLogin.mockClear()
 })
@@ -15,12 +16,16 @@ afterEach(() => {
 it.each([401, 403])('handles HTTP %s without applying the draft', async status => {
     const apply = vi.fn()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ detail: 'Доступ запрещён.' }, { status })))
-    render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
+    const page = render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
     fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Опишите задачу' }), { target: { value: 'Промпт' } })
     fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
     if (status === 401) {
         await waitFor(() => expect(redirectToLogin).toHaveBeenCalledOnce())
+        page.unmount()
+        render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
+        const reopened = await screen.findByRole('dialog', { name: 'Создать с помощью ИИ' })
+        expect(within(reopened).getByRole<HTMLTextAreaElement>('textbox', { name: 'Опишите задачу' }).value).toBe('Промпт')
     } else {
         expect((await screen.findByRole('alert')).textContent).toBe('Доступ запрещён.')
         expect(redirectToLogin).not.toHaveBeenCalled()
@@ -40,7 +45,9 @@ it.each([
     const request = vi.fn().mockResolvedValue(Response.json(result))
     vi.stubGlobal('fetch', request)
     render(<AiPromptAction mode={mode} entity={entity} context={{ id: 'draft' }} apply={apply} />)
-    fireEvent.click(screen.getByRole('button', { name: label }))
+    const trigger = screen.getByRole('button', { name: label })
+    expect(getComputedStyle(trigger).fontWeight).toBe('600')
+    fireEvent.click(trigger)
     const dialog = within(screen.getByRole('dialog', { name: label }))
     const prompt = dialog.getByRole<HTMLTextAreaElement>('textbox', { name: fieldLabel })
     const includeTasks = mode === 'create' && entity === 'contest'

@@ -8,6 +8,10 @@ import logger from '../../logger/logger'
 
 const router = Router()
 
+router.get('/authoring/access', authenticateTeacher, (_req, res) => {
+  res.status(204).end()
+})
+
 const isEmailList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(email => typeof email === 'string' && /^\S+@\S+$/.test(email.trim()))
 

@@ -35,7 +35,7 @@ jest.spyOn(logger, 'info').mockImplementation(undefined)
 jest.spyOn(logger, 'error').mockImplementation(undefined)
 
 jest.mock('../routes/authenticate', () => ({
-  authenticateTeacher: (req : any, res : any, next : any) => req.path.endsWith('/teacher')
+  authenticateTeacher: (req : any, res : any, next : any) => (req.path.endsWith('/teacher') || req.path === '/authoring/access')
     ? jest.requireActual('../routes/authenticate').authenticateTeacher(req, res, next)
     : (res.locals.teacherEmail = 'teacher@example.com', next())
 }))
@@ -1280,4 +1280,14 @@ describe('DELETE /tests/:idTest', () => {
   });
 });
 
+})
+
+test.each([
+  [null, 401],
+  [{ realm_access: { roles: ['student'] } }, 403],
+  [{ realm_access: { roles: ['teacher'] } }, 204],
+] as const)('authoring access checks teacher credentials (%s)', async (claims, status) => {
+  jest.mocked(verifyToken).mockResolvedValue(claims)
+  const response = await request(app).get('/authoring/access').set('Authorization', 'Bearer test-token')
+  expect(response.status).toBe(status)
 })
