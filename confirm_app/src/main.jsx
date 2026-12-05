@@ -39,7 +39,7 @@ function Header() {
   return (
     <header className="site-header">
       <a className="wordmark" href={MAIN_SITE_URL} aria-label="RiscVCourse — на главную">
-        RiscV<span>Course</span>
+        <img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span className="wordmark-text">RiscV<span>Course</span></span>
       </a>
       {signedIn && <div className="account-actions">
         <a href={`${MAIN_SITE_URL}/account`}>Личный кабинет</a>

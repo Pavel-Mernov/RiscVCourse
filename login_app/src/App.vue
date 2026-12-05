@@ -77,7 +77,7 @@ async function submit(event) {
 
 <template>
   <header class="header">
-    <a class="brand" :href="site">RiscV<span>Course</span></a>
+    <a class="brand" :href="site"><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span class="brand-text">RiscV<span>Course</span></span></a>
     <a :href="site + '/contests'">Каталог</a>
   </header>
   <main>

@@ -85,7 +85,10 @@ function App() {
   return <>
     <header className="border-b border-edge bg-white">
       <div className={`${frame} flex min-h-18 flex-wrap items-center gap-x-[clamp(.65rem,3vw,2.5rem)] gap-y-2 py-2.5`}>
-        <a className="font-brand text-xl font-black uppercase" href={site}>RiscV<span className="text-accent">Course</span></a>
+        <a className="inline-flex shrink-0 items-center gap-2 font-brand text-xl font-black uppercase" href={site}>
+          <img className="shrink-0 rounded-full" src="/riscvcourse-logo.png" width="32" height="32" alt="" />
+          <span>RiscV<span className="text-accent">Course</span></span>
+        </a>
         <nav aria-label="Главная навигация" className="flex flex-1 flex-wrap gap-1 max-[560px]:order-1 max-[560px]:basis-full">
           <a className={navLink} href={`${site}/contests`}>Каталог</a>
           {typeof access === 'object' && <a className={navLink} href="/" aria-current="page">Студенты</a>}

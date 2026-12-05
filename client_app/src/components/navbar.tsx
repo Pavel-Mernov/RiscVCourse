@@ -23,7 +23,7 @@ export default function Navbar() {
   return (
     <header className="site-header">
       <div className="frame header-inner">
-        <Link href="/" className="wordmark">RiscV<span>Course</span></Link>
+        <Link href="/" className="wordmark"><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span className="wordmark-text">RiscV<span>Course</span></span></Link>
         <nav aria-label="Главная навигация">
           {links.map(({ href, label }) => {
             const active = pathname === href || pathname.startsWith(href + '/') ||
