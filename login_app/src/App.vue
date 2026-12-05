@@ -51,7 +51,11 @@ async function submit(event) {
     if (!response.ok) {
       error.value = registering
         ? (typeof result.error === 'string' ? result.error : 'Не удалось зарегистрироваться.')
-        : response.status === 401 ? 'Неверный логин или пароль.' : 'Не удалось войти. Попробуйте ещё раз.'
+        : response.status === 401 ? 'Неверный логин или пароль.'
+        : response.status === 403 && result.code === 'ACCOUNT_SETUP_REQUIRED'
+          ? 'Для входа нужно завершить настройку аккаунта. Проверьте письмо с инструкциями или обратитесь к администратору.'
+        : response.status >= 500 ? 'Сервис авторизации недоступен. Попробуйте ещё раз.'
+        : 'Не удалось войти. Попробуйте ещё раз.'
       return
     }
     if (registering) {

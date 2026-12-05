@@ -52,13 +52,13 @@ const getRefreshCookieOptions = (req : Request) : CookieOptions => {
 const login = async (req : Request<LoginBody>, res : Response) => {
   const { login, password } = req.body ?? {};
 
-  if (!login || !login.trim()) {
+  if (typeof login !== 'string' || !login.trim()) {
     const error = 'Login cannot be empty'
     
     return res.status(400).json({ error })
   }
 
-  if (!password || !password.trim()) {
+  if (typeof password !== 'string' || !password.trim()) {
     const error = 'Password cannot be empty'
 
     return res.status(400).json({ error })
@@ -72,11 +72,12 @@ const login = async (req : Request<LoginBody>, res : Response) => {
         client_secret: CLIENT_SECRET,
         grant_type: 'password',
         scope: 'openid',
-        username: login,
+        username: login.trim(),
         password: password,
       }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 8000,
       }
     );
 
@@ -86,11 +87,25 @@ const login = async (req : Request<LoginBody>, res : Response) => {
 
     res.json({ accessToken: access_token });
 
-  } catch (err : any) {
-
-    
-
-    res.status(401).json({ error: 'Invalid credentials. ' + err.toString() });
+  } catch (err) {
+    const upstream = axios.isAxiosError<{ error?: string; error_description?: string }>(err)
+      ? err.response
+      : undefined;
+    if (upstream?.status === 400 || upstream?.status === 401) {
+      if (upstream.data?.error === 'invalid_grant') {
+        if (upstream.data.error_description === 'Account is not fully set up') {
+          return res.status(403).json({ code: 'ACCOUNT_SETUP_REQUIRED', error: 'Account setup required' });
+        }
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+    }
+    console.error('Keycloak login request failed', {
+      status: upstream?.status,
+      reason: upstream?.data?.error === 'invalid_client' ? 'invalid_client'
+        : upstream?.data?.error === 'unauthorized_client' ? 'unauthorized_client'
+        : 'upstream_failure',
+    });
+    return res.status(502).json({ error: 'Authentication service unavailable' });
   }
 }
 
