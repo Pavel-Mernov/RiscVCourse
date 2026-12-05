@@ -9,7 +9,8 @@ import TextAnswersTaskView from '../components/textAnswersTaskView'
 import CodeTaskView from '../components/codeTaskView'
 import StudyHints from '../components/StudyHints'
 import UrlText from '../components/urlText'
-import { Navigate } from '../navigation'
+import { Navigate, useNavigate } from '../navigation'
+import { useSignOut } from '../context/useSignOut'
 import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import type { ChoiceAnswers, CodeData, Contest, MultichoiceAnswer, MultichoiceAnswers, Task, Test, TextAnswer } from '../types/types'
@@ -27,6 +28,8 @@ export default function TaskPage() {
   const { id } = useParams<{ id: string }>()
   const { contestApiUrl } = useServerConnection()
   const { ready, isTokenValid, isUserValidTeacher, accessToken } = useAuth()
+  const signOut = useSignOut()
+  const navigate = useNavigate()
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<TaskState | null>(null)
@@ -81,6 +84,16 @@ export default function TaskPage() {
 
   if (state === 'unauthorized') return <Navigate to="/login" />
 
+  if (state === 'forbidden' || (state && typeof state !== 'string' && !state.course.is_active && !teacher)) {
+    return <section className="frame content">
+      <p role="alert">{messages.forbidden}</p>
+      <Button variant="outlined" onClick={async () => {
+        await signOut()
+        navigate('/contests')
+      }}>Выйти</Button>
+    </section>
+  }
+
   if (!state || typeof state === 'string') {
     return <p className="frame content" role={state ? 'alert' : 'status'}>
       {state ? messages[state] : 'Загружаем задание…'}
@@ -89,9 +102,6 @@ export default function TaskPage() {
 
   const { task, course } = state
   if (course.authorized_only && !signedIn) return <Navigate to="/login" />
-  if (!course.is_active && !teacher) {
-    return <p className="frame content" role="alert">{messages.forbidden}</p>
-  }
 
   const { deadline } = course
   const { name, number_in_contest: number, task_data: data, answer_type: type } = task

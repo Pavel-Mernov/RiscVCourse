@@ -10,7 +10,7 @@ import EditContestPage from '../../screens/EditContestPage'
 import ReportPage from '../../screens/ReportPage'
 
 const state = vi.hoisted(() => ({
-  query: '', id: 'intro', signedIn: false, teacher: false, push: vi.fn(), catalog: vi.fn(),
+  query: '', id: 'intro', signedIn: false, teacher: false, push: vi.fn(), catalog: vi.fn(), setAccessToken: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: state.id }),
@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('../../navigation', () => ({ useNavigate: () => state.push, Navigate: ({ to }: { to: string }) => <a href={to}>Перенаправление</a> }))
 vi.mock('../../context/AuthContext', () => ({
-  useAuth: () => ({ ready: true, accessToken: 'token', getLogin: () => 'student@example.test', isTokenValid: () => state.signedIn, isUserValidTeacher: () => state.teacher }),
+  useAuth: () => ({ ready: true, accessToken: 'token', setAccessToken: state.setAccessToken, getLogin: () => 'student@example.test', isTokenValid: () => state.signedIn, isUserValidTeacher: () => state.teacher }),
 }))
 vi.mock('../../context/ServerConnectionContext', () => ({
   useServerConnection: () => ({ contestApiUrl: 'https://contests.test', authApiUrl: 'https://auth.test', submissionApiUrl: 'https://submissions.test' }),
@@ -34,6 +34,7 @@ beforeEach(() => {
   Object.assign(state, { query: '', id: 'intro', signedIn: false, teacher: false })
   state.catalog.mockReset()
   state.push.mockReset()
+  state.setAccessToken.mockReset()
 })
 afterEach(() => {
   cleanup()
@@ -95,6 +96,20 @@ it.each([
   const feedback = await screen.findByText(message)
   if (status === 401) expect(feedback.getAttribute('href')).toBe('/login')
   else expect(feedback.getAttribute('role')).toBe('alert')
+})
+
+it('offers to sign out when a signed-in user cannot access a task', async () => {
+  state.signedIn = true
+  const request = vi.fn(async (url: string) => new Response(null, { status: url.endsWith('/logout') ? 204 : 403 }))
+  vi.stubGlobal('fetch', request)
+  render(<TaskPage />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Выйти' }))
+  expect(screen.queryByText('Перенаправление')).toBeNull()
+  expect(screen.queryByRole('heading')).toBeNull()
+  expect(request).toHaveBeenCalledWith('https://auth.test/logout', { method: 'POST', credentials: 'include' })
+  await waitFor(() => expect(state.push).toHaveBeenCalledWith('/contests'))
+  expect(state.setAccessToken).toHaveBeenCalledWith(undefined)
 })
 
 it('saves the opened task for resuming the contest and reveals a hint', async () => {

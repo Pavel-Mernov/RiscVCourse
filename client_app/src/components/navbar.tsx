@@ -3,16 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '../context/AuthContext'
-import { useServerConnection } from '../context/ServerConnectionContext'
+import { useSignOut } from '../context/useSignOut'
 
 export default function Navbar() {
   const pathname = usePathname()
-  const { isTokenValid, isUserValidTeacher, setAccessToken } = useAuth()
+  const { isTokenValid, isUserValidTeacher } = useAuth()
   const signedIn = isTokenValid()
-  const { authApiUrl } = useServerConnection()
-  const signOut = async () => {
-    try { await fetch(`${authApiUrl}/logout`, { method: 'POST', credentials: 'include' }) } finally { setAccessToken(undefined) }
-  }
+  const signOut = useSignOut()
   const links = [
     { href: '/contests', label: 'Курсы' },
     ...(signedIn ? [{
