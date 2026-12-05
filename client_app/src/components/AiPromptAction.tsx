@@ -1,7 +1,9 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
-import { useEffect, useId, useState } from 'react'
+import AttachFileIcon from '@mui/icons-material/AttachFile'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { redirectToLogin } from '../loginUrl'
+import { readAiAttachment } from './readAiAttachment'
 import type { Contest, Task, Test } from '../types/types'
 
 export type GeneratedTask = Omit<Task, 'task_data'> & {
@@ -9,6 +11,7 @@ export type GeneratedTask = Omit<Task, 'task_data'> & {
 }
 export type GeneratedContest = Contest & { tasks?: GeneratedTask[] }
 export type AiDraft = GeneratedTask | GeneratedContest
+type Attachment = { name: string; text: string }
 
 export function contestDeadlineInput(value?: string) {
     if (!value) return ''
@@ -28,6 +31,9 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const { accessToken } = useAuth()
     const [open, setOpen] = useState(false)
     const [prompt, setPrompt] = useState('')
+    const [attachment, setAttachment] = useState<Attachment>()
+    const [readingFile, setReadingFile] = useState(false)
+    const fileInput = useRef<HTMLInputElement>(null)
     const [withTasks, setWithTasks] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState('')
@@ -44,9 +50,9 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         return `${draftKey}:${window.location.pathname}${window.location.search}`
     }
 
-    function savePrompt(value: string, reopen = false) {
+    function savePrompt(value: string, file: Attachment | undefined, reopen = false) {
         try {
-            sessionStorage.setItem(storageKey(), JSON.stringify({ prompt: value, reopen }))
+            sessionStorage.setItem(storageKey(), JSON.stringify({ prompt: value, attachment: file, reopen }))
         } catch {
             // The dialog remains usable if browser storage is blocked.
         }
@@ -58,9 +64,12 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null')
             if (typeof saved?.prompt !== 'string') return
             setPrompt(saved.prompt)
+            if (typeof saved.attachment?.name === 'string' && typeof saved.attachment?.text === 'string') {
+                setAttachment(saved.attachment)
+            }
             if (saved.reopen) {
                 setOpen(true)
-                sessionStorage.setItem(key, JSON.stringify({ prompt: saved.prompt, reopen: false }))
+                sessionStorage.setItem(key, JSON.stringify({ ...saved, reopen: false }))
             }
         } catch {
             // Ignore an unreadable draft.
@@ -68,13 +77,39 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     }, [draftKey])
 
     function signIn() {
-        savePrompt(prompt, true)
+        savePrompt(prompt, attachment, true)
         redirectToLogin()
     }
 
+    async function attachFile(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.currentTarget.files?.[0]
+        event.currentTarget.value = ''
+        if (!file) return
+        setReadingFile(true)
+        setError('')
+        try {
+            const text = await readAiAttachment(file)
+            setAttachment({ name: file.name, text })
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : 'Не удалось прочитать файл.')
+        } finally {
+            setReadingFile(false)
+        }
+    }
+
+    useEffect(() => {
+        if (!open) return
+        try {
+            const key = `${draftKey}:${window.location.pathname}${window.location.search}`
+            sessionStorage.setItem(key, JSON.stringify({ prompt, attachment, reopen: false }))
+        } catch {
+            // The dialog remains usable if browser storage is blocked.
+        }
+    }, [open, draftKey, prompt, attachment])
+
     async function submit(event: React.FormEvent) {
         event.preventDefault()
-        if (pending || !prompt.trim()) return
+        if (pending || readingFile || !prompt.trim()) return
         if (!accessToken) {
             signIn()
             return
@@ -87,7 +122,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             const response = await fetch('/api/agent/authoring', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-                body: JSON.stringify({ kind, mode, prompt: prompt.trim(), context: snapshot }),
+                body: JSON.stringify({ kind, mode, prompt: prompt.trim(), context: snapshot, attachment }),
                 signal: AbortSignal.timeout(30000),
             })
             if (response.status === 401) {
@@ -124,20 +159,30 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             <DialogContent>
                 <TextField autoFocus fullWidth multiline minRows={4} margin="dense"
                     label={promptLabel}
-                    value={prompt} onChange={event => {
-                        setPrompt(event.target.value)
-                        savePrompt(event.target.value)
-                    }}
+                    value={prompt} onChange={event => setPrompt(event.target.value)}
                     slotProps={{ htmlInput: { maxLength: 4000 } }} disabled={pending} />
                 {entity === 'contest' && creating && <label>
                     <input type="checkbox" checked={withTasks} disabled={pending}
                         onChange={event => setWithTasks(event.target.checked)} /> Сгенерировать задачи вместе с курсом
                 </label>}
+                {attachment && <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
+                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{attachment.name}</Typography>
+                    <Button type="button" size="small" disabled={pending || readingFile}
+                        onClick={() => { setAttachment(undefined); setError('') }}>
+                        Удалить файл
+                    </Button>
+                </Stack>}
                 {error && <Typography role="alert" color="error">{error}</Typography>}
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                <input type="file" hidden ref={fileInput} onChange={attachFile} aria-label="Файл для запроса к ИИ" />
+                <Button type="button" startIcon={<AttachFileIcon />} disabled={pending || readingFile}
+                    onClick={() => fileInput.current?.click()} title="Word (.docx), PDF или текстовый файл UTF-8"
+                    sx={{ mr: 'auto', color: 'text.secondary', textTransform: 'none' }}>
+                    Прикрепить файл
+                </Button>
                 <Button disabled={pending} onClick={() => setOpen(false)}>Закрыть</Button>
-                <Button variant="contained" type="submit" disabled={pending || !prompt.trim()}
+                <Button variant="contained" type="submit" disabled={pending || readingFile || !prompt.trim()}
                     sx={{ '&&': { fontWeight: 600 } }}>
                     {pending ? 'Генерируем…' : 'Отправить запрос к ИИ'}
                 </Button>

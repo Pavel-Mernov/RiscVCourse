@@ -19,13 +19,24 @@ it.each([401, 403])('handles HTTP %s without applying the draft', async status =
     const page = render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
     fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Опишите задачу' }), { target: { value: 'Промпт' } })
+    const attachment = { name: 'условие.md', text: '## Сложение' }
+    const file = new File([attachment.text], attachment.name)
+    Object.defineProperty(file, 'arrayBuffer', {
+        value: async () => new TextEncoder().encode(attachment.text).buffer,
+    })
+    fireEvent.change(screen.getByLabelText('Файл для запроса к ИИ'), { target: { files: [file] } })
+    await screen.findByText(attachment.name)
     fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    const [, options] = vi.mocked(fetch).mock.calls[0]
+    expect(JSON.parse(String(options?.body)).attachment).toEqual(attachment)
     if (status === 401) {
         await waitFor(() => expect(redirectToLogin).toHaveBeenCalledOnce())
         page.unmount()
         render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
         const reopened = await screen.findByRole('dialog', { name: 'Создать с помощью ИИ' })
         expect(within(reopened).getByRole<HTMLTextAreaElement>('textbox', { name: 'Опишите задачу' }).value).toBe('Промпт')
+        expect(within(reopened).getByText(attachment.name)).toBeTruthy()
     } else {
         expect((await screen.findByRole('alert')).textContent).toBe('Доступ запрещён.')
         expect(redirectToLogin).not.toHaveBeenCalled()

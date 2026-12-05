@@ -12,15 +12,16 @@ def test_authoring_passes_context_and_selects_output_schema(settings, monkeypatc
     settings.INTERNAL_SERVICE_TOKEN = "x" * 40
     settings.DEEPSEEK_API_KEY = "test"
     context = {"task": {"name": "Сумма"}}
+    attachment = {"name": "условие.md", "text": "## Сложение"}
 
     async def generate(actual, payload):
         assert actual is schema
-        assert payload == {"prompt": "Уточни условие", "mode": "edit", "context": context}
+        assert payload == {"prompt": "Уточни условие", "mode": "edit", "context": context, "attachment": attachment}
         return {"draft": "ok"}
 
     monkeypatch.setattr(authoring, "generate", generate)
     client = APIRequestFactory()
-    body = {"kind": kind, "mode": "edit", "prompt": "Уточни условие", "context": context}
+    body = {"kind": kind, "mode": "edit", "prompt": "Уточни условие", "context": context, "attachment": attachment}
     assert authoring.authoring_draft(client.post("/api/internal/authoring/draft/", body, format="json")).status_code == 401
     result = authoring.authoring_draft(client.post(
         "/api/internal/authoring/draft/", body, format="json",

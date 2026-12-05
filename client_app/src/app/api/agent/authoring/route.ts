@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     if (!upstream || !secret) return error('Agent Service не настроен.', 503)
 
     const text = await request.text()
-    if (Buffer.byteLength(text) > 30_000) return error('Запрос слишком большой.', 413)
+    if (Buffer.byteLength(text) > 64_000) return error('Запрос слишком большой.', 413)
     try {
         const contestApi = process.env.AGENT_CONTEST_API ?? 'http://contest-service:3002/api'
         const access = await fetch(new URL('authoring/access', contestApi.replace(/\/?$/, '/')), {
