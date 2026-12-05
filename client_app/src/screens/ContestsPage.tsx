@@ -70,7 +70,7 @@ export default function ContestsPage() {
             }).format(Number(offer.amount)) : 'Платный курс'
             return (
             <article className="surface course-card" key={course.id}>
-              <div className={`course-strip ${tones[index % tones.length]}`}>RISC-V{course.number != null && ` / ${course.number}`}</div>
+              {course.number != null && <div className={`course-strip ${tones[index % tones.length]}`}>{course.number}</div>}
               <h2>{course.title}</h2>
               {course.description && <p>{course.description}</p>}
               <p className="muted">{label}</p>
