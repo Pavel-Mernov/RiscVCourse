@@ -1,39 +1,35 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import CourseAdvisor from '../components/CourseAdvisor'
+import { formatCoursePrice, useCoursePrices } from './courseCatalogPrices'
 import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import { useGetContestsQuery } from '../store/contestApi'
 
-type CoursePrice = { course_id: string; amount: string; currency: string }
-
-const tones = ['mint', 'violet', 'amber'] as const
+const filters = [['all', 'Все курсы'], ['free', 'Бесплатные'], ['paid', 'Платные']] as const
 
 export default function ContestsPage() {
   const router = useRouter()
   const params = useSearchParams()
   const query = params.get('q') ?? ''
-  const { isTokenValid, isUserValidTeacher } = useAuth()
+  const { accessToken, isTokenValid, isUserValidTeacher } = useAuth()
   const { contestApiUrl } = useServerConnection()
   const { currentData, isFetching, isError, refetch } = useGetContestsQuery(contestApiUrl, {
     refetchOnMountOrArgChange: true,
   })
 
-  const [prices, setPrices] = useState<CoursePrice[]>([])
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch('/api/agent/courses', { signal: controller.signal })
-      .then(response => response.ok ? response.json() : [])
-      .then((data: unknown) => { if (!controller.signal.aborted && Array.isArray(data)) setPrices(data) })
-      .catch(() => {})
-    return () => controller.abort()
-  }, [])
+  const { prices, unavailable } = useCoursePrices()
+  const [filter, setFilter] = useState<(typeof filters)[number][0]>('all')
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const courses = (currentData ?? [])
     .filter((course) => (teacher || (course.is_active && (signedIn || !course.authorized_only || course.paid_access))) &&
-      course.title.toLowerCase().includes(query.toLowerCase()))
+      (filter === 'all' || Boolean(course.paid_access) === (filter === 'paid')) &&
+      `${course.title} ${course.description ?? ''}`.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity))
+
+  const noPaidCourses = filter !== 'free' && !query && prices?.length === 0
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,38 +43,50 @@ export default function ContestsPage() {
         <div><h1>Каталог курсов</h1><p>Теория и практика по архитектуре RISC-V.</p></div>
         {teacher && <Link className="action" href="/create-contest">Создать курс</Link>}
       </div>
-      <form className="catalog-search surface" key={query} onSubmit={search} role="search">
-        <label htmlFor="course-query">Название курса</label>
-        <div className="actions">
-          <input type="search" id="course-query" name="q" defaultValue={query} placeholder="Например, регистры" />
-          <button className="action" type="submit">Найти</button>
-          {query && <Link className="quiet-button" href="/contests">Сбросить</Link>}
+      <div className="course-storefront">
+        <CourseAdvisor key={signedIn ? accessToken : 'guest'} token={signedIn ? accessToken : undefined} />
+        <div className="course-list">
+          <form className="catalog-search" key={query} onSubmit={search} role="search">
+            <label htmlFor="course-query" className="sr-only">Название курса</label>
+            <div className="actions">
+              <input type="search" id="course-query" name="q" defaultValue={query} placeholder="Название или тема курса" />
+              <button className="action" type="submit">Найти</button>
+              {query && <Link className="quiet-button" href="/contests">Сбросить</Link>}
+            </div>
+          </form>
+          <div className="actions" aria-label="Фильтр курсов" role="group">
+            {filters.map(([id, label]) => <button key={id} type="button"
+              className={filter === id ? 'action' : 'quiet-button'} aria-pressed={filter === id}
+              onClick={() => setFilter(id)}>{label}</button>)}
+          </div>
+          {isFetching && !currentData && <p role="status">Загружаем каталог…</p>}
+          {isError && !isFetching && <div role="alert">
+            <p>Не удалось загрузить каталог.</p>
+            <button className="quiet-button" onClick={() => void refetch()}>Повторить</button>
+          </div>}
+          {currentData && <>
+            {noPaidCourses &&
+              <p className="muted" role="status">Сейчас нет курсов, открытых для покупки.</p>}
+            {!courses.length && !(filter === 'paid' && noPaidCourses) &&
+              <p className="muted" role="status">Курсы не найдены.</p>}
+            <div className="card-grid">
+              {courses.map(course => {
+                const offer = prices?.find(item => item.course_id === course.id)
+                const label = !course.is_active ? 'Черновик' : !course.paid_access ? 'Бесплатно'
+                  : offer ? formatCoursePrice(offer) : unavailable ? 'Цена недоступна'
+                    : prices ? 'Продажи ещё не открыты' : 'Загружаем цену…'
+                const description = course.description || offer?.description
+                return <article className="surface course-card storefront-card" key={course.id}>
+                  <span className={course.paid_access ? 'course-price paid' : 'course-price'}>{label}</span>
+                  <h2><Link href={`/contests/${course.id}`}>{course.title}</Link></h2>
+                  {description && <p>{description}</p>}
+                  <Link className="quiet-button" href={`/contests/${course.id}`}>Подробнее<span className="sr-only"> о курсе {course.title}</span></Link>
+                </article>
+              })}
+            </div>
+          </>}
         </div>
-      </form>
-      {isFetching && !currentData && <p role="status">Загружаем каталог…</p>}
-      {isError && !isFetching && <div role="alert">
-        <p>Не удалось загрузить каталог.</p>
-        <button className="quiet-button" onClick={() => void refetch()}>Повторить</button>
-      </div>}
-      {currentData && <>
-        <p className="muted" role="status">{courses.length ? `Найдено курсов: ${courses.length}` : 'Пусто.'}</p>
-        <div className="card-grid">
-          {courses.map((course, index) => {
-            const offer = prices.find(item => item.course_id === course.id)
-            const label = !course.paid_access ? 'Бесплатно' : offer ? new Intl.NumberFormat('ru-RU', {
-              style: 'currency', currency: offer.currency, maximumFractionDigits: 2,
-            }).format(Number(offer.amount)) : 'Платный курс'
-            return (
-            <article className="surface course-card" key={course.id}>
-              {course.number != null && <div className={`course-strip ${tones[index % tones.length]}`}>{course.number}</div>}
-              <h2>{course.title}</h2>
-              {course.description && <p>{course.description}</p>}
-              <p className="muted">{label}</p>
-              <Link className="quiet-button" href={`/contests/${course.id}`}>Открыть курс<span className="sr-only"> {course.title}</span></Link>
-            </article>
-          )})}
-        </div>
-      </>}
+      </div>
     </section>
   )
 }

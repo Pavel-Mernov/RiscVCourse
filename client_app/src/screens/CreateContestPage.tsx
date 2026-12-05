@@ -6,6 +6,7 @@ import ContestMembers, { type ContestMemberLists } from '../components/ContestMe
 import ContestTasks from '../components/ContestTasks'
 import AiPromptAction, { contestDeadlineInput, type GeneratedContest } from '../components/AiPromptAction'
 import { contestDraftTasksKey, type TaskDraft } from './CreateTaskPage'
+import { riscvCourseTemplates } from './riscvCourseTemplates'
 import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext"
@@ -112,7 +113,8 @@ function CreateContestForm({ token }: { token: string }) {
     const [members, setMembers, removeMembers] = useLocalStorage<ContestMemberLists>('newContest:members', { canRead: [], canWrite: [] })
 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
-    const [paidAccess, setPaidAccess] = useState(false)
+    const [paidAccess, setPaidAccess, removePaidAccess] = useLocalStorage('newContest:paidAccess', false)
+    const [templateKey, setTemplateKey] = useState('')
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
 
     const [deadline, setDeadline, removeDeadline] = useLocalStorage('newContest:deadline', '')
@@ -248,6 +250,7 @@ function CreateContestForm({ token }: { token: string }) {
 
             removeTitle()
             removeDescription()
+            removePaidAccess()
             removeAuthorizedOnly()
             removeDeadline()
             removeActive()
@@ -287,6 +290,33 @@ function CreateContestForm({ token }: { token: string }) {
                 >
                     Назад
                 </Button>
+
+                {!savedContestId && <section aria-label="Шаблоны курсов">
+                    <label htmlFor="riscv-course-template">Готовая программа RISC‑V</label>
+                    <div className="actions">
+                        <select id="riscv-course-template" value={templateKey}
+                            onChange={event => setTemplateKey(event.target.value)}>
+                            <option value="">Выберите курс</option>
+                            {riscvCourseTemplates.map(template => <option key={template.key} value={template.key}>
+                                {template.title}
+                            </option>)}
+                        </select>
+                        <Button disabled={!templateKey || Boolean(title.trim() || description?.trim() || draftTasks.length)}
+                            onClick={() => {
+                                const template = riscvCourseTemplates.find(item => item.key === templateKey)
+                                if (!template) return
+                                setTitle(template.title)
+                                setTitleError(false)
+                                setDescription(template.description)
+                                setPaidAccess(template.paid)
+                                setActive(false)
+                                setDraftTasks(template.tasks)
+                            }}>
+                            Загрузить программу
+                        </Button>
+                    </div>
+                    <p className="muted">Шаблон заполняет пустой черновик. Проверьте программу перед публикацией курса.</p>
+                </section>}
 
                 <TextField
                     label="Номер курса"

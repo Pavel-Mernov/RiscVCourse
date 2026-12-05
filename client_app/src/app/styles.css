@@ -64,9 +64,6 @@ p { line-height: 1.55; }
 .hero .secondary { background: #243c54; color: white; border-color: #6d849a; }
 .hero .secondary:hover { background: #38546d; }
 .eyebrow { display: inline-block; color: #b8f0ce; }
-.hero-example { min-width: 0; background: #223851; padding: 1.25rem; border-radius: .85rem; font-weight: 700; }
-.hero-example pre { overflow: auto; margin-block: 1.1rem; color: #b8f0ce; line-height: 1.6; }
-.hero-example p { font-weight: 400; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
 .home-links { margin-top: 1rem; }
 .home-links a { color: inherit; text-decoration: none; }
@@ -236,3 +233,26 @@ button.contest-add-task-link {
 
 .agent-proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); gap: .65rem 1rem; }
 .agent-proof dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+
+.course-storefront { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: 1.5rem; align-items: start; }
+.course-list { grid-row: 1; grid-column: 1; min-width: 0; display: grid; gap: 1rem; }
+.course-advisor { grid-row: 1; grid-column: 2; background: #e5f3ed; border-color: #badbce; }
+.hero .course-advisor, .hero .course-advisor p { color: var(--ink); }
+.course-advisor h2 { font-size: 1.35rem; margin: 0; }
+.course-advisor form { display: grid; gap: .55rem; }
+.course-advisor form button { justify-self: start; }
+.course-advisor textarea, .course-advisor input { width: 100%; padding: .6rem; border: 1px solid #8fa29b; border-radius: .55rem; font: inherit; }
+.advisor-conversation { display: grid; gap: .75rem; margin-block: 1rem; max-height: 24rem; overflow: auto; }
+.advisor-turn { display: grid; gap: .5rem; }
+.advisor-turn p { margin: 0; overflow-wrap: anywhere; }
+.advisor-question, .advisor-reply { padding: .65rem .8rem; border-radius: .65rem; background: var(--bg); }
+.advisor-question { justify-self: end; background: #cce8dc; }
+.advisor-reply { display: grid; gap: .4rem; }
+.storefront-card h2 { margin: 0; font-size: 1.2rem; }
+.storefront-card h2 a { color: inherit; }
+.course-price { border-radius: .45rem; background: #e2f2eb; color: #145446; padding: .25rem .65rem; font-weight: 700; }
+.course-price.paid { background: #eeebf8; color: #463970; }
+@media (max-width: 56rem) {
+  .course-storefront { grid-template-columns: minmax(0, 1fr); }
+  .course-advisor, .course-list { grid-area: auto; }
+}

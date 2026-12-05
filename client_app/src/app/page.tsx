@@ -1,6 +1,13 @@
+'use client'
+
 import Link from 'next/link'
+import CourseAdvisor from '../components/CourseAdvisor'
+import { useAuth } from '../context/AuthContext'
 
 export default function HomePage() {
+  const { accessToken, isTokenValid } = useAuth()
+  const token = isTokenValid() ? accessToken : undefined
+
   return (
     <div className="frame home">
       <section className="hero">
@@ -13,11 +20,7 @@ export default function HomePage() {
             <Link className="action secondary" href="https://playground.riscvcourse.ru">В песочницу</Link>
           </div>
         </div>
-        <div className="hero-example">
-          <span>Регистры и арифметика</span>
-          <pre><code>{'# Сложение аргументов\nadd a0, a0, a1\nret'}</code></pre>
-          <p>Сумма двух аргументов остаётся в регистре a0.</p>
-        </div>
+        <CourseAdvisor key={token ?? 'guest'} token={token} />
       </section>
       <div className="card-grid home-links">
         <Link className="surface" href="/contests"><h2>Курсы</h2><p>Выберите учебную программу и приступайте к занятиям.</p></Link>

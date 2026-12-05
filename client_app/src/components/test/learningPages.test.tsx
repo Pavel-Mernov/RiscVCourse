@@ -50,7 +50,7 @@ it('filters the public catalog, sorts it and submits a trimmed search', () => {
     { ...course, id: 'inactive', title: 'Черновик', is_active: false },
   ] })
   render(<ContestsPage />)
-  expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual(['Основы', 'Введение'])
+  expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual(['Какой курс выбрать?', 'Основы', 'Введение'])
   fireEvent.change(screen.getByRole('searchbox', { name: 'Название курса' }), { target: { value: ' RISC V ' } })
   fireEvent.submit(screen.getByRole('search'))
   expect(state.push).toHaveBeenCalledWith('/contests?q=RISC+V')
@@ -58,11 +58,15 @@ it('filters the public catalog, sorts it and submits a trimmed search', () => {
 
 it.each([401, 403])('distinguishes an expired session from a purchase requirement for a paid course (%s)', async status => {
   state.signedIn = true
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/tasks')
-    ? new Response(null, { status })
-    : Response.json({ ...course, paid_access: true })))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/agent/courses') {
+      return Response.json([{ course_id: 'intro', amount: '490.00', currency: 'RUB' }])
+    }
+    if (url.endsWith('/tasks')) return new Response(null, { status })
+    return Response.json({ ...course, paid_access: true })
+  }))
   render(<ContestPage />)
-  const link = status === 401 ? 'Перенаправление' : 'Посмотреть цену и купить'
+  const link = status === 401 ? 'Перенаправление' : 'Перейти к покупке'
   expect((await screen.findByRole('link', { name: link })).getAttribute('href'))
     .toBe(status === 401 ? '/login' : '/account/offers?course=intro')
 })
@@ -192,4 +196,23 @@ it('shows personal scores grouped by contest', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Введение' }))
   expect(screen.getByText('Регистры')).toBeTruthy()
   expect(screen.getByText('3')).toBeTruthy()
+})
+
+it('shows an explicit empty paid catalog and links the assistant recommendation to its individual course', async () => {
+  state.signedIn = true
+  state.catalog.mockReturnValue({ currentData: [course] })
+  const request = vi.fn(async (url: string) => url.endsWith('course-advisor')
+    ? Response.json({ message: 'Подходит для начала.', course: { course_id: 'intro', title: 'Введение', amount: '0', currency: 'RUB' } })
+    : Response.json([]))
+  vi.stubGlobal('fetch', request)
+  render(<ContestsPage />)
+  fireEvent.click(screen.getByRole('button', { name: 'Платные' }))
+  expect(await screen.findByText('Сейчас нет курсов, открытых для покупки.')).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Введение' })).toBeNull()
+  fireEvent.change(screen.getByLabelText('Учебная цель'), { target: { value: 'Начинаю с нуля' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Спросить ИИ' }))
+  expect((await screen.findByRole('link', { name: 'Введение' })).getAttribute('href')).toBe('/contests/intro')
+  expect(request).toHaveBeenCalledWith('/api/agent/course-advisor', expect.objectContaining({
+    method: 'POST', body: JSON.stringify({ question: 'Начинаю с нуля' }),
+  }))
 })

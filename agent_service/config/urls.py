@@ -18,6 +18,7 @@ from apps.agents.policies import CheckoutPolicyRejected
 from apps.analytics import views as analytics_views
 from apps.analytics.services import metrics
 from apps.commerce import views as commerce_views
+from apps.commerce.course_advisor import course_advisor
 from apps.commerce.models import Offer, Order
 from apps.commerce.pricing_views import catalog, catalog_item, preview, pricing_policy
 from apps.commerce.services import StudentPurchaseUnavailable, consent
@@ -190,6 +191,7 @@ urlpatterns = [
     path("api/goals/<int:pk>/", goal_detail),
     path("api/goals/<int:pk>/explanation/", goal_views.explain_goal),
     path("api/courses/", commerce_views.courses),
+    path("api/course-advisor/", course_advisor),
     path("api/courses/<slug:course_id>/select/", commerce_views.choose_course),
     path("api/courses/<slug:course_id>/recommend/", commerce_views.recommend_course),
     path("api/courses/<slug:course_id>/access/", license_views.course_access),

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 const courseId = "[a-z0-9_-]{1,96}"
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const read = new RegExp(`^(courses|courses/${courseId}/access|tariffs|offers|orders|orders/${uuid}|payments|licenses|v1/reminders|goals/[0-9]+(?:/explanation)?|agents/(?:goals|tasks|actions|orders/${uuid}/evidence|pricing/(?:catalog|policy))|analytics/(?:overview|cohorts|recovery))$`, 'i')
-const write = new RegExp(`^(offers/${uuid}/(?:accept|decline)|courses/${courseId}/(?:select|recommend)|tariffs/[a-z0-9_-]{1,40}/select|commerce/impressions|agents/pricing/preview)$`, 'i')
+const write = new RegExp(`^(offers/${uuid}/(?:accept|decline)|course-advisor|courses/${courseId}/(?:select|recommend)|tariffs/[a-z0-9_-]{1,40}/select|commerce/impressions|agents/pricing/preview)$`, 'i')
 const patch = /^agents\/(?:goals\/[0-9]+|pricing\/policy)$/
 const put = /^agents\/pricing\/catalog\/[a-z0-9_-]{1,40}$/i
 
@@ -34,7 +34,7 @@ async function proxy(request: Request, { params }: Context) {
       body,
       cache: 'no-store',
       redirect: 'manual',
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(path === 'course-advisor' ? 35000 : 10000),
     })
     if (response.status >= 300 && response.status < 400) {
       return NextResponse.json({ detail: 'Agent Service вернул неожиданный ответ.' }, { status: 502 })

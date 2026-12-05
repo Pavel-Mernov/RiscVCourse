@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { Navigate } from '../navigation'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import type { Contest, Task } from '../types/types'
+import { formatCoursePrice, useCoursePrices } from './courseCatalogPrices'
 
 type CourseState = { course: Contest; steps: Task[]; recent: string | null; locked?: boolean } | 'missing' | 'unauthorized' | 'forbidden' | 'error'
 
@@ -15,6 +16,8 @@ export default function ContestPage() {
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<CourseState | null>(null)
+
+  const { prices, unavailable } = useCoursePrices(typeof state === 'object' && state?.locked === true)
 
   useEffect(() => {
     if (!ready) return
@@ -79,13 +82,23 @@ export default function ContestPage() {
   }
 
   const { course, steps, recent, locked } = state
-  if (locked) return <section className="frame content">
-    <Link href="/contests">← Каталог курсов</Link>
-    <div className="page-heading"><h1>{course.title}</h1></div>
-    {course.description && <p>{course.description}</p>}
-    <p>Доступ к занятиям открывается после разовой покупки курса.</p>
-    <Link className="action" href={`/account/offers?course=${encodeURIComponent(id)}`}>Посмотреть цену и купить</Link>
-  </section>
+  if (locked) {
+    const product = prices?.find(item => item.course_id === id)
+    return <section className="frame content">
+      <Link href="/contests">← Каталог курсов</Link>
+      <div className="page-heading"><h1>{course.title}</h1></div>
+      <div className="surface course-card">
+        {(course.description || product?.description) &&
+          <p className="course-description">{course.description || product?.description}</p>}
+        {product ? <>
+          <strong className="course-price paid">{formatCoursePrice(product)}</strong>
+          <p>Разовая покупка курса открывает доступ к занятиям.</p>
+          <Link className="action" href={`/account/offers?course=${encodeURIComponent(id)}`}>Перейти к покупке</Link>
+        </> : <p role="status">{unavailable ? 'Цена временно недоступна.'
+          : prices ? 'Продажи курса ещё не открыты.' : 'Загружаем цену…'}</p>}
+      </div>
+    </section>
+  }
   if (course.authorized_only && !signedIn) return <Navigate to="/login" />
   if (!course.is_active && !teacher) {
     return <section className="frame content">

@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../../context/AuthContext'
+import { useServerConnection } from '../../../context/ServerConnectionContext'
+import { useGetContestsQuery } from '../../../store/contestApi'
 import { Navigate } from '../../../navigation'
 import { OperationEvidence, SalesEvidence, OrderEvidence, type AuditRow, type OrderProof, type Overview } from './evidence'
 
@@ -87,6 +89,9 @@ function Operator({ token }: { token: string }) {
   const viewingOrder = view === 'agents/order-evidence'
   const viewingOperations = view === 'agents/actions'
   const editingCatalog = view === 'agents/pricing/catalog'
+  const { contestApiUrl } = useServerConnection()
+  const { currentData: platformCourses, isError: platformCoursesUnavailable } =
+    useGetContestsQuery(contestApiUrl, { skip: !editingCatalog })
   const needsPeriod = view === 'analytics/cohorts' || view === 'analytics/recovery'
 
   useEffect(() => {
@@ -147,6 +152,8 @@ function Operator({ token }: { token: string }) {
   }
 
   const courses = editingCatalog && Array.isArray(data) ? data as CoursePricing[] : []
+  const coursesWithoutPrice = platformCourses?.filter(item => item.is_active && item.paid_access &&
+    !courses.some(entry => entry.course_id === item.id))
   const course = courses.find(item => item.code === selectedCourse)
   const goals = view === 'agents/goals' && data ? (data as { items: Goal[] }).items : []
   return <section className="frame content">
@@ -234,9 +241,21 @@ function Operator({ token }: { token: string }) {
         <form className="agent-sections" key={course?.code ?? view} onSubmit={savePricing}>
           {editingCatalog ? <>
             <label>Код позиции <input name="code" required pattern="[A-Za-z0-9_\\-]{1,40}" defaultValue={course?.code} readOnly={!!course} /></label>
-            <label>ID курса на платформе <input name="course_id" required maxLength={96} defaultValue={course?.course_id} readOnly={!!course} /></label>
-            <label>ID курса-предпосылки <input name="prerequisite_course_id" maxLength={96}
+            {course ? <label>Курс на платформе <input name="course_id" value={course.course_id} readOnly /></label>
+              : <label>Курс на платформе <select name="course_id" required defaultValue="">
+                <option value="">Выберите опубликованный платный курс</option>
+                {coursesWithoutPrice?.map(item =>
+                  <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select></label>}
+            {!course && platformCoursesUnavailable && <p role="alert">Не удалось загрузить учебные курсы.</p>}
+            {!course && coursesWithoutPrice?.length === 0 &&
+              <p>Опубликуйте учебный курс с платным доступом, затем задайте цену здесь.</p>}
+            <label>ID курса-предпосылки <input name="prerequisite_course_id" maxLength={96} list="course-prerequisites"
               defaultValue={course?.prerequisite_course_id} /></label>
+            <datalist id="course-prerequisites">
+              {platformCourses?.filter(item => item.is_active && item.id !== course?.course_id).map(item =>
+                <option key={item.id} value={item.id}>{item.title}</option>)}
+            </datalist>
             <label>Название курса <input name="name" required maxLength={100} defaultValue={course?.name} /></label>
             <label>Описание <textarea name="description" maxLength={240} defaultValue={course?.description} /></label>
             <label>Цена, ₽ <input name="amount" type="number" required min="0.01" step="0.01" defaultValue={course?.amount} /></label>
