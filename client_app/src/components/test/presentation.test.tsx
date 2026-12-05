@@ -93,12 +93,12 @@ it('opens a contest report and navigates to a task with its displayed score', ()
 it('truncates long task previews and navigates from task and contest cards', () => {
   render(<>
     <PreviewTaskLink task={{ id: 'sum', name: 'Сумма', text: 'Длинное условие' }} maxTextLength={8} />
-    <TitleLink title="Контест" link="/contests/intro" />
+    <TitleLink title="Курс" link="/contests/intro" />
     <TitleLink title="Без ссылки" />
   </>)
   expect(screen.getByText('Длинное...')).toBeTruthy()
   fireEvent.click(screen.getByRole('heading', { name: 'Сумма' }))
-  fireEvent.click(screen.getByRole('heading', { name: 'Контест' }))
+  fireEvent.click(screen.getByRole('heading', { name: 'Курс' }))
   fireEvent.click(screen.getByRole('heading', { name: 'Без ссылки' }))
   expect(navigate.mock.calls).toEqual([['/tasks/sum'], ['/contests/intro']])
 })

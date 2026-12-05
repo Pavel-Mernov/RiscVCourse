@@ -17,9 +17,9 @@ it.each([
     vi.stubEnv('AGENT_INTERNAL_SERVICE_TOKEN', 'fixture-service-token')
     vi.stubEnv('AGENT_CONTEST_API', 'http://contests.test/api')
     const request = vi.fn().mockResolvedValueOnce(new Response(null, { status: access }))
-        .mockResolvedValueOnce(Response.json({ title: 'Контест', is_active: false }, { status: agent }))
+        .mockResolvedValueOnce(Response.json({ title: 'Курс', is_active: false }, { status: agent }))
     vi.stubGlobal('fetch', request)
-    const body = JSON.stringify({ kind: 'contest', mode: 'create', prompt: 'Создай контест', context: {} })
+    const body = JSON.stringify({ kind: 'contest', mode: 'create', prompt: 'Создай курс', context: {} })
     const result = await POST(new Request('https://course.test/api/agent/authoring', {
         method: 'POST', headers: { Authorization: 'Bearer teacher-token' }, body,
     }))

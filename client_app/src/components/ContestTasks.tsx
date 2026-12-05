@@ -58,7 +58,7 @@ export default function ContestTasks({ id, token }: { id: string; token: string 
     <h2 id={titleId}>Изменить задачи</h2>
     {loadError && <p role="alert">Не удалось загрузить задачи.</p>}
     {!tasks && !loadError && <p role="status">Загружаем задачи…</p>}
-    {tasks?.length === 0 && <p>В контесте пока нет задач.</p>}
+    {tasks?.length === 0 && <p>В курсе пока нет задач.</p>}
     {!!tasks?.length && <ul className="contest-edit-task-list">
       {tasks.map(task => <li key={task.id}>
         <Link href={`/tasks/${encodeURIComponent(task.id)}/edit`}>{task.name}</Link>

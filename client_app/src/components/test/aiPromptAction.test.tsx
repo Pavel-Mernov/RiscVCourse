@@ -34,7 +34,7 @@ it.each([401, 403])('handles HTTP %s without applying the draft', async status =
 })
 
 it.each([
-    ['create', 'contest', 'Создать с помощью ИИ', 'Опишите контест'],
+    ['create', 'contest', 'Создать с помощью ИИ', 'Опишите курс'],
     ['edit', 'contest', 'Изменить с помощью ИИ', 'Опишите нужные изменения'],
     ['create', 'task', 'Создать с помощью ИИ', 'Опишите задачу'],
     ['edit', 'task', 'Изменить с помощью ИИ', 'Опишите изменения задачи'],
@@ -51,7 +51,7 @@ it.each([
     const dialog = within(screen.getByRole('dialog', { name: label }))
     const prompt = dialog.getByRole<HTMLTextAreaElement>('textbox', { name: fieldLabel })
     const includeTasks = mode === 'create' && entity === 'contest'
-    if (includeTasks) fireEvent.click(dialog.getByRole('checkbox', { name: 'Сгенерировать задачи вместе с контестом' }))
+    if (includeTasks) fireEvent.click(dialog.getByRole('checkbox', { name: 'Сгенерировать задачи вместе с курсом' }))
     fireEvent.change(prompt, { target: { value: 'Добавьте задачу на сложение' } })
     expect(prompt.value).toBe('Добавьте задачу на сложение')
     const send = dialog.getByRole<HTMLButtonElement>('button', { name: 'Отправить запрос к ИИ' })

@@ -222,7 +222,7 @@ export default () => {
                     fontSize='30px' 
                     fontWeight='semiBold'
                 >                    
-                    Контест не найден
+                    Курс не найден
                 </Typography>                
             </Stack>            
         )

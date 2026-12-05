@@ -15,7 +15,7 @@ const unbounded = localFont({
 
 export const metadata: Metadata = {
   title: { default: 'RiscVCourse', template: '%s | RiscVCourse' },
-  description: 'Практический контест по архитектуре и ассемблеру RISC-V.',
+  description: 'Практический курс по архитектуре и ассемблеру RISC-V.',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

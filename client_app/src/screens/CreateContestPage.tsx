@@ -87,13 +87,13 @@ function CreatedContest({ contestId, token }: { contestId: string; token: string
     const contestPath = `/contests/${encodeURIComponent(contestId)}`
     return <Stack className="frame content" spacing={3}>
         <Stack key={contestId} spacing={3} alignSelf='center' className="surface author-form">
-            <Typography component="h1" variant="h5">Контест создан</Typography>
+            <Typography component="h1" variant="h5">Курс создан</Typography>
             <ContestMembers id={contestId} token={token} />
             <ContestTasks id={contestId} token={token} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <Button component={Link} href={contestPath} variant="contained" className="editor-save-button">Открыть контест</Button>
-                <Button component={Link} href={`${contestPath}/edit`} variant="outlined">Изменить контест</Button>
-                <Button component={Link} href="/contests">К списку контестов</Button>
+                <Button component={Link} href={contestPath} variant="contained" className="editor-save-button">Открыть курс</Button>
+                <Button component={Link} href={`${contestPath}/edit`} variant="outlined">Изменить курс</Button>
+                <Button component={Link} href="/contests">К списку курсов</Button>
             </Stack>
         </Stack>
     </Stack>
@@ -210,7 +210,7 @@ function CreateContestForm({ token }: { token: string }) {
                 if (!response.ok) {
                     const error = response.status === 401 || response.status === 403
                         ? 'Сервер отклонил авторизацию. Войдите снова под учётной записью преподавателя.'
-                        : `Не удалось добавить контест (HTTP ${response.status}).`
+                        : `Не удалось добавить курс (HTTP ${response.status}).`
                     setSubmitError(error)
                     return
                 }
@@ -259,7 +259,7 @@ function CreateContestForm({ token }: { token: string }) {
             setDraftTasks([])
         } catch (error) {
             setSubmitError(contestId
-                ? `Контест создан. ${error instanceof Error ? error.message : ''} Нажмите «Сохранить задачи», чтобы продолжить.`
+                ? `Курс создан. ${error instanceof Error ? error.message : ''} Нажмите «Сохранить задачи», чтобы продолжить.`
                 : 'Не удалось получить ответ сервера. Проверьте каталог перед повторной отправкой.')
         } finally {
             if (!createdContest) setSaving(false)
@@ -289,7 +289,7 @@ function CreateContestForm({ token }: { token: string }) {
                 </Button>
 
                 <TextField
-                    label="Номер контеста"
+                    label="Номер курса"
                     value={number ?? ""}
                     onChange={(e) => {
                         const value = e.target.value.replace(/[^0-9]/g, '')
@@ -307,8 +307,8 @@ function CreateContestForm({ token }: { token: string }) {
                         setTitleError(false)
                         setTitle(e.target.value) 
                     }} 
-                    label="Введите название контеста"
-                    helperText={ titleError ? "Название контеста не может быть пустым" : "" }
+                    label="Введите название курса"
+                    helperText={ titleError ? "Название курса не может быть пустым" : "" }
                     error={titleError}    
                 />
 
@@ -363,7 +363,7 @@ function CreateContestForm({ token }: { token: string }) {
                     <Typography
                         fontSize='24px'
                     >
-                        Сделать контест активным:
+                        Сделать курс активным:
                     </Typography>
                     <Checkbox
                         checked={is_active}
@@ -374,7 +374,7 @@ function CreateContestForm({ token }: { token: string }) {
                 <ContestMembers token={token} draft={members}
                     onChange={(list, emails) => setMembers(current => ({ ...current, [list]: emails }))} />
 
-                <section aria-label="Задачи контеста">
+                <section aria-label="Задачи курса">
                     {draftTasks.length > 0 && <ul>
                         {draftTasks.map(({ task }, index) => <li key={index}>
                             {task.name}{!savedContestId && <Button disabled={saving}
@@ -401,7 +401,7 @@ function CreateContestForm({ token }: { token: string }) {
                     onClick={fetchAddContest}
                     disabled={saving}
                 >
-                    {saving ? 'Сохраняем…' : savedContestId ? 'Сохранить задачи' : 'Добавить контест'}
+                    {saving ? 'Сохраняем…' : savedContestId ? 'Сохранить задачи' : 'Добавить курс'}
                 </Button>
                 {!savedContestId && <AiPromptAction mode="create" entity="contest"
                     context={{

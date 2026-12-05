@@ -47,7 +47,7 @@ const benefitLabels: Record<string, string> = {
   open_tasks: 'Открытые задачи', basic_compiler: 'Базовый компилятор', solution_history: 'История решений',
   extended_tasks: 'Расширенная библиотека задач', exam_materials: 'Материалы к экзаменам',
   recommendations: 'Рекомендации по учёбе', personal_analytics: 'Личная аналитика',
-  extended_playground: 'Расширенный Playground', private_contests: 'Закрытые контесты',
+  extended_playground: 'Расширенный Playground', private_contests: 'Закрытые курсы',
   groups: 'Управление группами', student_analytics: 'Аналитика студентов', report_export: 'Экспорт отчётов',
   corporate_licenses: 'Корпоративное управление лицензиями', advanced_analytics: 'Расширенная аналитика',
 }

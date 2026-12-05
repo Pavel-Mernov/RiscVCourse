@@ -8,12 +8,12 @@ paths:
     get: {"summary":"Метрики Prometheus","responses":{"200":{"description":"Метрики","content":{"text/plain":{"schema":{"type":"string"}}}}}}
   /api/contests:
     get:
-      summary: "Список контестов"
+      summary: "Список курсов"
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Contest"}}}}}
         "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     post:
-      summary: "Создать контест"
+      summary: "Создать курс"
       security: [{"bearerAuth":[]}]
       requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContestCreate"}}}}
       responses:
@@ -25,13 +25,13 @@ paths:
   /api/contests/{contestId}:
     parameters: [{"name":"contestId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: "Получить контест"
+      summary: "Получить курс"
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Contest"}}}}
         "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
         "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     put:
-      summary: "Обновить контест"
+      summary: "Обновить курс"
       security: [{"bearerAuth":[]}]
       requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContestUpdate"}}}}
       responses:
@@ -41,7 +41,7 @@ paths:
         "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
         "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     delete:
-      summary: "Удалить контест вместе с задачами"
+      summary: "Удалить курс вместе с задачами"
       security: [{"bearerAuth":[]}]
       responses:
         "204": {"description":"Удалено"}
@@ -52,13 +52,13 @@ paths:
   /api/contests/{contestId}/tasks:
     parameters: [{"name":"contestId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
-      summary: "Список задач контеста"
-      description: "Список шагов без task_data. Для контеста с ограниченным доступом требуется токен."
+      summary: "Список задач курса"
+      description: "Список шагов без task_data. Для курса с ограниченным доступом требуется токен."
       security: [{}, {"bearerAuth":[]}]
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Task"}}}}}
         "401": {"description":"Требуется действующий токен"}
-        "403": {"description":"Неактивный контест доступен преподавателю"}
+        "403": {"description":"Неактивный курс доступен преподавателю"}
         "404": {"description":"Ресурс не найден","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
         "500": {"description":"Внутренняя ошибка сервиса","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     post:
@@ -75,7 +75,7 @@ paths:
     parameters: [{"name":"taskId","in":"path","required":true,"schema":{"type":"string"}}]
     get:
       summary: "Получить задачу для просмотра"
-      description: "Проверяет доступ к контесту. Исключает ключи ответов и возвращает только настроенные примеры тестов."
+      description: "Проверяет доступ к курсу. Исключает ключи ответов и возвращает только настроенные примеры тестов."
       security: [{}, {"bearerAuth":[]}]
       responses:
         "200": {"description":"Успешно","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Task"}}}}

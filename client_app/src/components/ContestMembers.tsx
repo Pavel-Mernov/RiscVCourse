@@ -42,8 +42,8 @@ function MembersDialog({ id, token, draft, onChange, list, close }: Props & { li
       let members = draft
       if (contestUrl) {
         const membersResponse = await fetch(`${contestUrl}/members`, options)
-        if (membersResponse.status === 403) throw new Error('Недостаточно прав для управления списками контеста.')
-        if (!membersResponse.ok) throw new Error('Не удалось загрузить списки контеста.')
+        if (membersResponse.status === 403) throw new Error('Недостаточно прав для управления списками курса.')
+        if (!membersResponse.ok) throw new Error('Не удалось загрузить списки курса.')
         members = await membersResponse.json() as ContestMemberLists
       }
       const accountsResponse = await fetch(`${authApiUrl}/accounts${list === 'canWrite' ? '?role=teacher' : ''}`, options)

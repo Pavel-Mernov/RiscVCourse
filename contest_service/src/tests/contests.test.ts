@@ -292,7 +292,7 @@ describe('Contest API', () => {
     expect(res.body.error).toBe('DB error')
   })
 
-  test('DELETE contests/:id Возвращает 404 если контест не найден', async () => {
+  test('DELETE contests/:id Возвращает 404 если курс не найден', async () => {
     mockedGetContests.mockResolvedValue([])
     
     const res = await request(app).delete('/contests/100')
@@ -303,7 +303,7 @@ describe('Contest API', () => {
 
 describe('DELETE /contests/:contestId', () => {
 
-  test('Возвращает 404 если контест не найден', async () => {
+  test('Возвращает 404 если курс не найден', async () => {
     mockedGetContests.mockResolvedValue([])
 
     const res = await request(app).delete('/contests/abc')
@@ -312,7 +312,7 @@ describe('DELETE /contests/:contestId', () => {
     expect(res.body).toEqual({ error: 'Contest not found' })
   })
 
-  test('Успешное удаление контеста вместе с задачами и тестами', async () => {
+  test('Успешное удаление курса вместе с задачами и тестами', async () => {
     mockedGetContests.mockResolvedValue([
       { id: '10', title: 'Contest', canWrite: [], is_active : true }
     ])
@@ -338,7 +338,7 @@ describe('DELETE /contests/:contestId', () => {
         name: '',
         text: '',
         answer_type: 'theory'
-      } // не из этого контеста
+      } // не из этого курса
     ])
 
     mockedGetTests.mockResolvedValue([
@@ -379,7 +379,7 @@ describe('DELETE /contests/:contestId', () => {
     expect(mockedDeleteContest).toHaveBeenCalledWith('10')
   })
 
-  test('Возвращает 500 при ошибке удаления контеста', async () => {
+  test('Возвращает 500 при ошибке удаления курса', async () => {
     mockedGetContests.mockResolvedValue([{
       id: '10',
       title: '',
@@ -401,7 +401,7 @@ describe('DELETE /contests/:contestId', () => {
   describe('GET contests/:id/tasks', () => {
 
 
-  test('GET /contests/:contestId/tasks возвращает список задач контеста', async () => {
+  test('GET /contests/:contestId/tasks возвращает список задач курса', async () => {
     mockedGetContests.mockResolvedValue([
       { id: '10', title: 'Contest 10', canWrite: [], is_active : true }
     ])
@@ -438,7 +438,7 @@ describe('DELETE /contests/:contestId', () => {
     expect(res.body).toEqual(tasks)
   })
 
-  test('GET /contests/:contestId/tasks возвращает 404 если контест не найден', async () => {
+  test('GET /contests/:contestId/tasks возвращает 404 если курс не найден', async () => {
     mockedGetContests.mockResolvedValue([
       { id: '1', title: 'Other contest', canWrite: [], is_active : true }
     ])

@@ -161,7 +161,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
         void findContest().catch(() => setContestFound(false))
     }, [accessToken, contestId, contestApiUrl])
 
-    if (contestId && contestFound === null) return <p role="status">Загружаем контест…</p>
+    if (contestId && contestFound === null) return <p role="status">Загружаем курс…</p>
 
     if (!onDraft && (!contestId || !contestFound)) {
         return (
@@ -175,7 +175,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                     fontSize='30px' 
                     fontWeight='semiBold'
                 >                    
-                    Контест не найден
+                    Курс не найден
                 </Typography>                
             </Stack>            
         )

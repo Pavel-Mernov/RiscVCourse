@@ -64,9 +64,9 @@ export default function ContestPage() {
   }, [ready, id, contestApiUrl, signedIn, teacher, accessToken])
 
   const messages = {
-    missing: 'Контест не найден.',
-    forbidden: 'У вас нет доступа к этому контесту.',
-    error: 'Не удалось загрузить контест.',
+    missing: 'Курс не найден.',
+    forbidden: 'У вас нет доступа к этому курсу.',
+    error: 'Не удалось загрузить курс.',
   }
 
   if (state === 'unauthorized') return <Navigate to="/login" />
@@ -74,7 +74,7 @@ export default function ContestPage() {
   if (!state || typeof state === 'string') {
     return <section className="frame content">
       <Link href="/contests">← Каталог</Link>
-      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем контест…'}</p>
+      <p role={state ? 'alert' : 'status'}>{state ? messages[state] : 'Загружаем курс…'}</p>
     </section>
   }
 
@@ -123,7 +123,7 @@ export default function ContestPage() {
                 </Link>
               </li>
             ))}
-          </ol> : <p>В контесте пока нет шагов.</p>}
+          </ol> : <p>В курсе пока нет шагов.</p>}
         </section>
         {!teacher && <aside className="surface sidebar">
           <h2>Ваше обучение</h2>

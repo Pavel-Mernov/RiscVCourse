@@ -37,7 +37,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const creating = mode === 'create'
     const label = creating ? 'Создать с помощью ИИ' : 'Изменить с помощью ИИ'
     const promptLabel = creating
-        ? (entity === 'task' ? 'Опишите задачу' : 'Опишите контест')
+        ? (entity === 'task' ? 'Опишите задачу' : 'Опишите курс')
         : (entity === 'task' ? 'Опишите изменения задачи' : 'Опишите нужные изменения')
 
     function storageKey() {
@@ -131,7 +131,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                     slotProps={{ htmlInput: { maxLength: 4000 } }} disabled={pending} />
                 {entity === 'contest' && creating && <label>
                     <input type="checkbox" checked={withTasks} disabled={pending}
-                        onChange={event => setWithTasks(event.target.checked)} /> Сгенерировать задачи вместе с контестом
+                        onChange={event => setWithTasks(event.target.checked)} /> Сгенерировать задачи вместе с курсом
                 </label>}
                 {error && <Typography role="alert" color="error">{error}</Typography>}
             </DialogContent>

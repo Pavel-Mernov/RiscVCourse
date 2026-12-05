@@ -18,7 +18,7 @@ export async function POST(request: Request) {
         })
         if (access.status === 401) return error('Сессия недействительна. Войдите снова.', 401)
         if (access.status === 403) return error('Генерация доступна преподавателям.', 403)
-        if (access.status !== 204) return error('Не удалось проверить доступ через сервис контестов.', 502)
+        if (access.status !== 204) return error('Не удалось проверить доступ через сервис курсов.', 502)
 
         const response = await fetch(new URL('api/internal/authoring/draft/', upstream.replace(/\/?$/, '/')), {
             method: 'POST', body: text, redirect: 'error', signal: AbortSignal.timeout(25000),

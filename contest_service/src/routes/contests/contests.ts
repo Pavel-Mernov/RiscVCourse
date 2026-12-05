@@ -146,15 +146,15 @@ router.get('/contests/:contestId/members', authenticateTeacher, async (req, res)
     const contest = (await getContests()).find(item => item.id === req.params.contestId)
     if (!contest) return res.status(404).json({ error: 'Contest not found' })
     if (!canManageMembers(contest, res.locals.teacherEmail)) {
-      return res.status(403).json({ error: 'Недостаточно прав для управления списками контеста.' })
+      return res.status(403).json({ error: 'Недостаточно прав для управления списками курса.' })
     }
     res.json({ canRead: contest.canRead ?? [], canWrite: contest.canWrite })
   } catch {
-    res.status(500).json({ error: 'Не удалось загрузить списки контеста.' })
+    res.status(500).json({ error: 'Не удалось загрузить списки курса.' })
   }
 })
 
-// Обновить контест по ID
+// Обновить курс по ID
 router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
   const { contestId } = req.params
   const updatedData = req.body
@@ -181,7 +181,7 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
       return res.status(409).json({ error: 'Paid course access cannot be removed through editing' })
     }
     if ((canRead !== undefined || canWrite !== undefined || paid_access !== undefined) && !canManageMembers(existing, res.locals.teacherEmail)) {
-      return res.status(403).json({ error: 'Недостаточно прав для управления списками контеста.' })
+      return res.status(403).json({ error: 'Недостаточно прав для управления списками курса.' })
     }
     if ((canRead !== undefined && !isEmailList(canRead)) ||
         (canWrite !== undefined && !isEmailList(canWrite))) {
@@ -208,7 +208,7 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
   }
 })
 
-// Удалить контест по ID
+// Удалить курс по ID
 router.delete('/contests/:contestId', authenticateTeacher, async (req, res) => {
   const { contestId } = req.params
 
@@ -226,7 +226,7 @@ router.delete('/contests/:contestId', authenticateTeacher, async (req, res) => {
   }
 
   try {
-    // Удаляем все задачи контеста
+    // Удаляем все задачи курса
     const tasks = await getTasks()
     .then(tasks => tasks.filter(t => t.contest_id == contestId))
 

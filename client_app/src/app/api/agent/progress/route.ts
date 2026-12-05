@@ -12,7 +12,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const contestId = body?.contestId
-  if (typeof contestId !== 'string' || !/^[a-z0-9_-]{1,96}$/i.test(contestId)) return error('Выберите контест.', 400)
+  if (typeof contestId !== 'string' || !/^[a-z0-9_-]{1,96}$/i.test(contestId)) return error('Выберите курс.', 400)
 
   const budget = body?.budgetRub
   if (budget !== undefined && (typeof budget !== 'string' || !/^\d{1,8}(?:\.\d{1,2})?$/.test(budget))) {
@@ -40,11 +40,11 @@ export async function POST(request: Request) {
     const contestApi = process.env.AGENT_CONTEST_API ?? 'https://contests.riscvcourse.ru/api'
     const submissionApi = process.env.AGENT_SUBMISSION_API ?? 'https://submission.riscvcourse.ru/api'
     const response = await fetch(`${contestApi}/contests/${contestId}/tasks`, authenticated)
-    if (!response.ok) return error('Не удалось получить задания контеста.', response.status)
+    if (!response.ok) return error('Не удалось получить задания курса.', response.status)
     const tasks: { id: string; answer_type: string }[] = await response.json()
     const assignedTasks = tasks.filter(task => task.answer_type !== 'theory')
-    if (!assignedTasks.length) return error('В контесте нет заданий с проверкой.', 422)
-    if (assignedTasks.length > 100) return error('Контест слишком большой для запроса рекомендации.', 422)
+    if (!assignedTasks.length) return error('В курсе нет заданий с проверкой.', 422)
+    if (assignedTasks.length > 100) return error('Курс слишком большой для запроса рекомендации.', 422)
 
     let completed = 0
     let attempts = 0

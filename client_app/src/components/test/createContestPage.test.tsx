@@ -43,17 +43,17 @@ it('keeps existing tasks when DeepSeek returns additions and restores them on un
   render(<CreateContestPage />)
   fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
   const dialog = within(screen.getByRole('dialog'))
-  fireEvent.change(dialog.getByRole('textbox', { name: 'Опишите контест' }), {
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Опишите курс' }), {
     target: { value: 'Добавь 3 задачи по ООП' },
   })
-  fireEvent.click(dialog.getByRole('checkbox', { name: 'Сгенерировать задачи вместе с контестом' }))
+  fireEvent.click(dialog.getByRole('checkbox', { name: 'Сгенерировать задачи вместе с курсом' }))
   fireEvent.click(dialog.getByRole('button', { name: 'Отправить запрос к ИИ' }))
   const undo = await screen.findByRole('button', { name: 'Отменить' })
-  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Введите название контеста' }).value).toBe('ООП')
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Введите название курса' }).value).toBe('ООП')
   const description = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Введите описание' })
   expect(description.value).toBe('Практикум по классам.')
   expect(description.labels?.[0]?.getAttribute('data-shrink')).toBe('true')
-  const tasks = within(screen.getByRole('region', { name: 'Задачи контеста' }))
+  const tasks = within(screen.getByRole('region', { name: 'Задачи курса' }))
   expect(tasks.getAllByRole('listitem')).toHaveLength(4)
   expect(tasks.getByText(original.name)).toBeTruthy()
   expect(tasks.getByText(added[2].name)).toBeTruthy()
@@ -69,7 +69,7 @@ it('saves selected roles with the contest and opens task management using the re
     if (url === 'https://auth.example/accounts?role=teacher') return Response.json([{ email: 'editor@example.com' }])
     if (url === 'https://contest.example/contests' && options?.method === 'POST') {
       expect(JSON.parse(String(options.body))).toMatchObject({
-        title: 'Контест', canRead: ['student@example.com'], canWrite: ['editor@example.com'],
+        title: 'Курс', canRead: ['student@example.com'], canWrite: ['editor@example.com'],
       })
       return Response.json({ id: 'new-contest' }, { status: 201 })
     }
@@ -89,7 +89,7 @@ it('saves selected roles with the contest and opens task management using the re
   vi.stubGlobal('fetch', fetchMock)
   const initialPage = render(<CreateContestPage />)
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'Введите название контеста' }), { target: { value: 'Контест' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите название курса' }), { target: { value: 'Курс' } })
   for (const [label, email] of [['Добавить участников', 'student@example.com'], ['Добавить редакторов', 'editor@example.com']]) {
     fireEvent.click(screen.getByRole('button', { name: `${label} (0)` }))
     const dialog = within(screen.getByRole('dialog', { name: label }))
@@ -108,7 +108,7 @@ it('saves selected roles with the contest and opens task management using the re
   const page = render(<CreateContestPage />)
   expect(screen.getByText('Разность')).toBeTruthy()
   expect(fetchMock.mock.calls).toHaveLength(2)
-  fireEvent.click(screen.getByRole('button', { name: 'Добавить контест' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить курс' }))
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/create-contest?contestId=new-contest'))
 
   navigation.query = 'contestId=new-contest'

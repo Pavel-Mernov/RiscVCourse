@@ -155,13 +155,13 @@ it('updates the contest and exposes the shared task editor', async () => {
     options?.method === 'PUT' ? Response.json({}) : Response.json(url.endsWith('/tasks') ? steps : course))
   vi.stubGlobal('fetch', request)
   render(<EditContestPage />)
-  const title = await screen.findByRole('textbox', { name: 'Введите название контеста' })
-  fireEvent.change(title, { target: { value: 'Обновлённый контест' } })
+  const title = await screen.findByRole('textbox', { name: 'Введите название курса' })
+  fireEvent.change(title, { target: { value: 'Обновлённый курс' } })
   expect((await screen.findByRole('link', { name: 'Регистры' })).getAttribute('href')).toBe('/tasks/theory/edit')
-  fireEvent.click(screen.getByRole('button', { name: 'Изменить контест' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить курс' }))
   await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
   const put = request.mock.calls.find(([, options]) => options?.method === 'PUT')
-  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ title: 'Обновлённый контест' })
+  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ title: 'Обновлённый курс' })
 })
 
 it('shows personal scores grouped by contest', async () => {

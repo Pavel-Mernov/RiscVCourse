@@ -62,7 +62,7 @@
 
 - **`GET /api/licenses/`** с Bearer показывает лицензии покупателя.
 - **`POST /api/internal/licenses/entitlements/`** с сервисным токеном проверяет право доступа для `{"subject":"verified-keycloak-sub","contest_id":"lab"}`. Для командного доступа передайте нужный `contest_id`. В ответе доступны `active` и `segments`. Сервер Alpha использует эти данные для допуска к защищённой функции.
-- **`POST /api/internal/licenses/{order_id}/seats/`** управляет местами. Тело содержит `actor` владельца, `subject` участника, `contest_id` и `action` со значением `grant` или `revoke`. Alpha проверяет идентичности и принадлежность участника контесту до вызова.
+- **`POST /api/internal/licenses/{order_id}/seats/`** управляет местами. Тело содержит `actor` владельца, `subject` участника, `contest_id` и `action` со значением `grant` или `revoke`. Alpha проверяет идентичности и принадлежность участника курсу до вызова.
 
 - Для отдельных функций используйте `POST /api/internal/licenses/features/`. Для списания единицы квоты вызывайте `POST /api/internal/licenses/usage/` на сервере платформы со стабильным `request_key`. Корпоративному преподавателю передавайте `seat_role: "teacher"` при назначении места. [Подробности](pricing.md#контракт-для-платформы)
 

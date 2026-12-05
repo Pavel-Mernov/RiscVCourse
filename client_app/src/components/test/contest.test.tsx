@@ -22,7 +22,7 @@ const tasks = [
 it('sorts the contest steps and marks the active task', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(tasks)))
   render(<ContestNavPanel contestId="intro" curTaskId="second" />)
-  const nav = within(screen.getByRole('navigation', { name: 'Шаги контеста' }))
+  const nav = within(screen.getByRole('navigation', { name: 'Шаги курса' }))
   expect((await nav.findByRole('link', { name: 'Шаг 1: Первая' })).getAttribute('href')).toBe('/tasks/first')
   expect(nav.getByRole('link', { name: 'Шаг 2: Вторая' }).getAttribute('aria-current')).toBe('step')
 })

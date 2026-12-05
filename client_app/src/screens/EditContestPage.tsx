@@ -330,7 +330,7 @@ export default () => {
                 </Button>
 
                 <TextField
-                    label="Номер контеста"
+                    label="Номер курса"
                     value={number ?? ""}
                     onChange={(e) => {
                         const value = e.target.value.replace(/[^0-9]/g, '')
@@ -348,8 +348,8 @@ export default () => {
                         setTitleError(false)
                         setTitle(e.target.value) 
                     }} 
-                    label="Введите название контеста"
-                    helperText={ titleError ? "Название контеста не может быть пустым" : "" }
+                    label="Введите название курса"
+                    helperText={ titleError ? "Название курса не может быть пустым" : "" }
                     error={titleError}    
                 />
 
@@ -405,7 +405,7 @@ export default () => {
                     <Typography
                         fontSize='24px'
                     >
-                        Сделать контест активным:
+                        Сделать курс активным:
                     </Typography>
                     <Checkbox
                         checked={!!is_active}
@@ -418,14 +418,14 @@ export default () => {
                     variant="contained"
                     onClick={fetchUpdateContest}
                 >
-                    Изменить контест
+                    Изменить курс
                 </Button>
                 <AiPromptAction mode="edit" entity="contest"
                     context={{ contest: { id, title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) } }}
                     loadTasks={async () => {
                         const credentials = { headers: { Authorization: `Bearer ${accessToken}` } }
                         const response = await fetch(`${contestApiUrl}/contests/${encodeURIComponent(id)}/tasks`, credentials)
-                        if (!response.ok) throw Object.assign(new Error('Не удалось загрузить задачи контеста.'), { status: response.status })
+                        if (!response.ok) throw Object.assign(new Error('Не удалось загрузить задачи курса.'), { status: response.status })
                         const tasks: { id: string }[] = await response.json()
                         if (tasks.length > 20) throw new Error('Генерация поддерживает до 20 задач в контексте.')
                         return Promise.all(tasks.map(async task => {
@@ -457,7 +457,7 @@ export default () => {
                     variant="text"
                     onClick={() => setDeletionDialogOpen(true)}
                 >
-                    Удалить контест
+                    Удалить курс
                 </Button>
 
                 {accessToken && <ContestMembers key={id} id={id} token={accessToken} />}
@@ -471,8 +471,8 @@ export default () => {
                         await fetchDeleteContest()
                         setDeletionDialogOpen(false)
                     }} 
-                    title='Подтверждение удаления контеста'
-                    content='Вы действительно хотите удалить контест?'
+                    title='Подтверждение удаления курса'
+                    content='Вы действительно хотите удалить курс?'
                 />
             }
         </Stack>
