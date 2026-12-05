@@ -35,7 +35,9 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _origin(url, allow_local_http):
+def _origin(url, allow_local_http, allow_compose_http):
+    if allow_compose_http and url in {"http://agent-service:8000", "http://agent-service:8000/"}:
+        return "http://agent-service:8000"
     try:
         parts = urlsplit(url)
         address = ipaddress.ip_address(parts.hostname or "")
@@ -57,8 +59,9 @@ def _remaining(deadline):
 
 
 class BravoClient:
-    def __init__(self, url, token, contract, *, allow_local_http=False, timeout=1.0, get_attempts=2):
-        self._origin = _origin(url, allow_local_http)
+    def __init__(self, url, token, contract, *, allow_local_http=False, allow_compose_http=False,
+                 timeout=1.0, get_attempts=2, continuation_only=False):
+        self._origin = _origin(url, allow_local_http, allow_compose_http)
         if not isinstance(token, str) or re.fullmatch(r"[!-~]+", token) is None:
             raise ValueError("DELTA_SERVICE_TOKEN must be a non-empty header token")
         if contract not in CONTRACTS:
@@ -69,6 +72,7 @@ class BravoClient:
         self._timeout = timeout
         self._token = token
         self.contract = contract
+        self._continuation_only = continuation_only
         self._opener = build_opener(ProxyHandler({}), _NoRedirect())
 
     @classmethod
@@ -80,7 +84,8 @@ class BravoClient:
 
     def list_goals(self, limit=25):
         integer(limit, 1, 100, "limit")
-        result = self._request("GET", f"{GOALS_PATH}?limit={limit}")
+        scope = "&scope=continuation" if self._continuation_only else ""
+        result = self._request("GET", f"{GOALS_PATH}?limit={limit}{scope}")
         if not isinstance(result, dict) or not isinstance(result.get("items"), list):
             raise BravoError("invalid_queue_response")
         return result["items"]
@@ -152,14 +157,14 @@ def _failure(row, error):
     }
 
 
-def _dispatch_goal(client, goal, provider, ttl_hours):
+def _dispatch_goal(client, goal, provider, ttl_hours, decision_fn):
     row = {
         "goal_id": goal.goal_id, "kind": goal.kind, "accepting_insight": goal.accepting_insight,
         "planning_due_at": goal.planning_due_at.isoformat() if goal.planning_due_at is not None else None,
     }
     if not goal.accepting_insight or _remaining(goal.planning_due_at) <= 0:
         return {**row, "delivery": "skipped", "delivery_reason": "planning_window_closed"}
-    decision = decide(goal, provider)
+    decision = decision_fn(goal, provider)
     row["decision"] = asdict(decision)
     payload = project_payload(goal, decision, ttl_hours)
     if payload is None:
@@ -179,10 +184,10 @@ def _dispatch_goal(client, goal, provider, ttl_hours):
     return {**row, "delivery": "sent", "payload": payload, "expires_at": receipt["expires_at"]}
 
 
-def run_pass(client, provider, *, limit=25, ttl_hours=24):
+def run_pass(client, provider, *, limit=25, ttl_hours=24, decision_fn=decide):
     """Run one queue pass. Authorization errors stop subsequent deliveries."""
     integer(ttl_hours, 1, 168, "ttl_hours")
-    report = {"contract": client.contract, "local_test": True, "items": []}
+    report = {"contract": client.contract, "local_test": decision_fn is decide, "items": []}
     try:
         queue = client.list_goals(limit)
     except BravoError as error:
@@ -200,7 +205,7 @@ def run_pass(client, provider, *, limit=25, ttl_hours=24):
         if goal.goal_id in seen:
             continue
         seen.add(goal.goal_id)
-        row = _dispatch_goal(client, goal, provider, ttl_hours)
+        row = _dispatch_goal(client, goal, provider, ttl_hours, decision_fn)
         report["items"].append(row)
         if row.get("http_status") in (401, 403):
             report["stopped_reason"] = "authorization_failed"

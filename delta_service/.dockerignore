@@ -1,0 +1,5 @@
+*
+!delta/
+!delta/**
+!Dockerfile
+**/__pycache__

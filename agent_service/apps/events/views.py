@@ -12,6 +12,7 @@ from integrations.riscvcourse.auth import ServiceAuthentication, course_user
 from .models import BusinessEvent
 
 COURSE_PATH_REQUEST = "student.course_path_requested"
+COURSE_TOPICS = ("memory", "stack")
 LEARNING_KINDS = {"student.progress_updated", "submission.completed", COURSE_PATH_REQUEST}
 TEACHER_KINDS = {"teacher.contest_created", "teacher.limit_reached"}
 
@@ -31,6 +32,7 @@ class LearningCounts(serializers.Serializer):
 class CoursePathContext(LearningCounts):
     contest_id = serializers.SlugField(max_length=96)
     budget_rub = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+    preferred_topic = serializers.ChoiceField(choices=COURSE_TOPICS, required=False)
 
 
 class TeacherContext(serializers.Serializer):

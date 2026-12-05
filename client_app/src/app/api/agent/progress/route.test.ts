@@ -26,17 +26,20 @@ it('derives progress on the server and sends a normalized budget with a stable e
     throw new Error('Unexpected request destination')
   })
   vi.stubGlobal('fetch', request)
-  const send = (budgetRub: string) => POST(new Request('http://localhost/api/agent/progress', {
+  const send = (budgetRub: string, preferredTopic = "stack") => POST(new Request('http://localhost/api/agent/progress', {
     method: 'POST', headers: { Authorization: 'Bearer fixture', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contestId: 'intro', budgetRub, assigned: 777 }),
+    body: JSON.stringify({ contestId: 'intro', budgetRub, preferredTopic, assigned: 777 }),
   }))
   expect((await send('-1')).status).toBe(400)
+  expect((await send('120', 'unknown')).status).toBe(400)
   expect(request).not.toHaveBeenCalled()
   expect((await send('120')).status).toBe(202)
   expect((await send('120.00')).status).toBe(202)
   expect(events[0]).toMatchObject({
     kind: 'student.course_path_requested',
-    payload: { contest_id: 'intro', assigned: 1, completed: 1, attempts: 2, budget_rub: '120.00' },
+    payload: { contest_id: 'intro', assigned: 1, completed: 1, attempts: 2, budget_rub: '120.00', preferred_topic: 'stack' },
   })
   expect(events[1].key).toBe(events[0].key)
+  expect((await send('120', 'memory')).status).toBe(202)
+  expect(events[2].key).not.toBe(events[0].key)
 })

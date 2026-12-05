@@ -18,6 +18,10 @@ export async function POST(request: Request) {
   if (budget !== undefined && (typeof budget !== 'string' || !/^\d{1,8}(?:\.\d{1,2})?$/.test(budget))) {
     return error('Укажите бюджет в рублях с точностью до копеек.', 400)
   }
+  const preferredTopic = body?.preferredTopic
+  if (preferredTopic !== undefined && (budget === undefined || !['memory', 'stack'].includes(preferredTopic))) {
+    return error('Выберите тему курса из списка.', 400)
+  }
   const windowId = budget === undefined ? null : Math.floor(Date.now() / 3_600_000)
   const kind = budget === undefined ? 'student.progress_updated' : 'student.course_path_requested'
 
@@ -61,6 +65,7 @@ export async function POST(request: Request) {
     const payload = {
       contest_id: contestId, assigned: assignedTasks.length, completed, attempts,
       ...(budget === undefined ? {} : { budget_rub: Number(budget).toFixed(2) }),
+      ...(preferredTopic === undefined ? {} : { preferred_topic: preferredTopic }),
     }
     const key = createHash('sha256').update(JSON.stringify([user.sub, kind, payload, windowId])).digest('hex')
     const event = await fetch(new URL('api/internal/events/', agentUrl), {

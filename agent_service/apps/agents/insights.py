@@ -99,6 +99,8 @@ def goal_features(task, now):
         **({"prerequisite_course_id": goal.event.data["contest_id"], "budget_rub": goal.event.data["budget_rub"],
             "course_candidates": candidate_quotes(goal)}
            if scoped_path else {}),
+        **({"preferred_topic": goal.event.data["preferred_topic"]}
+           if scoped_path and "preferred_topic" in goal.event.data else {}),
         **({"course_id": goal.event.data["contest_id"]}
            if not scoped_path and goal.mode == "sales" and goal.event.data.get("contest_id") else {}),
         "accepting_insight": accepting_insight(task, now),
@@ -108,6 +110,7 @@ def goal_features(task, now):
 
 class QueueQuery(serializers.Serializer):
     limit = serializers.IntegerField(min_value=1, max_value=100, default=25)
+    scope = serializers.ChoiceField(choices=["continuation"], required=False)
 
 
 @api_view(["GET"])
@@ -125,6 +128,9 @@ def pending_insights(request):
         Q(phase="observe") | Q(phase="plan", leased_until__isnull=True) | Q(phase="plan", leased_until__lte=now),
         ~Exists(fresh),
     ).select_related("goal__event").order_by("due_at", "goal_id")
+    if query.validated_data.get("scope") == "continuation":
+        tasks = tasks.filter(goal__event__kind="student.course_path_requested",
+                             goal__event__data__has_key="preferred_topic")
     return Response({"items": [goal_features(task, now) for task in tasks[:query.validated_data["limit"]]]})
 
 

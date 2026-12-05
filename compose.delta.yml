@@ -1,0 +1,17 @@
+services:
+  agent-worker:
+    environment:
+      DELTA_CONTINUATION_ONLY: "true"
+  delta-worker:
+    build: ./delta_service
+    env_file:
+      - ${DELTA_ENV_FILE:-./delta_service/.env}
+    environment:
+      DELTA_BRAVO_URL: http://agent-service:8000
+      DELTA_ALLOW_COMPOSE_HTTP: "1"
+    depends_on:
+      agent-service:
+        condition: service_healthy
+    networks: [agent-backend]
+    init: true
+    restart: on-failure:3

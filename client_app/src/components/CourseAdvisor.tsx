@@ -70,6 +70,7 @@ export default function CourseAdvisor({ token }: { token?: string }) {
         <button className="action" disabled={busy || !question.trim()}>{busy ? 'Подбираем…' : 'Спросить ИИ'}</button>
       </form>
       {error && <p className="error-text" role="alert">{error}</p>}
+      <Link href="/account/offers#recommendation-heading">Подобрать продолжение по прогрессу</Link>
     </>}
   </aside>
 }

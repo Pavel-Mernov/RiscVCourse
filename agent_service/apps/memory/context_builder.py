@@ -20,6 +20,8 @@ def sales_context(event, mode="sales"):
         budget = buyer_budget(event.data)
         if budget is not None:
             context.update(prerequisite_course_id=event.data["contest_id"], budget_rub=str(budget))
+            if topic := event.data.get("preferred_topic"):
+                context["preferred_topic"] = topic
         elif contest_id := event.data.get("contest_id"):
             context["course_id"] = contest_id
         if context.get("course_id") and event.data.get("course_interest") is True:

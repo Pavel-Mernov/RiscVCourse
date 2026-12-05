@@ -241,6 +241,7 @@ button.contest-add-task-link {
 .course-advisor h2 { font-size: 1.35rem; margin: 0; }
 .course-advisor form { display: grid; gap: .55rem; }
 .course-advisor form button { justify-self: start; }
+.course-advisor > a { display: inline-block; margin-top: .75rem; }
 .course-advisor textarea, .course-advisor input { width: 100%; padding: .6rem; border: 1px solid #8fa29b; border-radius: .55rem; font: inherit; }
 .advisor-conversation { display: grid; gap: .75rem; margin-block: 1rem; max-height: 24rem; overflow: auto; }
 .advisor-turn { display: grid; gap: .5rem; }

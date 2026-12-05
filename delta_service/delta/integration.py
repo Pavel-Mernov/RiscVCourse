@@ -14,7 +14,8 @@ from .recommendation import build_bravo_payload, build_recommendation_report
 
 CONTRACTS = ("legacy", "pr3")
 COMMON_FIELDS = {"goal_id", "mode", "features", "accepting_insight", "planning_due_at"}
-PATH_FIELDS = {"prerequisite_course_id", "budget_rub", "course_candidates"}
+PATH_FIELDS = {"prerequisite_course_id", "budget_rub", "course_candidates", "preferred_topic"}
+COURSE_TOPICS = {"memory", "stack"}
 MODES = {"sales", *COHORT_BY_MODE}
 
 
@@ -61,6 +62,7 @@ class Goal:
     prerequisite_course_id: str | None = None
     budget_minor: int | None = None
     candidates: tuple[Candidate, ...] | None = None
+    preferred_topic: str | None = None
 
 
 def _read_features(features):
@@ -123,6 +125,9 @@ def parse_goal(raw, contract):
             raw["accepting_insight"], due, course_id=course_slug(raw["course_id"]) if specific else None,
         )
 
+    preferred_topic = raw.get("preferred_topic")
+    if "preferred_topic" in raw and (not isinstance(preferred_topic, str) or preferred_topic not in COURSE_TOPICS):
+        raise ValueError("invalid continuation topic")
     prerequisite = course_slug(raw["prerequisite_course_id"]) if "prerequisite_course_id" in raw else None
     budget = rubles_to_kopecks(raw["budget_rub"]) if raw.get("budget_rub") is not None else None
     candidates = _read_candidates(raw["course_candidates"], budget, prerequisite) if "course_candidates" in raw else None
@@ -132,7 +137,7 @@ def parse_goal(raw, contract):
         raise ValueError("candidates contradict prerequisite progress")
     return Goal(
         goal_id, mode, "course_path", features, raw["accepting_insight"], due,
-        prerequisite_course_id=prerequisite, budget_minor=budget, candidates=candidates,
+        prerequisite_course_id=prerequisite, budget_minor=budget, candidates=candidates, preferred_topic=preferred_topic,
     )
 
 

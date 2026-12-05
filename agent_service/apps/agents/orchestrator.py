@@ -375,6 +375,7 @@ def commit_step(snapshot, result, *, duration_ms=None):
         task.phase = "plan"
         if (
             len(settings.DELTA_SERVICE_TOKEN) >= 32 and settings.DELTA_WAIT_SECONDS
+            and (not settings.DELTA_CONTINUATION_ONLY or result.get("preferred_topic"))
             and not insight_for(goal)
         ):
             task.context["awaiting_delta"] = True

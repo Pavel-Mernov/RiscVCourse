@@ -141,3 +141,9 @@ Delta лучше в 9 сценариях, хуже в 0. DeepSeek + Delta име
 [Контракт и несовместимости](INTEGRATION_CONTRACT.md) ·
 [Решения](DECISIONS.md) ·
 [Правила ЮMoney, пункты 3.1.2 и 5.5.2](https://yoomoney.ru/document/xakaton-agentizaciya-platejeie-s-mcp-yookassa)
+
+## Обновление DELTA-03B
+
+В интеграционной ветке добавлен воркер подбора продолжений по теме, выбранной
+в Alpha. Он использует реальные ID из конфигурации и коммерчески допустимые
+котировки Bravo, без синтетических снимков. [Поток, запуск и приёмка](DELTA_03B_CONTINUATION.md)

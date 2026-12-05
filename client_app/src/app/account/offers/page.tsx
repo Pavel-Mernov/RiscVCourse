@@ -197,9 +197,11 @@ function Offers({ token }: { token: string }) {
     try { await action() } catch (cause) { setError(message(cause)) } finally { setBusy(false) }
   }
 
-  function recommend(contestId: string, budgetRub: string) {
+  function recommend(contestId: string, budgetRub: string, preferredTopic: string) {
     void run(async () => {
-      const response = await api<{ goal_id: number }>('progress', { contestId, budgetRub })
+      const response = await api<{ goal_id: number }>('progress', {
+        contestId, budgetRub, ...(preferredTopic ? { preferredTopic } : {}),
+      })
       setGoal({ id: response.goal_id })
       reloadGoal(value => value + 1)
       setNotice('Проверяем ваш прогресс и доступные курсы.')
@@ -253,13 +255,19 @@ function Offers({ token }: { token: string }) {
         {sources.length > 0 && <form className="actions" onSubmit={event => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
-          recommend(String(form.get('source') ?? ''), String(form.get('budget') ?? '').replace(',', '.'))
+          recommend(String(form.get('source') ?? ''), String(form.get('budget') ?? '').replace(',', '.'),
+            String(form.get('topic') ?? ''))
         }}>
           <label>Курс для проверки прогресса <select name="source" required defaultValue="">
             <option value="">Выберите курс</option>
             {sources.map(source => <option key={source.id} value={source.id}>{source.title}</option>)}
           </select></label>
           <label>Бюджет, ₽ <input name="budget" required type="number" min="0" max="99999999.99" step="0.01" /></label>
+          <label>Что хотите изучить <select name="topic" defaultValue="">
+            <option value="">Любая тема</option>
+            <option value="memory">Память и массивы</option>
+            <option value="stack">Стек и подпрограммы</option>
+          </select></label>
           <button className="action" disabled={busy}>Подобрать курс</button>
         </form>}
         {!sources.length && <p>Для подбора нужен курс с настроенным продолжением. <Link href="/contests">Открыть учебный каталог</Link></p>}
