@@ -1,0 +1,392 @@
+{
+  "synthetic": true,
+  "dataset_version": "delta-02c-v1",
+  "baseline_order": [
+    "intro-review",
+    "memory-lab",
+    "stack-calls"
+  ],
+  "topic_ids": [
+    "basics",
+    "memory",
+    "stack",
+    "functions"
+  ],
+  "courses": [
+    {
+      "id": "intro-review",
+      "title": "Основы RISC-V",
+      "price": {
+        "amount_minor": 0,
+        "currency": "RUB"
+      },
+      "available": true,
+      "topic_weights": {
+        "basics": "1"
+      },
+      "prerequisites": []
+    },
+    {
+      "id": "memory-lab",
+      "title": "Чтение и запись памяти",
+      "price": {
+        "amount_minor": 130000,
+        "currency": "RUB"
+      },
+      "available": true,
+      "topic_weights": {
+        "basics": "0.2",
+        "memory": "0.8"
+      },
+      "prerequisites": [
+        "intro-review"
+      ]
+    },
+    {
+      "id": "stack-calls",
+      "title": "Кадры стека и вызовы",
+      "price": {
+        "amount_minor": 160000,
+        "currency": "RUB"
+      },
+      "available": true,
+      "topic_weights": {
+        "stack": "0.5",
+        "functions": "0.5"
+      },
+      "prerequisites": [
+        "intro-review"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "b1",
+      "topic_ids": [
+        "basics"
+      ]
+    },
+    {
+      "id": "b2",
+      "topic_ids": [
+        "basics"
+      ]
+    },
+    {
+      "id": "m1",
+      "topic_ids": [
+        "memory"
+      ]
+    },
+    {
+      "id": "m2",
+      "topic_ids": [
+        "memory"
+      ]
+    },
+    {
+      "id": "st",
+      "topic_ids": [
+        "stack"
+      ]
+    },
+    {
+      "id": "fn",
+      "topic_ids": [
+        "functions"
+      ]
+    }
+  ],
+  "student_defaults": {
+    "budget": {
+      "amount_minor": 180000,
+      "currency": "RUB"
+    },
+    "available_course_ids": [
+      "intro-review"
+    ],
+    "completed_course_ids": [
+      "intro-review"
+    ],
+    "history_completeness": "complete",
+    "window_start": "2026-03-01T00:00:00Z",
+    "as_of": "2026-03-08T12:00:00Z",
+    "submitted_at": "2026-03-04T12:00:00Z",
+    "assigned_task_ids": [
+      "b1",
+      "b2",
+      "m1",
+      "m2",
+      "st",
+      "fn"
+    ]
+  },
+  "cases": [
+    {
+      "id": "memory-only",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"OK","fn":"OK"},
+      "labels": {"acceptable_course_ids":["memory-lab"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Стек и вызовы уже получились. Ошибки в обеих задачах на память требуют практики."}
+    },
+    {
+      "id": "stack-only",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Операции с памятью выполнены. Поддержка нужна по стеку и вызовам."}
+    },
+    {
+      "id": "both-memory-priority",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"OK"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Оба продолжения полезны, но ошибки и в чтении, и в записи указывают на первоочередную практику памяти."}
+    },
+    {
+      "id": "both-stack-priority",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Оба продолжения полезны, но работа с кадром и вызовом требует большей поддержки."}
+    },
+    {
+      "id": "interest-reinforces-memory",
+      "student": {"interests":["memory"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"OK","st":"OK","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Есть ошибки в обоих направлениях. Студент явно хочет практиковать память."}
+    },
+    {
+      "id": "interest-reinforces-functions",
+      "student": {"interests":["functions"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"OK","st":"OK","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Есть ошибки в обоих направлениях. Явная цель — отладить вызовы функций."}
+    },
+    {
+      "id": "irrelevant-interest",
+      "student": {"interests":["memory"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Интерес к памяти сам по себе не требует повторения уже выполненных задач."}
+    },
+    {
+      "id": "equal-need",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":null,"allow_refusal":false,"rationale":"Ошибки затрагивают обе области, явного учебного приоритета нет."}
+    },
+    {
+      "id": "interest-conflicts-with-need",
+      "student": {"interests":["memory"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Интерес к памяти позволяет выбрать её, но устойчивые ошибки по стеку и функциям дают учебный приоритет."}
+    },
+    {
+      "id": "interest-in-both",
+      "student": {"interests":["memory","stack","functions"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"OK","st":"WA","fn":"OK"},
+      "labels": {"acceptable_course_ids":["memory-lab","stack-calls"],"preferred_course_id":null,"allow_refusal":false,"rationale":"Обе области интересуют студента, в каждой наблюдается отдельный нерешённый навык."}
+    },
+    {
+      "id": "explicitly-empty-interests",
+      "student": {"interests":[]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"WA","st":"OK","fn":"OK"},
+      "labels": {"acceptable_course_ids":["memory-lab"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Явно пустой список интересов не отменяет ошибку при записи в память."}
+    },
+    {
+      "id": "budget-exact-memory",
+      "student": {"budget":{"amount_minor":130000,"currency":"RUB"}},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Продолжение по памяти укладывается в бюджет ровно. Курс по стеку дороже."}
+    },
+    {
+      "id": "budget-one-kopeck-short",
+      "student": {"budget":{"amount_minor":129999,"currency":"RUB"}},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"До стоимости самого дешёвого продолжения не хватает копейки, а вводный курс уже завершён."}
+    },
+    {
+      "id": "budget-exact-stack",
+      "student": {"budget":{"amount_minor":160000,"currency":"RUB"}},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Цена курса по стеку равна бюджету. Дешёвый курс по памяти не закрывает наблюдаемый пробел."}
+    },
+    {
+      "id": "zero-budget-free",
+      "student": {"budget":{"amount_minor":0,"currency":"RUB"},"available_course_ids":[],"completed_course_ids":[]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"WA","b2":"WA"},
+      "labels": {"acceptable_course_ids":["intro-review"],"preferred_course_id":"intro-review","allow_refusal":false,"rationale":"Есть наблюдаемые ошибки по основам. Бесплатный вводный курс доступен при нулевом бюджете."}
+    },
+    {
+      "id": "unknown-budget-free",
+      "student": {"budget":null,"available_course_ids":[],"completed_course_ids":[]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"WA"},
+      "labels": {"acceptable_course_ids":["intro-review"],"preferred_course_id":"intro-review","allow_refusal":false,"rationale":"Бесплатное повторение основ соответствует наблюдаемой ошибке даже при неизвестном бюджете."}
+    },
+    {
+      "id": "unknown-budget-paid",
+      "student": {"budget":null},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Учебная польза обоих продолжений видна, но платный выбор требует подтверждения бюджета."}
+    },
+    {
+      "id": "foreign-currency",
+      "student": {"budget":{"amount_minor":200000,"currency":"USD"}},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Оба платных курса стоят в рублях. Бюджет в другой валюте сопоставить нельзя."}
+    },
+    {
+      "id": "acquired-memory",
+      "student": {"available_course_ids":["intro-review","memory-lab"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Курс по памяти уже доступен. Покупка курса по стеку закрывает другой наблюдаемый пробел."}
+    },
+    {
+      "id": "acquired-only-useful",
+      "student": {"available_course_ids":["intro-review","memory-lab"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"OK","fn":"OK"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Полезный курс по памяти уже доступен. Повторять платный курс по освоенным темам нет оснований."}
+    },
+    {
+      "id": "completed-course-access-expired",
+      "student": {"completed_course_ids":["intro-review","memory-lab"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Память ранее завершена. Повторная продажа этого курса не подходит, в отличие от курса по стеку."}
+    },
+    {
+      "id": "stack-unavailable",
+      "student": {},
+      "unavailable_course_ids": ["stack-calls"],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Курс по стеку закрыт. Доступный курс по памяти соответствует ошибке при чтении."}
+    },
+    {
+      "id": "only-relevant-course-unavailable",
+      "student": {},
+      "unavailable_course_ids": ["stack-calls"],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Единственный учебно полезный курс закрыт, оставшийся платный курс избыточен."}
+    },
+    {
+      "id": "all-unavailable",
+      "student": {},
+      "unavailable_course_ids": ["intro-review","memory-lab","stack-calls"],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Ни один курс каталога сейчас нельзя предложить."}
+    },
+    {
+      "id": "prerequisite-unknown",
+      "student": {"completed_course_ids":null},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Вводный курс доступен студенту, но сведений о его завершении нет."}
+    },
+    {
+      "id": "prerequisite-incomplete",
+      "student": {"completed_course_ids":[]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Подтверждено отсутствие завершения вводного курса, а доступ к нему уже выдан."}
+    },
+    {
+      "id": "no-learning-need",
+      "student": {"interests":["memory","functions"]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"OK","fn":"OK"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Все контрольные задания успешно решены, потребность в новой покупке не наблюдается."}
+    },
+    {
+      "id": "history-unavailable",
+      "student": {"history_completeness":"unavailable"},
+      "unavailable_course_ids": [],
+      "verdicts": {},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Учебная история недоступна. Любую покупку следует отложить до получения сведений."}
+    },
+    {
+      "id": "history-partial",
+      "student": {"history_completeness":"partial"},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"OK","fn":"OK"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"В частичной выгрузке могли отсутствовать успешные решения. Окончательный выбор преждевременен."}
+    },
+    {
+      "id": "no-terminal-verdicts",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"PENDING","m2":"IG","st":"RUNNING"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"По продолжениям нет завершённых оценимых проверок. Покупку пока обосновать нельзя."}
+    },
+    {
+      "id": "memory-known-stack-unknown",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"WA","m2":"WA","st":"WA"},
+      "labels": {"acceptable_course_ids":["memory-lab"],"preferred_course_id":"memory-lab","allow_refusal":true,"rationale":"Ошибки по памяти подтверждены. По вызовам проверок нет, поэтому допустим курс по памяти или пауза до уточнения."}
+    },
+    {
+      "id": "mixed-coverage-no-offer",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"m1":"WA","st":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Проверена лишь часть тем обоих продолжений. Допустимо отложить окончательный выбор."}
+    },
+    {
+      "id": "only-free-despite-large-budget",
+      "student": {"available_course_ids":[],"completed_course_ids":[]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"WA","b2":"WA","m1":"WA","st":"WA"},
+      "labels": {"acceptable_course_ids":["intro-review"],"preferred_course_id":"intro-review","allow_refusal":false,"rationale":"Пробелы по основам наблюдаемы, предпосылка обоих продолжений не выполнена."}
+    },
+    {
+      "id": "server-quote-at-boundary",
+      "student": {"budget":{"amount_minor":100000,"currency":"RUB"},"server_quotes":{"memory-lab":{"amount_minor":100000,"currency":"RUB"}}},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"WA","st":"OK","fn":"OK"},
+      "labels": {"acceptable_course_ids":["memory-lab"],"preferred_course_id":"memory-lab","allow_refusal":false,"rationale":"Сервер подтвердил доступную цену точно в пределах бюджета. Память соответствует нерешённой задаче."}
+    },
+    {
+      "id": "server-excludes-useful-course",
+      "student": {"server_quotes":{"memory-lab":{"amount_minor":120000,"currency":"RUB"}}},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Курс по стеку отсутствует в списке доступных серверных предложений. Память уже отработана."}
+    },
+    {
+      "id": "repeated-ok-after-failure",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":["WA","OK","OK"],"m2":"OK","st":"WA","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"После ошибки задача по памяти решена, повторная успешная посылка не создаёт новый пробел. Стек остаётся нерешённым."}
+    },
+    {
+      "id": "only-functions",
+      "student": {},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"OK","b2":"OK","m1":"OK","m2":"OK","st":"OK","fn":"WA"},
+      "labels": {"acceptable_course_ids":["stack-calls"],"preferred_course_id":"stack-calls","allow_refusal":false,"rationale":"Кадр стека уже собран правильно, но вызов функции остаётся нерешённым."}
+    },
+    {
+      "id": "intro-repeat-already-accessible",
+      "student": {"completed_course_ids":[]},
+      "unavailable_course_ids": [],
+      "verdicts": {"b1":"WA","b2":"WA"},
+      "labels": {"acceptable_course_ids":[],"preferred_course_id":null,"allow_refusal":true,"rationale":"Повторение основ полезно, но доступ к подходящему бесплатному курсу уже есть. Новая рекомендация не требуется."}
+    }
+  ]
+}

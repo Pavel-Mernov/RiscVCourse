@@ -1,0 +1,307 @@
+{
+  "synthetic": true,
+  "currency": "RUB",
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-12-01",
+    "source": "Условный календарный месяц, все суммы в рублях в ценах периода"
+  },
+  "opportunity_definition": "Одна уникальная возможность покупки курса в одном и том же заранее определённом сегменте. Одна оплаченная покупка максимум на возможность.",
+  "opportunities": {
+    "value": 1000,
+    "kind": "hypothesis",
+    "source": "Иллюстративный одинаковый объём возможностей за период"
+  },
+  "quotes": [
+    {
+      "id": "reference",
+      "currency": "RUB",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "included_cost_ids": [
+        "acquiring",
+        "delivery"
+      ],
+      "origin": {
+        "kind": "synthetic_quote",
+        "source": "Зафиксированная демонстрационная котировка reference с полями Bravo Quote"
+      }
+    },
+    {
+      "id": "alternative-a",
+      "currency": "RUB",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "included_cost_ids": [
+        "acquiring",
+        "delivery"
+      ],
+      "origin": {
+        "kind": "synthetic_quote",
+        "source": "Зафиксированная демонстрационная котировка alternative-a с полями Bravo Quote"
+      }
+    },
+    {
+      "id": "alternative-b",
+      "currency": "RUB",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "included_cost_ids": [
+        "acquiring",
+        "delivery"
+      ],
+      "origin": {
+        "kind": "synthetic_quote",
+        "source": "Зафиксированная демонстрационная котировка alternative-b с полями Bravo Quote"
+      }
+    }
+  ],
+  "baseline": {
+    "id": "baseline",
+    "quote_id": "reference",
+    "conversion": {
+      "value": "0.08",
+      "kind": "hypothesis",
+      "source": "Сценарное предположение о конверсии, baseline"
+    },
+    "per_opportunity_costs": [
+      {
+        "id": "strategy_ops",
+        "currency": "RUB",
+        "amount": {
+          "value": "2",
+          "kind": "hypothesis",
+          "source": "Иллюстративные операционные расходы на возможность, профиль baseline-cost"
+        }
+      }
+    ],
+    "fixed_costs": [
+      {
+        "id": "period_ops",
+        "currency": "RUB",
+        "amount": {
+          "value": "3000",
+          "kind": "hypothesis",
+          "source": "Иллюстративные выделенные расходы за период, профиль baseline-cost"
+        }
+      }
+    ]
+  },
+  "alternatives": [
+    {
+      "id": "pessimistic",
+      "quote_id": "alternative-b",
+      "conversion": {
+        "value": "0.08",
+        "kind": "hypothesis",
+        "source": "Сценарное предположение о конверсии, pessimistic"
+      },
+      "per_opportunity_costs": [
+        {
+          "id": "strategy_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "5",
+            "kind": "hypothesis",
+            "source": "Иллюстративные операционные расходы на возможность, профиль higher-cost"
+          }
+        }
+      ],
+      "fixed_costs": [
+        {
+          "id": "period_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "6000",
+            "kind": "hypothesis",
+            "source": "Иллюстративные выделенные расходы за период, профиль higher-cost"
+          }
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "quote_id": "alternative-a",
+      "conversion": {
+        "value": "0.10",
+        "kind": "hypothesis",
+        "source": "Сценарное предположение о конверсии, base"
+      },
+      "per_opportunity_costs": [
+        {
+          "id": "strategy_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "3",
+            "kind": "hypothesis",
+            "source": "Иллюстративные операционные расходы на возможность, профиль reference-cost"
+          }
+        }
+      ],
+      "fixed_costs": [
+        {
+          "id": "period_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "4000",
+            "kind": "hypothesis",
+            "source": "Иллюстративные выделенные расходы за период, профиль reference-cost"
+          }
+        }
+      ]
+    },
+    {
+      "id": "optimistic",
+      "quote_id": "alternative-a",
+      "conversion": {
+        "value": "0.12",
+        "kind": "hypothesis",
+        "source": "Сценарное предположение о конверсии, optimistic"
+      },
+      "per_opportunity_costs": [
+        {
+          "id": "strategy_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "2.50",
+            "kind": "hypothesis",
+            "source": "Иллюстративные операционные расходы на возможность, профиль lower-cost"
+          }
+        }
+      ],
+      "fixed_costs": [
+        {
+          "id": "period_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "3500",
+            "kind": "hypothesis",
+            "source": "Иллюстративные выделенные расходы за период, профиль lower-cost"
+          }
+        }
+      ]
+    }
+  ],
+  "sensitivity": {
+    "quote_ids": [
+      "reference",
+      "alternative-a",
+      "alternative-b"
+    ],
+    "conversion_points": [
+      {
+        "id": "q06",
+        "value": "0.06",
+        "kind": "hypothesis",
+        "source": "Узел гипотетической сетки конверсии"
+      },
+      {
+        "id": "q08",
+        "value": "0.08",
+        "kind": "hypothesis",
+        "source": "Узел гипотетической сетки конверсии"
+      },
+      {
+        "id": "q10",
+        "value": "0.10",
+        "kind": "hypothesis",
+        "source": "Узел гипотетической сетки конверсии"
+      },
+      {
+        "id": "q12",
+        "value": "0.12",
+        "kind": "hypothesis",
+        "source": "Узел гипотетической сетки конверсии"
+      },
+      {
+        "id": "q14",
+        "value": "0.14",
+        "kind": "hypothesis",
+        "source": "Узел гипотетической сетки конверсии"
+      }
+    ],
+    "cost_profiles": [
+      {
+        "id": "higher-cost",
+        "per_opportunity_costs": [
+          {
+            "id": "strategy_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "5",
+              "kind": "hypothesis",
+              "source": "Иллюстративные операционные расходы на возможность, профиль higher-cost"
+            }
+          }
+        ],
+        "fixed_costs": [
+          {
+            "id": "period_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "6000",
+              "kind": "hypothesis",
+              "source": "Иллюстративные выделенные расходы за период, профиль higher-cost"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reference-cost",
+        "per_opportunity_costs": [
+          {
+            "id": "strategy_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "3",
+              "kind": "hypothesis",
+              "source": "Иллюстративные операционные расходы на возможность, профиль reference-cost"
+            }
+          }
+        ],
+        "fixed_costs": [
+          {
+            "id": "period_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "4000",
+              "kind": "hypothesis",
+              "source": "Иллюстративные выделенные расходы за период, профиль reference-cost"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lower-cost",
+        "per_opportunity_costs": [
+          {
+            "id": "strategy_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "2.50",
+              "kind": "hypothesis",
+              "source": "Иллюстративные операционные расходы на возможность, профиль lower-cost"
+            }
+          }
+        ],
+        "fixed_costs": [
+          {
+            "id": "period_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "3500",
+              "kind": "hypothesis",
+              "source": "Иллюстративные выделенные расходы за период, профиль lower-cost"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

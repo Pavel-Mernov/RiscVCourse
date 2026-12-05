@@ -1,0 +1,3689 @@
+{
+  "schema_version": "DELTA-04-v1",
+  "synthetic": true,
+  "currency": "RUB",
+  "inputs": {
+    "synthetic": true,
+    "currency": "RUB",
+    "period": {
+      "start": "2026-11-01",
+      "end": "2026-12-01",
+      "source": "Условный календарный месяц, все суммы в рублях в ценах периода"
+    },
+    "opportunity_definition": "Одна уникальная возможность покупки курса в одном и том же заранее определённом сегменте. Одна оплаченная покупка максимум на возможность.",
+    "opportunities": {
+      "value": 1000,
+      "kind": "hypothesis",
+      "source": "Иллюстративный одинаковый объём возможностей за период"
+    },
+    "quotes": [
+      {
+        "id": "reference",
+        "currency": "RUB",
+        "amount": "1500",
+        "commission": "45",
+        "unit_cost": "600",
+        "margin_amount": "855",
+        "included_cost_ids": [
+          "acquiring",
+          "delivery"
+        ],
+        "origin": {
+          "kind": "synthetic_quote",
+          "source": "Зафиксированная демонстрационная котировка reference с полями Bravo Quote"
+        }
+      },
+      {
+        "id": "alternative-a",
+        "currency": "RUB",
+        "amount": "1400",
+        "commission": "42",
+        "unit_cost": "600",
+        "margin_amount": "758",
+        "included_cost_ids": [
+          "acquiring",
+          "delivery"
+        ],
+        "origin": {
+          "kind": "synthetic_quote",
+          "source": "Зафиксированная демонстрационная котировка alternative-a с полями Bravo Quote"
+        }
+      },
+      {
+        "id": "alternative-b",
+        "currency": "RUB",
+        "amount": "1300",
+        "commission": "39",
+        "unit_cost": "600",
+        "margin_amount": "661",
+        "included_cost_ids": [
+          "acquiring",
+          "delivery"
+        ],
+        "origin": {
+          "kind": "synthetic_quote",
+          "source": "Зафиксированная демонстрационная котировка alternative-b с полями Bravo Quote"
+        }
+      }
+    ],
+    "baseline": {
+      "id": "baseline",
+      "quote_id": "reference",
+      "conversion": {
+        "value": "0.08",
+        "kind": "hypothesis",
+        "source": "Сценарное предположение о конверсии, baseline"
+      },
+      "per_opportunity_costs": [
+        {
+          "id": "strategy_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "2",
+            "kind": "hypothesis",
+            "source": "Иллюстративные операционные расходы на возможность, профиль baseline-cost"
+          }
+        }
+      ],
+      "fixed_costs": [
+        {
+          "id": "period_ops",
+          "currency": "RUB",
+          "amount": {
+            "value": "3000",
+            "kind": "hypothesis",
+            "source": "Иллюстративные выделенные расходы за период, профиль baseline-cost"
+          }
+        }
+      ]
+    },
+    "alternatives": [
+      {
+        "id": "pessimistic",
+        "quote_id": "alternative-b",
+        "conversion": {
+          "value": "0.08",
+          "kind": "hypothesis",
+          "source": "Сценарное предположение о конверсии, pessimistic"
+        },
+        "per_opportunity_costs": [
+          {
+            "id": "strategy_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "5",
+              "kind": "hypothesis",
+              "source": "Иллюстративные операционные расходы на возможность, профиль higher-cost"
+            }
+          }
+        ],
+        "fixed_costs": [
+          {
+            "id": "period_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "6000",
+              "kind": "hypothesis",
+              "source": "Иллюстративные выделенные расходы за период, профиль higher-cost"
+            }
+          }
+        ]
+      },
+      {
+        "id": "base",
+        "quote_id": "alternative-a",
+        "conversion": {
+          "value": "0.10",
+          "kind": "hypothesis",
+          "source": "Сценарное предположение о конверсии, base"
+        },
+        "per_opportunity_costs": [
+          {
+            "id": "strategy_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "3",
+              "kind": "hypothesis",
+              "source": "Иллюстративные операционные расходы на возможность, профиль reference-cost"
+            }
+          }
+        ],
+        "fixed_costs": [
+          {
+            "id": "period_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "4000",
+              "kind": "hypothesis",
+              "source": "Иллюстративные выделенные расходы за период, профиль reference-cost"
+            }
+          }
+        ]
+      },
+      {
+        "id": "optimistic",
+        "quote_id": "alternative-a",
+        "conversion": {
+          "value": "0.12",
+          "kind": "hypothesis",
+          "source": "Сценарное предположение о конверсии, optimistic"
+        },
+        "per_opportunity_costs": [
+          {
+            "id": "strategy_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "2.50",
+              "kind": "hypothesis",
+              "source": "Иллюстративные операционные расходы на возможность, профиль lower-cost"
+            }
+          }
+        ],
+        "fixed_costs": [
+          {
+            "id": "period_ops",
+            "currency": "RUB",
+            "amount": {
+              "value": "3500",
+              "kind": "hypothesis",
+              "source": "Иллюстративные выделенные расходы за период, профиль lower-cost"
+            }
+          }
+        ]
+      }
+    ],
+    "sensitivity": {
+      "quote_ids": [
+        "reference",
+        "alternative-a",
+        "alternative-b"
+      ],
+      "conversion_points": [
+        {
+          "id": "q06",
+          "value": "0.06",
+          "kind": "hypothesis",
+          "source": "Узел гипотетической сетки конверсии"
+        },
+        {
+          "id": "q08",
+          "value": "0.08",
+          "kind": "hypothesis",
+          "source": "Узел гипотетической сетки конверсии"
+        },
+        {
+          "id": "q10",
+          "value": "0.10",
+          "kind": "hypothesis",
+          "source": "Узел гипотетической сетки конверсии"
+        },
+        {
+          "id": "q12",
+          "value": "0.12",
+          "kind": "hypothesis",
+          "source": "Узел гипотетической сетки конверсии"
+        },
+        {
+          "id": "q14",
+          "value": "0.14",
+          "kind": "hypothesis",
+          "source": "Узел гипотетической сетки конверсии"
+        }
+      ],
+      "cost_profiles": [
+        {
+          "id": "higher-cost",
+          "per_opportunity_costs": [
+            {
+              "id": "strategy_ops",
+              "currency": "RUB",
+              "amount": {
+                "value": "5",
+                "kind": "hypothesis",
+                "source": "Иллюстративные операционные расходы на возможность, профиль higher-cost"
+              }
+            }
+          ],
+          "fixed_costs": [
+            {
+              "id": "period_ops",
+              "currency": "RUB",
+              "amount": {
+                "value": "6000",
+                "kind": "hypothesis",
+                "source": "Иллюстративные выделенные расходы за период, профиль higher-cost"
+              }
+            }
+          ]
+        },
+        {
+          "id": "reference-cost",
+          "per_opportunity_costs": [
+            {
+              "id": "strategy_ops",
+              "currency": "RUB",
+              "amount": {
+                "value": "3",
+                "kind": "hypothesis",
+                "source": "Иллюстративные операционные расходы на возможность, профиль reference-cost"
+              }
+            }
+          ],
+          "fixed_costs": [
+            {
+              "id": "period_ops",
+              "currency": "RUB",
+              "amount": {
+                "value": "4000",
+                "kind": "hypothesis",
+                "source": "Иллюстративные выделенные расходы за период, профиль reference-cost"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lower-cost",
+          "per_opportunity_costs": [
+            {
+              "id": "strategy_ops",
+              "currency": "RUB",
+              "amount": {
+                "value": "2.50",
+                "kind": "hypothesis",
+                "source": "Иллюстративные операционные расходы на возможность, профиль lower-cost"
+              }
+            }
+          ],
+          "fixed_costs": [
+            {
+              "id": "period_ops",
+              "currency": "RUB",
+              "amount": {
+                "value": "3500",
+                "kind": "hypothesis",
+                "source": "Иллюстративные выделенные расходы за период, профиль lower-cost"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "baseline": {
+    "quote_id": "reference",
+    "conversion": "0.08",
+    "amount": "1500",
+    "commission": "45",
+    "unit_cost": "600",
+    "margin_amount": "855",
+    "expected_purchases": "80.00",
+    "expected_revenue": "120000.00",
+    "expected_contribution": "68400.00",
+    "per_opportunity_cost": "2",
+    "opportunity_cost_total": "2000",
+    "fixed_cost": "3000",
+    "financial_result": "63400.00",
+    "unknown_result_inputs": []
+  },
+  "alternatives": [
+    {
+      "scenario_id": "pessimistic",
+      "quote_id": "alternative-b",
+      "conversion": "0.08",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "80.00",
+      "expected_revenue": "104000.00",
+      "expected_contribution": "52880.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "41880.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-21520.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1125567322239031770045385779122542",
+          "numerator": "372",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.03255673222390317700453857791225416",
+          "numerator": "538",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.4069591527987897125567322239031770",
+          "numerator": "269",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "scenario_id": "base",
+      "quote_id": "alternative-a",
+      "conversion": "0.10",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "100.00",
+      "expected_revenue": "140000.00",
+      "expected_contribution": "75800.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "68800.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "5400.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09287598944591029023746701846965699",
+          "numerator": "176",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01287598944591029023746701846965699",
+          "numerator": "122",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1609498680738786279683377308707124",
+          "numerator": "61",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "scenario_id": "optimistic",
+      "quote_id": "alternative-a",
+      "conversion": "0.12",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "120.00",
+      "expected_revenue": "168000.00",
+      "expected_contribution": "90960.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "84960.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "21560.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09155672823218997361477572559366755",
+          "numerator": "347",
+          "denominator": "3790"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01155672823218997361477572559366755",
+          "numerator": "219",
+          "denominator": "18950"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1444591029023746701846965699208443",
+          "numerator": "219",
+          "denominator": "1516"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    }
+  ],
+  "sensitivity": [
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "reference",
+      "conversion": "0.06",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "60.00",
+      "expected_revenue": "90000.00",
+      "expected_contribution": "51300.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "40300.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-23100.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08701754385964912280701754385964912",
+          "numerator": "124",
+          "denominator": "1425"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.007017543859649122807017543859649123",
+          "numerator": "2",
+          "denominator": "285"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.08771929824561403508771929824561404",
+          "numerator": "5",
+          "denominator": "57"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "reference",
+      "conversion": "0.08",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "80.00",
+      "expected_revenue": "120000.00",
+      "expected_contribution": "68400.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "57400.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-6000.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08701754385964912280701754385964912",
+          "numerator": "124",
+          "denominator": "1425"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.007017543859649122807017543859649123",
+          "numerator": "2",
+          "denominator": "285"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.08771929824561403508771929824561404",
+          "numerator": "5",
+          "denominator": "57"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "reference",
+      "conversion": "0.10",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "100.00",
+      "expected_revenue": "150000.00",
+      "expected_contribution": "85500.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "74500.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "11100.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08701754385964912280701754385964912",
+          "numerator": "124",
+          "denominator": "1425"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.007017543859649122807017543859649123",
+          "numerator": "2",
+          "denominator": "285"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.08771929824561403508771929824561404",
+          "numerator": "5",
+          "denominator": "57"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "reference",
+      "conversion": "0.12",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "120.00",
+      "expected_revenue": "180000.00",
+      "expected_contribution": "102600.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "91600.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "28200.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08701754385964912280701754385964912",
+          "numerator": "124",
+          "denominator": "1425"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.007017543859649122807017543859649123",
+          "numerator": "2",
+          "denominator": "285"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.08771929824561403508771929824561404",
+          "numerator": "5",
+          "denominator": "57"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "reference",
+      "conversion": "0.14",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "140.00",
+      "expected_revenue": "210000.00",
+      "expected_contribution": "119700.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "108700.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "45300.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08701754385964912280701754385964912",
+          "numerator": "124",
+          "denominator": "1425"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.007017543859649122807017543859649123",
+          "numerator": "2",
+          "denominator": "285"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.08771929824561403508771929824561404",
+          "numerator": "5",
+          "denominator": "57"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08701754385964912280701754385964912",
+            "numerator": "124",
+            "denominator": "1425"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "alternative-a",
+      "conversion": "0.06",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "60.00",
+      "expected_revenue": "84000.00",
+      "expected_contribution": "45480.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "34480.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-28920.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09815303430079155672823218997361478",
+          "numerator": "186",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01815303430079155672823218997361478",
+          "numerator": "172",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.2269129287598944591029023746701847",
+          "numerator": "86",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "alternative-a",
+      "conversion": "0.08",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "80.00",
+      "expected_revenue": "112000.00",
+      "expected_contribution": "60640.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "49640.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-13760.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09815303430079155672823218997361478",
+          "numerator": "186",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01815303430079155672823218997361478",
+          "numerator": "172",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.2269129287598944591029023746701847",
+          "numerator": "86",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "alternative-a",
+      "conversion": "0.10",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "100.00",
+      "expected_revenue": "140000.00",
+      "expected_contribution": "75800.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "64800.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "1400.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09815303430079155672823218997361478",
+          "numerator": "186",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01815303430079155672823218997361478",
+          "numerator": "172",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.2269129287598944591029023746701847",
+          "numerator": "86",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "alternative-a",
+      "conversion": "0.12",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "120.00",
+      "expected_revenue": "168000.00",
+      "expected_contribution": "90960.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "79960.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "16560.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09815303430079155672823218997361478",
+          "numerator": "186",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01815303430079155672823218997361478",
+          "numerator": "172",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.2269129287598944591029023746701847",
+          "numerator": "86",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "alternative-a",
+      "conversion": "0.14",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "140.00",
+      "expected_revenue": "196000.00",
+      "expected_contribution": "106120.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "95120.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "31720.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09815303430079155672823218997361478",
+          "numerator": "186",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01815303430079155672823218997361478",
+          "numerator": "172",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.2269129287598944591029023746701847",
+          "numerator": "86",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09815303430079155672823218997361478",
+            "numerator": "186",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "alternative-b",
+      "conversion": "0.06",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "60.00",
+      "expected_revenue": "78000.00",
+      "expected_contribution": "39660.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "28660.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-34740.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1125567322239031770045385779122542",
+          "numerator": "372",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.03255673222390317700453857791225416",
+          "numerator": "538",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.4069591527987897125567322239031770",
+          "numerator": "269",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "alternative-b",
+      "conversion": "0.08",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "80.00",
+      "expected_revenue": "104000.00",
+      "expected_contribution": "52880.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "41880.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-21520.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1125567322239031770045385779122542",
+          "numerator": "372",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.03255673222390317700453857791225416",
+          "numerator": "538",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.4069591527987897125567322239031770",
+          "numerator": "269",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "alternative-b",
+      "conversion": "0.10",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "100.00",
+      "expected_revenue": "130000.00",
+      "expected_contribution": "66100.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "55100.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-8300.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1125567322239031770045385779122542",
+          "numerator": "372",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.03255673222390317700453857791225416",
+          "numerator": "538",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.4069591527987897125567322239031770",
+          "numerator": "269",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "alternative-b",
+      "conversion": "0.12",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "120.00",
+      "expected_revenue": "156000.00",
+      "expected_contribution": "79320.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "68320.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "4920.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1125567322239031770045385779122542",
+          "numerator": "372",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.03255673222390317700453857791225416",
+          "numerator": "538",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.4069591527987897125567322239031770",
+          "numerator": "269",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "higher-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "alternative-b",
+      "conversion": "0.14",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "140.00",
+      "expected_revenue": "182000.00",
+      "expected_contribution": "92540.00",
+      "per_opportunity_cost": "5",
+      "opportunity_cost_total": "5000",
+      "fixed_cost": "6000",
+      "financial_result": "81540.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "18140.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1125567322239031770045385779122542",
+          "numerator": "372",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.03255673222390317700453857791225416",
+          "numerator": "538",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.4069591527987897125567322239031770",
+          "numerator": "269",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1125567322239031770045385779122542",
+            "numerator": "372",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "reference",
+      "conversion": "0.06",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "60.00",
+      "expected_revenue": "90000.00",
+      "expected_contribution": "51300.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "44300.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-19100.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08233918128654970760233918128654971",
+          "numerator": "352",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.002339181286549707602339181286549708",
+          "numerator": "2",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.02923976608187134502923976608187135",
+          "numerator": "5",
+          "denominator": "171"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "reference",
+      "conversion": "0.08",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "80.00",
+      "expected_revenue": "120000.00",
+      "expected_contribution": "68400.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "61400.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-2000.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08233918128654970760233918128654971",
+          "numerator": "352",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.002339181286549707602339181286549708",
+          "numerator": "2",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.02923976608187134502923976608187135",
+          "numerator": "5",
+          "denominator": "171"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "reference",
+      "conversion": "0.10",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "100.00",
+      "expected_revenue": "150000.00",
+      "expected_contribution": "85500.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "78500.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "15100.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08233918128654970760233918128654971",
+          "numerator": "352",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.002339181286549707602339181286549708",
+          "numerator": "2",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.02923976608187134502923976608187135",
+          "numerator": "5",
+          "denominator": "171"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "reference",
+      "conversion": "0.12",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "120.00",
+      "expected_revenue": "180000.00",
+      "expected_contribution": "102600.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "95600.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "32200.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08233918128654970760233918128654971",
+          "numerator": "352",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.002339181286549707602339181286549708",
+          "numerator": "2",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.02923976608187134502923976608187135",
+          "numerator": "5",
+          "denominator": "171"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "reference",
+      "conversion": "0.14",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "140.00",
+      "expected_revenue": "210000.00",
+      "expected_contribution": "119700.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "112700.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "49300.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08233918128654970760233918128654971",
+          "numerator": "352",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.002339181286549707602339181286549708",
+          "numerator": "2",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.02923976608187134502923976608187135",
+          "numerator": "5",
+          "denominator": "171"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08233918128654970760233918128654971",
+            "numerator": "352",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "alternative-a",
+      "conversion": "0.06",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "60.00",
+      "expected_revenue": "84000.00",
+      "expected_contribution": "45480.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "38480.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-24920.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09287598944591029023746701846965699",
+          "numerator": "176",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01287598944591029023746701846965699",
+          "numerator": "122",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1609498680738786279683377308707124",
+          "numerator": "61",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "alternative-a",
+      "conversion": "0.08",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "80.00",
+      "expected_revenue": "112000.00",
+      "expected_contribution": "60640.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "53640.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-9760.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09287598944591029023746701846965699",
+          "numerator": "176",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01287598944591029023746701846965699",
+          "numerator": "122",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1609498680738786279683377308707124",
+          "numerator": "61",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "alternative-a",
+      "conversion": "0.10",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "100.00",
+      "expected_revenue": "140000.00",
+      "expected_contribution": "75800.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "68800.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "5400.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09287598944591029023746701846965699",
+          "numerator": "176",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01287598944591029023746701846965699",
+          "numerator": "122",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1609498680738786279683377308707124",
+          "numerator": "61",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "alternative-a",
+      "conversion": "0.12",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "120.00",
+      "expected_revenue": "168000.00",
+      "expected_contribution": "90960.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "83960.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "20560.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09287598944591029023746701846965699",
+          "numerator": "176",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01287598944591029023746701846965699",
+          "numerator": "122",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1609498680738786279683377308707124",
+          "numerator": "61",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "alternative-a",
+      "conversion": "0.14",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "140.00",
+      "expected_revenue": "196000.00",
+      "expected_contribution": "106120.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "99120.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "35720.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09287598944591029023746701846965699",
+          "numerator": "176",
+          "denominator": "1895"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01287598944591029023746701846965699",
+          "numerator": "122",
+          "denominator": "9475"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1609498680738786279683377308707124",
+          "numerator": "61",
+          "denominator": "379"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09287598944591029023746701846965699",
+            "numerator": "176",
+            "denominator": "1895"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "alternative-b",
+      "conversion": "0.06",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "60.00",
+      "expected_revenue": "78000.00",
+      "expected_contribution": "39660.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "32660.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-30740.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1065052950075642965204236006051437",
+          "numerator": "352",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02650529500756429652042360060514372",
+          "numerator": "438",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3313161875945537065052950075642965",
+          "numerator": "219",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "alternative-b",
+      "conversion": "0.08",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "80.00",
+      "expected_revenue": "104000.00",
+      "expected_contribution": "52880.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "45880.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-17520.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1065052950075642965204236006051437",
+          "numerator": "352",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02650529500756429652042360060514372",
+          "numerator": "438",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3313161875945537065052950075642965",
+          "numerator": "219",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "alternative-b",
+      "conversion": "0.10",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "100.00",
+      "expected_revenue": "130000.00",
+      "expected_contribution": "66100.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "59100.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-4300.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1065052950075642965204236006051437",
+          "numerator": "352",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02650529500756429652042360060514372",
+          "numerator": "438",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3313161875945537065052950075642965",
+          "numerator": "219",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "alternative-b",
+      "conversion": "0.12",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "120.00",
+      "expected_revenue": "156000.00",
+      "expected_contribution": "79320.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "72320.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "8920.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1065052950075642965204236006051437",
+          "numerator": "352",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02650529500756429652042360060514372",
+          "numerator": "438",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3313161875945537065052950075642965",
+          "numerator": "219",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "reference-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "alternative-b",
+      "conversion": "0.14",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "140.00",
+      "expected_revenue": "182000.00",
+      "expected_contribution": "92540.00",
+      "per_opportunity_cost": "3",
+      "opportunity_cost_total": "3000",
+      "fixed_cost": "4000",
+      "financial_result": "85540.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "22140.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1065052950075642965204236006051437",
+          "numerator": "352",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02650529500756429652042360060514372",
+          "numerator": "438",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3313161875945537065052950075642965",
+          "numerator": "219",
+          "denominator": "661"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1065052950075642965204236006051437",
+            "numerator": "352",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "reference",
+      "conversion": "0.06",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "60.00",
+      "expected_revenue": "90000.00",
+      "expected_contribution": "51300.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "45300.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-18100.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08116959064327485380116959064327485",
+          "numerator": "347",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.001169590643274853801169590643274854",
+          "numerator": "1",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.01461988304093567251461988304093567",
+          "numerator": "5",
+          "denominator": "342"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "reference",
+      "conversion": "0.08",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "80.00",
+      "expected_revenue": "120000.00",
+      "expected_contribution": "68400.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "62400.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-1000.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08116959064327485380116959064327485",
+          "numerator": "347",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.001169590643274853801169590643274854",
+          "numerator": "1",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.01461988304093567251461988304093567",
+          "numerator": "5",
+          "denominator": "342"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "reference",
+      "conversion": "0.10",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "100.00",
+      "expected_revenue": "150000.00",
+      "expected_contribution": "85500.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "79500.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "16100.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08116959064327485380116959064327485",
+          "numerator": "347",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.001169590643274853801169590643274854",
+          "numerator": "1",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.01461988304093567251461988304093567",
+          "numerator": "5",
+          "denominator": "342"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "reference",
+      "conversion": "0.12",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "120.00",
+      "expected_revenue": "180000.00",
+      "expected_contribution": "102600.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "96600.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "33200.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08116959064327485380116959064327485",
+          "numerator": "347",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.001169590643274853801169590643274854",
+          "numerator": "1",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.01461988304093567251461988304093567",
+          "numerator": "5",
+          "denominator": "342"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "reference",
+      "conversion": "0.14",
+      "amount": "1500",
+      "commission": "45",
+      "unit_cost": "600",
+      "margin_amount": "855",
+      "expected_purchases": "140.00",
+      "expected_revenue": "210000.00",
+      "expected_contribution": "119700.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "113700.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "50300.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.08116959064327485380116959064327485",
+          "numerator": "347",
+          "denominator": "4275"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.001169590643274853801169590643274854",
+          "numerator": "1",
+          "denominator": "855"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.01461988304093567251461988304093567",
+          "numerator": "5",
+          "denominator": "342"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.08116959064327485380116959064327485",
+            "numerator": "347",
+            "denominator": "4275"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "alternative-a",
+      "conversion": "0.06",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "60.00",
+      "expected_revenue": "84000.00",
+      "expected_contribution": "45480.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "39480.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-23920.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09155672823218997361477572559366755",
+          "numerator": "347",
+          "denominator": "3790"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01155672823218997361477572559366755",
+          "numerator": "219",
+          "denominator": "18950"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1444591029023746701846965699208443",
+          "numerator": "219",
+          "denominator": "1516"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "alternative-a",
+      "conversion": "0.08",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "80.00",
+      "expected_revenue": "112000.00",
+      "expected_contribution": "60640.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "54640.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-8760.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09155672823218997361477572559366755",
+          "numerator": "347",
+          "denominator": "3790"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01155672823218997361477572559366755",
+          "numerator": "219",
+          "denominator": "18950"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1444591029023746701846965699208443",
+          "numerator": "219",
+          "denominator": "1516"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "alternative-a",
+      "conversion": "0.10",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "100.00",
+      "expected_revenue": "140000.00",
+      "expected_contribution": "75800.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "69800.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "6400.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09155672823218997361477572559366755",
+          "numerator": "347",
+          "denominator": "3790"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01155672823218997361477572559366755",
+          "numerator": "219",
+          "denominator": "18950"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1444591029023746701846965699208443",
+          "numerator": "219",
+          "denominator": "1516"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "alternative-a",
+      "conversion": "0.12",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "120.00",
+      "expected_revenue": "168000.00",
+      "expected_contribution": "90960.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "84960.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "21560.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09155672823218997361477572559366755",
+          "numerator": "347",
+          "denominator": "3790"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01155672823218997361477572559366755",
+          "numerator": "219",
+          "denominator": "18950"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1444591029023746701846965699208443",
+          "numerator": "219",
+          "denominator": "1516"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "alternative-a",
+      "conversion": "0.14",
+      "amount": "1400",
+      "commission": "42",
+      "unit_cost": "600",
+      "margin_amount": "758",
+      "expected_purchases": "140.00",
+      "expected_revenue": "196000.00",
+      "expected_contribution": "106120.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "100120.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "36720.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.09155672823218997361477572559366755",
+          "numerator": "347",
+          "denominator": "3790"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.01155672823218997361477572559366755",
+          "numerator": "219",
+          "denominator": "18950"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.1444591029023746701846965699208443",
+          "numerator": "219",
+          "denominator": "1516"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.09155672823218997361477572559366755",
+            "numerator": "347",
+            "denominator": "3790"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q06",
+      "quote_id": "alternative-b",
+      "conversion": "0.06",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "60.00",
+      "expected_revenue": "78000.00",
+      "expected_contribution": "39660.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "33660.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-29740.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1049924357034795763993948562783661",
+          "numerator": "347",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02499243570347957639939485627836611",
+          "numerator": "413",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3124054462934947049924357034795764",
+          "numerator": "413",
+          "denominator": "1322"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q08",
+      "quote_id": "alternative-b",
+      "conversion": "0.08",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "80.00",
+      "expected_revenue": "104000.00",
+      "expected_contribution": "52880.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "46880.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-16520.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1049924357034795763993948562783661",
+          "numerator": "347",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02499243570347957639939485627836611",
+          "numerator": "413",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3124054462934947049924357034795764",
+          "numerator": "413",
+          "denominator": "1322"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q10",
+      "quote_id": "alternative-b",
+      "conversion": "0.10",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "100.00",
+      "expected_revenue": "130000.00",
+      "expected_contribution": "66100.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "60100.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "-3300.00",
+      "effect": "loss",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1049924357034795763993948562783661",
+          "numerator": "347",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02499243570347957639939485627836611",
+          "numerator": "413",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3124054462934947049924357034795764",
+          "numerator": "413",
+          "denominator": "1322"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q12",
+      "quote_id": "alternative-b",
+      "conversion": "0.12",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "120.00",
+      "expected_revenue": "156000.00",
+      "expected_contribution": "79320.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "73320.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "9920.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1049924357034795763993948562783661",
+          "numerator": "347",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02499243570347957639939485627836611",
+          "numerator": "413",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3124054462934947049924357034795764",
+          "numerator": "413",
+          "denominator": "1322"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    },
+    {
+      "cost_profile_id": "lower-cost",
+      "conversion_point_id": "q14",
+      "quote_id": "alternative-b",
+      "conversion": "0.14",
+      "amount": "1300",
+      "commission": "39",
+      "unit_cost": "600",
+      "margin_amount": "661",
+      "expected_purchases": "140.00",
+      "expected_revenue": "182000.00",
+      "expected_contribution": "92540.00",
+      "per_opportunity_cost": "2.50",
+      "opportunity_cost_total": "2500.00",
+      "fixed_cost": "3500",
+      "financial_result": "86540.00",
+      "unknown_result_inputs": [],
+      "delta_profit": "23140.00",
+      "effect": "gain",
+      "break_even": {
+        "status": "reachable",
+        "direction": "minimum_conversion",
+        "equality_conversion": {
+          "decimal": "0.1049924357034795763993948562783661",
+          "numerator": "347",
+          "denominator": "3305"
+        },
+        "absolute_conversion_change": {
+          "decimal": "0.02499243570347957639939485627836611",
+          "numerator": "413",
+          "denominator": "16525"
+        },
+        "relative_conversion_change": {
+          "decimal": "0.3124054462934947049924357034795764",
+          "numerator": "413",
+          "denominator": "1322"
+        },
+        "relative_change_reason": null,
+        "strictly_profitable": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        },
+        "non_worse": {
+          "kind": "interval",
+          "lower": {
+            "decimal": "0.1049924357034795763993948562783661",
+            "numerator": "347",
+            "denominator": "3305"
+          },
+          "upper": {
+            "decimal": "1",
+            "numerator": "1",
+            "denominator": "1"
+          },
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      }
+    }
+  ]
+}

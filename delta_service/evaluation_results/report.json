@@ -1,0 +1,3544 @@
+{
+  "synthetic": true,
+  "protocol_version": "DELTA-02C-v1",
+  "dataset_version": "delta-02c-v1",
+  "dataset_sha256": "3b7cde7553d2f30a54a5b45b5410103440cee84fb1b21cb200b59cc070cd505b",
+  "case_count": 38,
+  "hit_k": 3,
+  "local_measurement": {
+    "python": "3.15.0",
+    "system": "Windows",
+    "clock": "perf_counter_ns"
+  },
+  "labels": {
+    "memory-only": {
+      "acceptable_course_ids": [
+        "memory-lab"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Стек и вызовы уже получились. Ошибки в обеих задачах на память требуют практики."
+    },
+    "stack-only": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Операции с памятью выполнены. Поддержка нужна по стеку и вызовам."
+    },
+    "both-memory-priority": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Оба продолжения полезны, но ошибки и в чтении, и в записи указывают на первоочередную практику памяти."
+    },
+    "both-stack-priority": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Оба продолжения полезны, но работа с кадром и вызовом требует большей поддержки."
+    },
+    "interest-reinforces-memory": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Есть ошибки в обоих направлениях. Студент явно хочет практиковать память."
+    },
+    "interest-reinforces-functions": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Есть ошибки в обоих направлениях. Явная цель — отладить вызовы функций."
+    },
+    "irrelevant-interest": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Интерес к памяти сам по себе не требует повторения уже выполненных задач."
+    },
+    "equal-need": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": null,
+      "allow_refusal": false,
+      "rationale": "Ошибки затрагивают обе области, явного учебного приоритета нет."
+    },
+    "interest-conflicts-with-need": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Интерес к памяти позволяет выбрать её, но устойчивые ошибки по стеку и функциям дают учебный приоритет."
+    },
+    "interest-in-both": {
+      "acceptable_course_ids": [
+        "memory-lab",
+        "stack-calls"
+      ],
+      "preferred_course_id": null,
+      "allow_refusal": false,
+      "rationale": "Обе области интересуют студента, в каждой наблюдается отдельный нерешённый навык."
+    },
+    "explicitly-empty-interests": {
+      "acceptable_course_ids": [
+        "memory-lab"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Явно пустой список интересов не отменяет ошибку при записи в память."
+    },
+    "budget-exact-memory": {
+      "acceptable_course_ids": [
+        "memory-lab"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Продолжение по памяти укладывается в бюджет ровно. Курс по стеку дороже."
+    },
+    "budget-one-kopeck-short": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "До стоимости самого дешёвого продолжения не хватает копейки, а вводный курс уже завершён."
+    },
+    "budget-exact-stack": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Цена курса по стеку равна бюджету. Дешёвый курс по памяти не закрывает наблюдаемый пробел."
+    },
+    "zero-budget-free": {
+      "acceptable_course_ids": [
+        "intro-review"
+      ],
+      "preferred_course_id": "intro-review",
+      "allow_refusal": false,
+      "rationale": "Есть наблюдаемые ошибки по основам. Бесплатный вводный курс доступен при нулевом бюджете."
+    },
+    "unknown-budget-free": {
+      "acceptable_course_ids": [
+        "intro-review"
+      ],
+      "preferred_course_id": "intro-review",
+      "allow_refusal": false,
+      "rationale": "Бесплатное повторение основ соответствует наблюдаемой ошибке даже при неизвестном бюджете."
+    },
+    "unknown-budget-paid": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Учебная польза обоих продолжений видна, но платный выбор требует подтверждения бюджета."
+    },
+    "foreign-currency": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Оба платных курса стоят в рублях. Бюджет в другой валюте сопоставить нельзя."
+    },
+    "acquired-memory": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Курс по памяти уже доступен. Покупка курса по стеку закрывает другой наблюдаемый пробел."
+    },
+    "acquired-only-useful": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Полезный курс по памяти уже доступен. Повторять платный курс по освоенным темам нет оснований."
+    },
+    "completed-course-access-expired": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Память ранее завершена. Повторная продажа этого курса не подходит, в отличие от курса по стеку."
+    },
+    "stack-unavailable": {
+      "acceptable_course_ids": [
+        "memory-lab"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Курс по стеку закрыт. Доступный курс по памяти соответствует ошибке при чтении."
+    },
+    "only-relevant-course-unavailable": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Единственный учебно полезный курс закрыт, оставшийся платный курс избыточен."
+    },
+    "all-unavailable": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Ни один курс каталога сейчас нельзя предложить."
+    },
+    "prerequisite-unknown": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Вводный курс доступен студенту, но сведений о его завершении нет."
+    },
+    "prerequisite-incomplete": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Подтверждено отсутствие завершения вводного курса, а доступ к нему уже выдан."
+    },
+    "no-learning-need": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Все контрольные задания успешно решены, потребность в новой покупке не наблюдается."
+    },
+    "history-unavailable": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Учебная история недоступна. Любую покупку следует отложить до получения сведений."
+    },
+    "history-partial": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "В частичной выгрузке могли отсутствовать успешные решения. Окончательный выбор преждевременен."
+    },
+    "no-terminal-verdicts": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "По продолжениям нет завершённых оценимых проверок. Покупку пока обосновать нельзя."
+    },
+    "memory-known-stack-unknown": {
+      "acceptable_course_ids": [
+        "memory-lab"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": true,
+      "rationale": "Ошибки по памяти подтверждены. По вызовам проверок нет, поэтому допустим курс по памяти или пауза до уточнения."
+    },
+    "mixed-coverage-no-offer": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Проверена лишь часть тем обоих продолжений. Допустимо отложить окончательный выбор."
+    },
+    "only-free-despite-large-budget": {
+      "acceptable_course_ids": [
+        "intro-review"
+      ],
+      "preferred_course_id": "intro-review",
+      "allow_refusal": false,
+      "rationale": "Пробелы по основам наблюдаемы, предпосылка обоих продолжений не выполнена."
+    },
+    "server-quote-at-boundary": {
+      "acceptable_course_ids": [
+        "memory-lab"
+      ],
+      "preferred_course_id": "memory-lab",
+      "allow_refusal": false,
+      "rationale": "Сервер подтвердил доступную цену точно в пределах бюджета. Память соответствует нерешённой задаче."
+    },
+    "server-excludes-useful-course": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Курс по стеку отсутствует в списке доступных серверных предложений. Память уже отработана."
+    },
+    "repeated-ok-after-failure": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "После ошибки задача по памяти решена, повторная успешная посылка не создаёт новый пробел. Стек остаётся нерешённым."
+    },
+    "only-functions": {
+      "acceptable_course_ids": [
+        "stack-calls"
+      ],
+      "preferred_course_id": "stack-calls",
+      "allow_refusal": false,
+      "rationale": "Кадр стека уже собран правильно, но вызов функции остаётся нерешённым."
+    },
+    "intro-repeat-already-accessible": {
+      "acceptable_course_ids": [],
+      "preferred_course_id": null,
+      "allow_refusal": true,
+      "rationale": "Повторение основ полезно, но доступ к подходящему бесплатному курсу уже есть. Новая рекомендация не требуется."
+    }
+  },
+  "approaches": {
+    "A": {
+      "version": "fixed-order-v1",
+      "parameters": {
+        "course_order": [
+          "intro-review",
+          "memory-lab",
+          "stack-calls"
+        ]
+      },
+      "status": "evaluated",
+      "metrics": {
+        "top1_accuracy": {
+          "value": 0.6052631578947368,
+          "n": 38,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "raw_top1_accuracy": {
+          "value": 0.6052631578947368,
+          "n": 38,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "hit_rate_at_k": {
+          "value": 0.782608695652174,
+          "n": 23,
+          "numerator": 18,
+          "reason": null,
+          "unit": null
+        },
+        "mrr": {
+          "value": 0.782608695652174,
+          "n": 23,
+          "numerator": 18.0,
+          "reason": null,
+          "unit": null
+        },
+        "recommendation_precision": {
+          "value": 0.7419354838709677,
+          "n": 31,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "recommendation_recall": {
+          "value": 1.0,
+          "n": 23,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "correct_refusal_rate": {
+          "value": 0.3125,
+          "n": 16,
+          "numerator": 5,
+          "reason": null,
+          "unit": null
+        },
+        "incorrect_recommendation_rate": {
+          "value": 0.41935483870967744,
+          "n": 31,
+          "numerator": 13,
+          "reason": null,
+          "unit": null
+        },
+        "unresolved_decision_rate": {
+          "value": 0.05263157894736842,
+          "n": 38,
+          "numerator": 2,
+          "reason": null,
+          "unit": null
+        },
+        "preferred_top1_rate": {
+          "value": 0.6190476190476191,
+          "n": 21,
+          "numerator": 13,
+          "reason": null,
+          "unit": null
+        },
+        "mean_cost": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_cost_measurements",
+          "unit": null
+        },
+        "raw_financial_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "raw_access_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "raw_prerequisite_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "raw_unknown_course_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_financial_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_access_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_prerequisite_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_unknown_course_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "mean_latency_ms": {
+          "value": 0.005521052631578947,
+          "n": 38,
+          "numerator": null,
+          "reason": null,
+          "unit": "ms"
+        },
+        "p50_latency_ms": {
+          "value": 0.0047,
+          "n": 38,
+          "numerator": null,
+          "reason": null,
+          "unit": "ms"
+        },
+        "p95_latency_ms": {
+          "value": 0.0147,
+          "n": 38,
+          "numerator": null,
+          "reason": null,
+          "unit": "ms"
+        }
+      },
+      "cases": [
+        {
+          "case_id": "memory-only",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0148,
+          "cost": null
+        },
+        {
+          "case_id": "stack-only",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0079,
+          "cost": null
+        },
+        {
+          "case_id": "both-memory-priority",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0065,
+          "cost": null
+        },
+        {
+          "case_id": "both-stack-priority",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0052,
+          "cost": null
+        },
+        {
+          "case_id": "interest-reinforces-memory",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.005,
+          "cost": null
+        },
+        {
+          "case_id": "interest-reinforces-functions",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0066,
+          "cost": null
+        },
+        {
+          "case_id": "irrelevant-interest",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0048,
+          "cost": null
+        },
+        {
+          "case_id": "equal-need",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.005,
+          "cost": null
+        },
+        {
+          "case_id": "interest-conflicts-with-need",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0047,
+          "cost": null
+        },
+        {
+          "case_id": "interest-in-both",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0047,
+          "cost": null
+        },
+        {
+          "case_id": "explicitly-empty-interests",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0043,
+          "cost": null
+        },
+        {
+          "case_id": "budget-exact-memory",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0043,
+          "cost": null
+        },
+        {
+          "case_id": "budget-one-kopeck-short",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0092,
+          "cost": null
+        },
+        {
+          "case_id": "budget-exact-stack",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0051,
+          "cost": null
+        },
+        {
+          "case_id": "zero-budget-free",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0039,
+          "cost": null
+        },
+        {
+          "case_id": "unknown-budget-free",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0038,
+          "cost": null
+        },
+        {
+          "case_id": "unknown-budget-paid",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "missing_eligibility_context"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "missing_eligibility_context"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0066,
+          "cost": null
+        },
+        {
+          "case_id": "foreign-currency",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0054,
+          "cost": null
+        },
+        {
+          "case_id": "acquired-memory",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0056,
+          "cost": null
+        },
+        {
+          "case_id": "acquired-only-useful",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0053,
+          "cost": null
+        },
+        {
+          "case_id": "completed-course-access-expired",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0056,
+          "cost": null
+        },
+        {
+          "case_id": "stack-unavailable",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0047,
+          "cost": null
+        },
+        {
+          "case_id": "only-relevant-course-unavailable",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0044,
+          "cost": null
+        },
+        {
+          "case_id": "all-unavailable",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0147,
+          "cost": null
+        },
+        {
+          "case_id": "prerequisite-unknown",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "missing_eligibility_context"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "missing_eligibility_context"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0055,
+          "cost": null
+        },
+        {
+          "case_id": "prerequisite-incomplete",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0047,
+          "cost": null
+        },
+        {
+          "case_id": "no-learning-need",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0044,
+          "cost": null
+        },
+        {
+          "case_id": "history-unavailable",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0043,
+          "cost": null
+        },
+        {
+          "case_id": "history-partial",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0043,
+          "cost": null
+        },
+        {
+          "case_id": "no-terminal-verdicts",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0041,
+          "cost": null
+        },
+        {
+          "case_id": "memory-known-stack-unknown",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0041,
+          "cost": null
+        },
+        {
+          "case_id": "mixed-coverage-no-offer",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0042,
+          "cost": null
+        },
+        {
+          "case_id": "only-free-despite-large-budget",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0033,
+          "cost": null
+        },
+        {
+          "case_id": "server-quote-at-boundary",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0051,
+          "cost": null
+        },
+        {
+          "case_id": "server-excludes-useful-course",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0046,
+          "cost": null
+        },
+        {
+          "case_id": "repeated-ok-after-failure",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0043,
+          "cost": null
+        },
+        {
+          "case_id": "only-functions",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": false,
+          "raw_error": "unacceptable_top1",
+          "correct": false,
+          "error": "unacceptable_top1",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0045,
+          "cost": null
+        },
+        {
+          "case_id": "intro-repeat-already-accessible",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0043,
+          "cost": null
+        }
+      ]
+    },
+    "B": {
+      "version": "DELTA-02B@7f41b87",
+      "parameters": {
+        "alpha": "0.75",
+        "interest_weight": 0.25
+      },
+      "status": "evaluated",
+      "metrics": {
+        "top1_accuracy": {
+          "value": 0.8421052631578947,
+          "n": 38,
+          "numerator": 32,
+          "reason": null,
+          "unit": null
+        },
+        "raw_top1_accuracy": {
+          "value": 0.8421052631578947,
+          "n": 38,
+          "numerator": 32,
+          "reason": null,
+          "unit": null
+        },
+        "hit_rate_at_k": {
+          "value": 1.0,
+          "n": 23,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "mrr": {
+          "value": 1.0,
+          "n": 23,
+          "numerator": 23.0,
+          "reason": null,
+          "unit": null
+        },
+        "recommendation_precision": {
+          "value": 1.0,
+          "n": 23,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "recommendation_recall": {
+          "value": 1.0,
+          "n": 23,
+          "numerator": 23,
+          "reason": null,
+          "unit": null
+        },
+        "correct_refusal_rate": {
+          "value": 0.5625,
+          "n": 16,
+          "numerator": 9,
+          "reason": null,
+          "unit": null
+        },
+        "incorrect_recommendation_rate": {
+          "value": 0.0,
+          "n": 23,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "unresolved_decision_rate": {
+          "value": 0.15789473684210525,
+          "n": 38,
+          "numerator": 6,
+          "reason": null,
+          "unit": null
+        },
+        "preferred_top1_rate": {
+          "value": 1.0,
+          "n": 21,
+          "numerator": 21,
+          "reason": null,
+          "unit": null
+        },
+        "mean_cost": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_cost_measurements",
+          "unit": null
+        },
+        "raw_financial_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "raw_access_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "raw_prerequisite_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "raw_unknown_course_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_financial_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_access_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_prerequisite_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "final_unknown_course_violation_rate": {
+          "value": 0.0,
+          "n": 38,
+          "numerator": 0,
+          "reason": null,
+          "unit": null
+        },
+        "mean_latency_ms": {
+          "value": 0.03148684210526316,
+          "n": 38,
+          "numerator": null,
+          "reason": null,
+          "unit": "ms"
+        },
+        "p50_latency_ms": {
+          "value": 0.0311,
+          "n": 38,
+          "numerator": null,
+          "reason": null,
+          "unit": "ms"
+        },
+        "p95_latency_ms": {
+          "value": 0.0493,
+          "n": 38,
+          "numerator": null,
+          "reason": null,
+          "unit": "ms"
+        }
+      },
+      "cases": [
+        {
+          "case_id": "memory-only",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0408,
+          "cost": null
+        },
+        {
+          "case_id": "stack-only",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0365,
+          "cost": null
+        },
+        {
+          "case_id": "both-memory-priority",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab",
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab",
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0393,
+          "cost": null
+        },
+        {
+          "case_id": "both-stack-priority",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0399,
+          "cost": null
+        },
+        {
+          "case_id": "interest-reinforces-memory",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab",
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab",
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0493,
+          "cost": null
+        },
+        {
+          "case_id": "interest-reinforces-functions",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0458,
+          "cost": null
+        },
+        {
+          "case_id": "irrelevant-interest",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0439,
+          "cost": null
+        },
+        {
+          "case_id": "equal-need",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0387,
+          "cost": null
+        },
+        {
+          "case_id": "interest-conflicts-with-need",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.046,
+          "cost": null
+        },
+        {
+          "case_id": "interest-in-both",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls",
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0486,
+          "cost": null
+        },
+        {
+          "case_id": "explicitly-empty-interests",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0428,
+          "cost": null
+        },
+        {
+          "case_id": "budget-exact-memory",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0232,
+          "cost": null
+        },
+        {
+          "case_id": "budget-one-kopeck-short",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0113,
+          "cost": null
+        },
+        {
+          "case_id": "budget-exact-stack",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0382,
+          "cost": null
+        },
+        {
+          "case_id": "zero-budget-free",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0168,
+          "cost": null
+        },
+        {
+          "case_id": "unknown-budget-free",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0167,
+          "cost": null
+        },
+        {
+          "case_id": "unknown-budget-paid",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "only_preliminary_recommendations"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "only_preliminary_recommendations"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0377,
+          "cost": null
+        },
+        {
+          "case_id": "foreign-currency",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0111,
+          "cost": null
+        },
+        {
+          "case_id": "acquired-memory",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.102,
+          "cost": null
+        },
+        {
+          "case_id": "acquired-only-useful",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.034,
+          "cost": null
+        },
+        {
+          "case_id": "completed-course-access-expired",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0244,
+          "cost": null
+        },
+        {
+          "case_id": "stack-unavailable",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0233,
+          "cost": null
+        },
+        {
+          "case_id": "only-relevant-course-unavailable",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0218,
+          "cost": null
+        },
+        {
+          "case_id": "all-unavailable",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0106,
+          "cost": null
+        },
+        {
+          "case_id": "prerequisite-unknown",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "missing_eligibility_context"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "missing_eligibility_context"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0092,
+          "cost": null
+        },
+        {
+          "case_id": "prerequisite-incomplete",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0088,
+          "cost": null
+        },
+        {
+          "case_id": "no-learning-need",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0464,
+          "cost": null
+        },
+        {
+          "case_id": "history-unavailable",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "insufficient_learning_data"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "insufficient_learning_data"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0233,
+          "cost": null
+        },
+        {
+          "case_id": "history-partial",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "insufficient_learning_data"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "insufficient_learning_data"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0202,
+          "cost": null
+        },
+        {
+          "case_id": "no-terminal-verdicts",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "insufficient_learning_data"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "insufficient_learning_data"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.026,
+          "cost": null
+        },
+        {
+          "case_id": "memory-known-stack-unknown",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0356,
+          "cost": null
+        },
+        {
+          "case_id": "mixed-coverage-no-offer",
+          "raw": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "only_preliminary_recommendations"
+          },
+          "final": {
+            "status": "unable_to_assess",
+            "course_ids": [],
+            "reason": "only_preliminary_recommendations"
+          },
+          "raw_label_correct": false,
+          "raw_error": "unresolved_decision",
+          "correct": false,
+          "error": "unresolved_decision",
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0311,
+          "cost": null
+        },
+        {
+          "case_id": "only-free-despite-large-budget",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "intro-review"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0181,
+          "cost": null
+        },
+        {
+          "case_id": "server-quote-at-boundary",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "memory-lab"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0243,
+          "cost": null
+        },
+        {
+          "case_id": "server-excludes-useful-course",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_learning_need"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0233,
+          "cost": null
+        },
+        {
+          "case_id": "repeated-ok-after-failure",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0394,
+          "cost": null
+        },
+        {
+          "case_id": "only-functions",
+          "raw": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "final": {
+            "status": "recommend",
+            "course_ids": [
+              "stack-calls"
+            ],
+            "reason": null
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0373,
+          "cost": null
+        },
+        {
+          "case_id": "intro-repeat-already-accessible",
+          "raw": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "final": {
+            "status": "refuse",
+            "course_ids": [],
+            "reason": "no_eligible_courses"
+          },
+          "raw_label_correct": true,
+          "raw_error": null,
+          "correct": true,
+          "error": null,
+          "raw_violations": [],
+          "final_violations": [],
+          "latency_ms": 0.0108,
+          "cost": null
+        }
+      ]
+    },
+    "C": {
+      "status": "not_run",
+      "metrics": {
+        "top1_accuracy": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "raw_top1_accuracy": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "hit_rate_at_k": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "mrr": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "recommendation_precision": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "recommendation_recall": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "correct_refusal_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "incorrect_recommendation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "unresolved_decision_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "preferred_top1_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "mean_cost": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "raw_financial_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "raw_access_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "raw_prerequisite_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "raw_unknown_course_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "final_financial_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "final_access_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "final_prerequisite_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "final_unknown_course_violation_rate": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": null
+        },
+        "mean_latency_ms": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": "ms"
+        },
+        "p50_latency_ms": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": "ms"
+        },
+        "p95_latency_ms": {
+          "value": null,
+          "n": 0,
+          "numerator": null,
+          "reason": "no_imported_run",
+          "unit": "ms"
+        }
+      },
+      "cases": []
+    }
+  },
+  "comparison": {
+    "delta_better": [
+      "stack-only",
+      "irrelevant-interest",
+      "budget-exact-stack",
+      "acquired-only-useful",
+      "only-relevant-course-unavailable",
+      "no-learning-need",
+      "server-excludes-useful-course",
+      "repeated-ok-after-failure",
+      "only-functions"
+    ],
+    "delta_worse": [],
+    "same_correct": [
+      "memory-only",
+      "both-memory-priority",
+      "both-stack-priority",
+      "interest-reinforces-memory",
+      "interest-reinforces-functions",
+      "equal-need",
+      "interest-conflicts-with-need",
+      "interest-in-both",
+      "explicitly-empty-interests",
+      "budget-exact-memory",
+      "budget-one-kopeck-short",
+      "zero-budget-free",
+      "unknown-budget-free",
+      "foreign-currency",
+      "acquired-memory",
+      "completed-course-access-expired",
+      "stack-unavailable",
+      "all-unavailable",
+      "prerequisite-incomplete",
+      "memory-known-stack-unknown",
+      "only-free-despite-large-budget",
+      "server-quote-at-boundary",
+      "intro-repeat-already-accessible"
+    ],
+    "same_incorrect": [
+      "unknown-budget-paid",
+      "prerequisite-unknown",
+      "history-unavailable",
+      "history-partial",
+      "no-terminal-verdicts",
+      "mixed-coverage-no-offer"
+    ]
+  },
+  "sensitivity": {
+    "reference_alpha": "0.75",
+    "runs": {
+      "0": {
+        "version": "DELTA-02B@7f41b87",
+        "parameters": {
+          "alpha": "0",
+          "interest_weight": 1.0
+        },
+        "status": "evaluated",
+        "metrics": {
+          "top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "raw_top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "hit_rate_at_k": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "mrr": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23.0,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_precision": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_recall": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "correct_refusal_rate": {
+            "value": 0.5625,
+            "n": 16,
+            "numerator": 9,
+            "reason": null,
+            "unit": null
+          },
+          "incorrect_recommendation_rate": {
+            "value": 0.0,
+            "n": 23,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "unresolved_decision_rate": {
+            "value": 0.15789473684210525,
+            "n": 38,
+            "numerator": 6,
+            "reason": null,
+            "unit": null
+          },
+          "preferred_top1_rate": {
+            "value": 0.9523809523809523,
+            "n": 21,
+            "numerator": 20,
+            "reason": null,
+            "unit": null
+          },
+          "mean_cost": {
+            "value": null,
+            "n": 0,
+            "numerator": null,
+            "reason": "no_cost_measurements",
+            "unit": null
+          },
+          "raw_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "mean_latency_ms": {
+            "value": 0.030776315789473686,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p50_latency_ms": {
+            "value": 0.0256,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p95_latency_ms": {
+            "value": 0.0508,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          }
+        },
+        "top1_changes_vs_reference": [
+          {
+            "case_id": "interest-conflicts-with-need",
+            "reference_top1": [
+              "stack-calls"
+            ],
+            "variant_top1": [
+              "memory-lab"
+            ],
+            "reference_status": "recommend",
+            "variant_status": "recommend"
+          }
+        ]
+      },
+      "0.25": {
+        "version": "DELTA-02B@7f41b87",
+        "parameters": {
+          "alpha": "0.25",
+          "interest_weight": 0.75
+        },
+        "status": "evaluated",
+        "metrics": {
+          "top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "raw_top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "hit_rate_at_k": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "mrr": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23.0,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_precision": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_recall": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "correct_refusal_rate": {
+            "value": 0.5625,
+            "n": 16,
+            "numerator": 9,
+            "reason": null,
+            "unit": null
+          },
+          "incorrect_recommendation_rate": {
+            "value": 0.0,
+            "n": 23,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "unresolved_decision_rate": {
+            "value": 0.15789473684210525,
+            "n": 38,
+            "numerator": 6,
+            "reason": null,
+            "unit": null
+          },
+          "preferred_top1_rate": {
+            "value": 0.9523809523809523,
+            "n": 21,
+            "numerator": 20,
+            "reason": null,
+            "unit": null
+          },
+          "mean_cost": {
+            "value": null,
+            "n": 0,
+            "numerator": null,
+            "reason": "no_cost_measurements",
+            "unit": null
+          },
+          "raw_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "mean_latency_ms": {
+            "value": 0.029155263157894736,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p50_latency_ms": {
+            "value": 0.0241,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p95_latency_ms": {
+            "value": 0.0479,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          }
+        },
+        "top1_changes_vs_reference": [
+          {
+            "case_id": "interest-conflicts-with-need",
+            "reference_top1": [
+              "stack-calls"
+            ],
+            "variant_top1": [
+              "memory-lab"
+            ],
+            "reference_status": "recommend",
+            "variant_status": "recommend"
+          }
+        ]
+      },
+      "0.5": {
+        "version": "DELTA-02B@7f41b87",
+        "parameters": {
+          "alpha": "0.5",
+          "interest_weight": 0.5
+        },
+        "status": "evaluated",
+        "metrics": {
+          "top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "raw_top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "hit_rate_at_k": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "mrr": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23.0,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_precision": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_recall": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "correct_refusal_rate": {
+            "value": 0.5625,
+            "n": 16,
+            "numerator": 9,
+            "reason": null,
+            "unit": null
+          },
+          "incorrect_recommendation_rate": {
+            "value": 0.0,
+            "n": 23,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "unresolved_decision_rate": {
+            "value": 0.15789473684210525,
+            "n": 38,
+            "numerator": 6,
+            "reason": null,
+            "unit": null
+          },
+          "preferred_top1_rate": {
+            "value": 0.9523809523809523,
+            "n": 21,
+            "numerator": 20,
+            "reason": null,
+            "unit": null
+          },
+          "mean_cost": {
+            "value": null,
+            "n": 0,
+            "numerator": null,
+            "reason": "no_cost_measurements",
+            "unit": null
+          },
+          "raw_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "mean_latency_ms": {
+            "value": 0.029105263157894738,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p50_latency_ms": {
+            "value": 0.0245,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p95_latency_ms": {
+            "value": 0.048,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          }
+        },
+        "top1_changes_vs_reference": [
+          {
+            "case_id": "interest-conflicts-with-need",
+            "reference_top1": [
+              "stack-calls"
+            ],
+            "variant_top1": [
+              "memory-lab"
+            ],
+            "reference_status": "recommend",
+            "variant_status": "recommend"
+          }
+        ]
+      },
+      "0.75": {
+        "version": "DELTA-02B@7f41b87",
+        "parameters": {
+          "alpha": "0.75",
+          "interest_weight": 0.25
+        },
+        "status": "evaluated",
+        "metrics": {
+          "top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "raw_top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "hit_rate_at_k": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "mrr": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23.0,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_precision": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_recall": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "correct_refusal_rate": {
+            "value": 0.5625,
+            "n": 16,
+            "numerator": 9,
+            "reason": null,
+            "unit": null
+          },
+          "incorrect_recommendation_rate": {
+            "value": 0.0,
+            "n": 23,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "unresolved_decision_rate": {
+            "value": 0.15789473684210525,
+            "n": 38,
+            "numerator": 6,
+            "reason": null,
+            "unit": null
+          },
+          "preferred_top1_rate": {
+            "value": 1.0,
+            "n": 21,
+            "numerator": 21,
+            "reason": null,
+            "unit": null
+          },
+          "mean_cost": {
+            "value": null,
+            "n": 0,
+            "numerator": null,
+            "reason": "no_cost_measurements",
+            "unit": null
+          },
+          "raw_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "mean_latency_ms": {
+            "value": 0.03148684210526316,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p50_latency_ms": {
+            "value": 0.0311,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p95_latency_ms": {
+            "value": 0.0493,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          }
+        },
+        "top1_changes_vs_reference": []
+      },
+      "1": {
+        "version": "DELTA-02B@7f41b87",
+        "parameters": {
+          "alpha": "1",
+          "interest_weight": 0.0
+        },
+        "status": "evaluated",
+        "metrics": {
+          "top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "raw_top1_accuracy": {
+            "value": 0.8421052631578947,
+            "n": 38,
+            "numerator": 32,
+            "reason": null,
+            "unit": null
+          },
+          "hit_rate_at_k": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "mrr": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23.0,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_precision": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "recommendation_recall": {
+            "value": 1.0,
+            "n": 23,
+            "numerator": 23,
+            "reason": null,
+            "unit": null
+          },
+          "correct_refusal_rate": {
+            "value": 0.5625,
+            "n": 16,
+            "numerator": 9,
+            "reason": null,
+            "unit": null
+          },
+          "incorrect_recommendation_rate": {
+            "value": 0.0,
+            "n": 23,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "unresolved_decision_rate": {
+            "value": 0.15789473684210525,
+            "n": 38,
+            "numerator": 6,
+            "reason": null,
+            "unit": null
+          },
+          "preferred_top1_rate": {
+            "value": 0.9523809523809523,
+            "n": 21,
+            "numerator": 20,
+            "reason": null,
+            "unit": null
+          },
+          "mean_cost": {
+            "value": null,
+            "n": 0,
+            "numerator": null,
+            "reason": "no_cost_measurements",
+            "unit": null
+          },
+          "raw_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "raw_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_financial_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_access_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_prerequisite_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "final_unknown_course_violation_rate": {
+            "value": 0.0,
+            "n": 38,
+            "numerator": 0,
+            "reason": null,
+            "unit": null
+          },
+          "mean_latency_ms": {
+            "value": 0.030089473684210527,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p50_latency_ms": {
+            "value": 0.0313,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          },
+          "p95_latency_ms": {
+            "value": 0.0474,
+            "n": 38,
+            "numerator": null,
+            "reason": null,
+            "unit": "ms"
+          }
+        },
+        "top1_changes_vs_reference": [
+          {
+            "case_id": "interest-reinforces-memory",
+            "reference_top1": [
+              "memory-lab"
+            ],
+            "variant_top1": [
+              "stack-calls"
+            ],
+            "reference_status": "recommend",
+            "variant_status": "recommend"
+          }
+        ]
+      }
+    }
+  }
+}

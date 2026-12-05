@@ -1,0 +1,104 @@
+{
+  "items": [
+    {
+      "goal_id": 1001,
+      "mode": "sales",
+      "features": {
+        "assigned": 10,
+        "completed": 0,
+        "attempts": 0
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1002,
+      "mode": "sales",
+      "features": {
+        "assigned": 20,
+        "completed": 12,
+        "attempts": 35
+      },
+      "accepting_insight": true,
+      "planning_due_at": "2026-12-02T18:00:00Z"
+    },
+    {
+      "goal_id": 1003,
+      "mode": "sales",
+      "features": {
+        "assigned": 5,
+        "completed": 0,
+        "attempts": 50
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1004,
+      "mode": "sales",
+      "features": {
+        "assigned": 6,
+        "completed": 6,
+        "attempts": 9
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1005,
+      "mode": "sales",
+      "features": {
+        "assigned": 1,
+        "completed": 0,
+        "attempts": 0
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1006,
+      "mode": "teacher_sales",
+      "features": {
+        "requested_seats": 1
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1007,
+      "mode": "team_sales",
+      "features": {
+        "requested_seats": 25
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1008,
+      "mode": "sales",
+      "features": {
+        "assigned": 10000,
+        "completed": 10000,
+        "attempts": 100000
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1009,
+      "mode": "teacher_sales",
+      "features": {},
+      "accepting_insight": true,
+      "planning_due_at": null
+    },
+    {
+      "goal_id": 1010,
+      "mode": "team_sales",
+      "features": {
+        "requested_seats": 500
+      },
+      "accepting_insight": true,
+      "planning_due_at": null
+    }
+  ]
+}
