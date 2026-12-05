@@ -6,12 +6,14 @@ const authApi = import.meta.env.VITE_AUTH_API_URL || 'https://auth.riscvcourse.r
 const query = new URLSearchParams(location.search)
 const destination = returnDestination(query.get('returnTo'))
 const mode = ref(query.get('mode') === 'register' ? 'register' : 'login')
+const passwordVisible = ref(false)
 const pending = ref(false)
 const error = ref('')
 const notice = ref('')
 
 function setMode(next) {
   mode.value = next
+  passwordVisible.value = false
   error.value = ''
   notice.value = ''
   if (next === 'register') query.set('mode', 'register')
@@ -84,12 +86,24 @@ async function submit(event) {
             <label>Фамилия<input name="lastName" autocomplete="family-name" required></label>
           </template>
           <label>Email<input name="email" type="email" :autocomplete="mode === 'register' ? 'email' : 'username'" required></label>
-          <label>
-            {{ mode === 'register' ? 'Пароль (минимум 8 символов)' : 'Пароль' }}
-            <input name="password" type="password"
-              :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
-              :minlength="mode === 'register' ? 8 : undefined" required>
-          </label>
+          <div class="password-field">
+            <label for="password">{{ mode === 'register' ? 'Пароль (минимум 8 символов)' : 'Пароль' }}</label>
+            <div class="password-input">
+              <input id="password" name="password" :type="passwordVisible ? 'text' : 'password'"
+                :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
+                :minlength="mode === 'register' ? 8 : undefined" required>
+              <button class="password-toggle" type="button"
+                :aria-label="passwordVisible ? 'Скрыть пароль' : 'Показать пароль'"
+                @click="passwordVisible = !passwordVisible">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path v-if="passwordVisible" d="m3 3 18 18" />
+                </svg>
+              </button>
+            </div>
+          </div>
           <label v-if="mode === 'register'">Роль
             <select name="role">
               <option value="student">Студент</option>

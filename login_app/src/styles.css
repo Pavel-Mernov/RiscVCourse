@@ -22,6 +22,23 @@ button { min-height: 2.75rem; border: 0; border-radius: .55rem; font-weight: 700
 button:disabled { opacity: .65; cursor: default; }
 .primary { color: white; background: var(--accent); }
 .secondary { color: var(--accent); background: #edf4ef; }
+.password-field { display: grid; gap: .35rem; }
+.password-input { position: relative; }
+.password-input input { padding-inline-end: 3rem; }
+.password-input input::-ms-reveal { display: none; }
+.password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 0;
+  color: var(--accent);
+  background: transparent;
+}
+.password-toggle:hover { background: #edf4ef; }
+.password-toggle:focus-visible { outline-offset: -4px; }
 p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 .error { color: #a12830; }
 :focus-visible { outline: 3px solid #267e69; outline-offset: 3px; }
