@@ -413,7 +413,10 @@ services:
     profiles: [delta]
     build: ./delta_service
     env_file:
-      - ${DELTA_ENV_FILE:-./delta_service/.env}
+      - path: ${DELTA_ENV_FILE:-./delta_service/.env}
+        required: false
+    volumes:
+      - delta_topics:/var/lib/delta
     environment:
       DELTA_BRAVO_URL: http://agent-service:8000
       DELTA_ALLOW_COMPOSE_HTTP: "1"
@@ -443,6 +446,7 @@ services:
     #    - ./VeloclubHSEBot/.env
 
 volumes:
+  delta_topics:
   submission_volumes:
   contest_mongo_data:
   keycloak_db_data:

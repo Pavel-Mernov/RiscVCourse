@@ -13,15 +13,25 @@
 ## Запуск
 
 1. Опубликуйте бесплатную предпосылку и два платных продолжения. В кабинете оператора свяжите продолжения с предпосылкой и активируйте цены.
-2. Установите один и тот же независимый `DELTA_SERVICE_TOKEN` длиной от 32 символов в `agent_service/.env` и `delta_service/.env`. В окружении Bravo включите агент и сохраните `PAYMENTS_ENABLED=false` для приёмки рекомендаций. В Delta не нужны ключи DeepSeek и ЮKassa.
-3. Скопируйте структуру [примера Delta](../.env.example) и подставьте ID опубликованных продолжений в `DELTA_COURSE_TOPICS`. Используйте ID из страницы `/contests/<id>`. Присвойте `memory` курсу по памяти и `stack` курсу по стеку. Можно задать обе темы одному курсу.
-4. Из корня существующего стенда с настроенной основной сборкой выполните команду.
+2. Задайте независимый `DELTA_SERVICE_TOKEN` длиной от 32 символов в корневом `.env`. В окружении Bravo включите агент и сохраните `PAYMENTS_ENABLED=false` для приёмки рекомендаций.
+3. Добавьте темы к ID опубликованных курсов из адресов `/contests/<id>`. Команда `set` заменяет темы одного курса. Можно указать обе темы через пробел.
 
 ```sh
-docker compose -f docker-compose.yml -f compose.delta.yml up -d --build delta-worker agent-worker
+docker compose --profile delta build delta-worker
+docker compose --profile delta run --rm --no-deps delta-worker python -m delta.topic_store set MEMORY_ID memory
+docker compose --profile delta run --rm --no-deps delta-worker python -m delta.topic_store set STACK_ID stack
+docker compose --profile delta up -d --build delta-worker agent-worker
 ```
 
 Новый воркер подключён через внутренний Docker-адрес `agent-service:8000`. Он не публикует порты. Если Bravo уже запущен, перед проверкой убедитесь, что его образ содержит тот же интеграционный код.
+
+Разметка хранится в SQLite на томе `delta_topics` и перечитывается при каждом проходе. Для просмотра используйте `python -m delta.topic_store list`, для удаления разметки курса — `python -m delta.topic_store remove ID` через тот же `docker compose run`.
+
+Если уже настроен `DELTA_COURSE_TOPICS` в `delta_service/.env`, после сборки образа перенесите его командой ниже и проверьте выведенный список. Импорт добавляет пары без дублирования. Затем удалите старую переменную. При ручном заполнении БД файл `delta_service/.env` не требуется.
+
+```sh
+docker compose --profile delta run --rm --no-deps delta-worker python -m delta.topic_store import-env
+```
 
 ## Приёмка
 

@@ -3,11 +3,14 @@
 import argparse
 import json
 import os
+import sqlite3
 from collections import Counter
+from contextlib import closing
 from time import sleep
 
 from .bravo_http import BravoClient, run_pass
-from .continuation import course_topics, decide_continuation
+from .continuation import decide_continuation
+from .topic_store import connect, read_topics
 
 
 def main():
@@ -18,7 +21,6 @@ def main():
         token = os.getenv("DELTA_SERVICE_TOKEN", "")
         if len(token) < 32:
             raise ValueError("DELTA_SERVICE_TOKEN must have at least 32 characters")
-        topics_by_course = course_topics(os.getenv("DELTA_COURSE_TOPICS", ""))
         client = BravoClient(
             os.getenv("DELTA_BRAVO_URL", "http://agent-service:8000"), token, "pr3",
             allow_local_http=os.getenv("DELTA_ALLOW_LOCAL_HTTP") == "1",
@@ -28,6 +30,15 @@ def main():
         parser.error(str(error))
 
     while True:
+        try:
+            with closing(connect()) as db:
+                topics_by_course = read_topics(db)
+        except sqlite3.Error as error:
+            print(json.dumps({"error": f"Course topics database: {error}"}), flush=True)
+            if args.once:
+                return 1
+            sleep(10)
+            continue
         report = run_pass(client, topics_by_course, decision_fn=decide_continuation)
         items = report["items"]
         if items or report.get("queue_error") or args.once:
