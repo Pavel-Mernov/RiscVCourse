@@ -8,6 +8,8 @@ x-agent-runtime: &agent-runtime
     POSTGRES_PORT: "5432"
     CELERY_BROKER_URL: ${AGENT_CELERY_BROKER_URL:-redis://agent-redis:6379/1}
     DELTA_SERVICE_TOKEN: ${DELTA_SERVICE_TOKEN:-}
+    DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    INTERNAL_SERVICE_TOKEN: ${AGENT_INTERNAL_SERVICE_TOKEN:-}
   init: true
   networks: [agent-backend]
 
@@ -128,11 +130,11 @@ services:
       restart: always
 
   frontend:
-      build:
+      build: &course-frontend-build
         context: ./client_app
         args:
           CONTEST_API_UPSTREAM: http://contest-service:3002/api
-      environment:
+      environment: &course-frontend-environment
         AGENT_API_UPSTREAM: ${AGENT_API_UPSTREAM:-http://bravo-api:8000}
         AGENT_INTERNAL_SERVICE_TOKEN: ${AGENT_INTERNAL_SERVICE_TOKEN:-}
         AGENT_CONTEST_API: http://contest-service:3002/api
@@ -153,6 +155,19 @@ services:
         - "traefik.http.services.frontend.loadbalancer.server.port=3000"
       expose:
         - "3000"
+
+  delta-frontend:
+    build: *course-frontend-build
+    environment: *course-frontend-environment
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.delta.rule=Host(`delta.riscvcourse.ru`)"
+      - "traefik.http.routers.delta.entrypoints=websecure"
+      - "traefik.http.routers.delta.tls.certresolver=myresolver"
+      - "traefik.http.services.delta.loadbalancer.server.port=3000"
+    expose:
+      - "3000"
 
   login-frontend:
     build: ./login_app

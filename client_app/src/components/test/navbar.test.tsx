@@ -32,6 +32,7 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Регистрация' }).getAttribute('href')).toBe('/login?mode=register')
     expect(screen.queryByRole('link', { name: 'Личный кабинет' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Покупки' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Delta' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Курсы' }).getAttribute('aria-current')).toBe('page')
   })
 
@@ -45,6 +46,8 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href)
     expect(screen.getByRole('link', { name: 'Личный кабинет' }).getAttribute('href')).toBe('/account')
     expect(screen.queryByRole('link', { name: 'Войти' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Delta' })?.getAttribute('href'))
+      .toBe(teacher ? 'https://delta.riscvcourse.ru/delta' : undefined)
   })
 
   it('marks the purchases link active on the offers page', () => {

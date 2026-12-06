@@ -6,6 +6,14 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  async redirects() {
+    return [{
+      source: '/',
+      has: [{ type: 'host', value: 'delta.riscvcourse.ru' }],
+      destination: '/delta',
+      permanent: false,
+    }]
+  },
   async rewrites() {
     const contestApi = process.env.CONTEST_API_UPSTREAM ?? 'https://contests.riscvcourse.ru/api'
     return [{ source: '/contest-api/:path*', destination: `${contestApi}/:path*` }]

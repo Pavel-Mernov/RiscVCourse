@@ -69,7 +69,7 @@ function toTimestampTz(dateStr: string): string | undefined {
     return date.toISOString();
 }
 
-export default function CreateContestPage() {
+export default function CreateContestPage({ delta = false }: { delta?: boolean } = {}) {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const contestId = useSearchParams().get('contestId')
 
@@ -80,7 +80,7 @@ export default function CreateContestPage() {
         </Stack>
     )
 
-    if (!contestId) return <CreateContestForm token={accessToken} />
+    if (!contestId) return <CreateContestForm token={accessToken} delta={delta} />
     return <CreatedContest key={contestId} contestId={contestId} token={accessToken} />
 }
 
@@ -100,7 +100,7 @@ function CreatedContest({ contestId, token }: { contestId: string; token: string
     </Stack>
 }
 
-function CreateContestForm({ token }: { token: string }) {
+function CreateContestForm({ token, delta }: { token: string; delta: boolean }) {
 
     const [number, setNumber, removeNumber] = useLocalStorage<number | undefined>('newContest:number', undefined)
 
@@ -245,7 +245,7 @@ function CreateContestForm({ token }: { token: string }) {
                 }
             }
             const query = new URLSearchParams({ contestId })
-            router.replace(`/create-contest?${query}`)
+            router.replace(`${delta ? '/delta' : '/create-contest'}?${query}`)
             createdContest = true
 
             removeTitle()
@@ -291,7 +291,7 @@ function CreateContestForm({ token }: { token: string }) {
                     Назад
                 </Button>
 
-                {!savedContestId && <section className="course-template" aria-label="Шаблоны курсов">
+                {delta && !savedContestId && <section className="course-template" aria-label="Шаблоны курсов">
                     <label htmlFor="riscv-course-template">Готовая программа RISC‑V</label>
                     <div className="actions">
                         <select id="riscv-course-template" value={templateKey}

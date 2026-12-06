@@ -9,6 +9,8 @@ export function loginUrl(options: { mode?: string; returnTo?: string } = {}) {
 
 export function redirectToLogin() {
   window.location.replace(loginUrl({
-    returnTo: window.location.pathname + window.location.search + window.location.hash,
+    returnTo: window.location.origin === 'https://delta.riscvcourse.ru' && window.location.pathname === '/delta'
+      ? 'https://delta.riscvcourse.ru/delta'
+      : window.location.pathname + window.location.search + window.location.hash,
   }))
 }

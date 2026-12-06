@@ -18,6 +18,7 @@ export default function Navbar() {
     }] : []),
     { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },
     ...(signedIn ? [{ href: '/account/offers', label: 'Покупки' }] : []),
+    ...(signedIn && isUserValidTeacher() ? [{ href: 'https://delta.riscvcourse.ru/delta', label: 'Delta' }] : []),
   ]
 
   return (
