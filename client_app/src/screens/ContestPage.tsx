@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import CourseJourney from '../components/CourseJourney'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -124,7 +125,9 @@ export default function ContestPage() {
         </div>}
       </div>
       <div className={teacher ? undefined : 'workspace'}>
-        <section className="surface">
+        {!teacher && signedIn && accessToken ?
+          <CourseJourney key={`${id}:${accessToken}`} courseId={id} token={accessToken} steps={steps} recent={recent} />
+        : <section className="surface">
           <h2>Программа</h2>
           {steps.length ? <ol className="step-list">
             {steps.map((step, index) => (
@@ -137,11 +140,13 @@ export default function ContestPage() {
               </li>
             ))}
           </ol> : <p>В курсе пока нет шагов.</p>}
-        </section>
+        </section>}
         {!teacher && <aside className="surface sidebar">
           <h2>Ваше обучение</h2>
-          <p>{lastStep ? `Последний открытый шаг: ${lastStep.name}` : 'Начните с первого шага программы.'}</p>
-          {nextStep && <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать курс'}</Link>}
+          {lastStep && <p>Последний открытый шаг на этом устройстве — {lastStep.name}.</p>}
+          {!signedIn && !lastStep && <p>Начните с первого шага программы.</p>}
+          {nextStep && (lastStep || !signedIn) &&
+            <Link className="action" href={`/tasks/${nextStep.id}`}>{lastStep ? 'Продолжить' : 'Начать курс'}</Link>}
           {signedIn && <Link className="quiet-button" href="/report">Посмотреть оценки</Link>}
           {course.deadline && <p className="muted">Дедлайн <time dateTime={course.deadline}>{new Date(course.deadline).toLocaleString('ru-RU')}</time></p>}
         </aside>}

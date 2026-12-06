@@ -1,6 +1,6 @@
 import { Button } from '@mui/material'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ContestNavPanel } from '../components/contestNavPanel'
 import ChoiceTaskView from '../components/choiceTaskView'
@@ -27,6 +27,7 @@ type TaskState = { task: ViewTask; course: Contest } | 'missing' | 'unauthorized
 
 export default function TaskPage() {
   const { id } = useParams<{ id: string }>()
+  const needsCoach = useSearchParams().get('coach') === 'retry'
   const { contestApiUrl } = useServerConnection()
   const { ready, isTokenValid, isUserValidTeacher, accessToken } = useAuth()
   const signOut = useSignOut()
@@ -34,7 +35,7 @@ export default function TaskPage() {
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const [state, setState] = useState<TaskState | null>(null)
-  const [showHints, setShowHints] = useState(false)
+  const [showHints, setShowHints] = useState(needsCoach)
   const [tutorDraft, setTutorDraft] = useState<TutorDraft>()
 
   useEffect(() => {
@@ -137,7 +138,8 @@ export default function TaskPage() {
         </article>
         <aside id="lesson-hints">
           <TaskTutor key={`${task.id}:${signedIn ? 'signed-in' : 'guest'}`} taskId={task.id}
-            token={signedIn ? accessToken : undefined} draft={tutorDraft?.taskId === task.id ? tutorDraft : undefined} />
+            token={signedIn ? accessToken : undefined} draft={tutorDraft?.taskId === task.id ? tutorDraft : undefined}
+            initialQuestion={needsCoach ? 'У меня несколько неудачных попыток. Что проверить первым в этой задаче?' : undefined} />
           <StudyHints key={task.id} type={type} />
         </aside>
       </div>

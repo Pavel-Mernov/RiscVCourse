@@ -1,9 +1,11 @@
 import { registerRoute, startServer } from './dist/index.js'
 import { getSubmissionHandler, getPointsHandler, PostSubmissionHandler, getSubmissionById, putSubmission, deleteSubmissionHandler } from './dist/controllers/submissionController.js'
+import { getLearningProgress } from './dist/controllers/learningProgress.js'
 import { getMetrics } from './dist/controllers/metrics.js'
 
 registerRoute('get', '/api/submissions', getSubmissionHandler)
 registerRoute('get', '/api/points', getPointsHandler)
+registerRoute('post', '/api/learning-progress', getLearningProgress)
 registerRoute('post', '/api/submissions', PostSubmissionHandler)
 registerRoute('post', '/api/internal/submissions', PostSubmissionHandler, 'internal')
 registerRoute('get', '/api/submissions/:id', getSubmissionById)

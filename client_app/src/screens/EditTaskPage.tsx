@@ -10,6 +10,7 @@ import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
 import AiPromptAction, { type GeneratedTask } from "../components/AiPromptAction"
+import { learningTopics, topicTitle } from "../learning/topics"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
@@ -34,6 +35,7 @@ interface TaskUpdate {
   contest_id: string
   name: string
   number_in_contest?: number
+  learning_topic?: string
   text: string
   
   answer_type: AnswerType
@@ -49,6 +51,7 @@ export default () => {
 
     const [name, setName, removeName] = useLocalStorage(`tasks:${id}:name`, '')
     const [nameError, setNameError] = useState(false)
+    const [learningTopic, setLearningTopic, removeLearningTopic] = useLocalStorage(`tasks:${id}:learningTopic`, '')
 
     const [text, setText, removeText] = useLocalStorage(`tasks:${id}:text`, '')
     const [textError, setTextError] = useState(false)
@@ -185,6 +188,7 @@ export default () => {
                 setTaskFound(true)
 
                 setNumberInContest(response.number_in_contest)
+                setLearningTopic(response.learning_topic ?? '')
 
                 setName(response.name || '')
                 setText(response.text || '')
@@ -269,6 +273,7 @@ export default () => {
                             contest_id,
                             answer_type,
                             number_in_contest,
+                            learning_topic: learningTopic,
                             task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
                         }
 
@@ -338,6 +343,7 @@ export default () => {
                         removeAnswerType()
                         removeTaskAnswers()
                         removeNumberInContest()
+                        removeLearningTopic()
                         removeTests()
                         removeDeletedTests()
                         removeContestForAuthorizedOnly()
@@ -421,6 +427,14 @@ export default () => {
                 >
                     Назад
                 </Button>
+
+                <TextField select label="Учебная тема" value={learningTopic}
+                    onChange={event => setLearningTopic(event.target.value)}>
+                    <MenuItem value="">Без темы</MenuItem>
+                    {learningTopic && !learningTopics.some(([key]) => key === learningTopic) &&
+                        <MenuItem value={learningTopic}>{topicTitle(learningTopic)}</MenuItem>}
+                    {learningTopics.map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
+                </TextField>
 
                 <TextField
                     label="Номер задачи"

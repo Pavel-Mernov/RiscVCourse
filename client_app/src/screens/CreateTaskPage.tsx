@@ -8,6 +8,7 @@ import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
 import AiPromptAction, { type GeneratedTask } from "../components/AiPromptAction"
+import { learningTopics, topicTitle } from "../learning/topics"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
@@ -69,6 +70,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
 
     const [name, setName, removeName] = useLocalStorage(draftKey + ':' + 'name', '')
     const [nameError, setNameError] = useState(false)
+    const [learningTopic, setLearningTopic, removeLearningTopic] = useLocalStorage(draftKey + ":learningTopic", '')
 
     const [text, setText, removeText] = useLocalStorage(draftKey + ':' + 'text', '')
     const [textError, setTextError] = useState(false)
@@ -220,6 +222,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                             name,
                             text,
                             number_in_contest,
+                            ...(learningTopic && { learning_topic: learningTopic }),
                             answer_type,
                             task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
                         }
@@ -273,6 +276,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                         removeAnswerType()
                         removeTaskAnswers()
                         removeNumberInContest()
+                        removeLearningTopic()
                         removeTests()
 
                         if (!onDraft) navigate(-1)
@@ -297,6 +301,14 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                 >
                     Назад
                 </Button>
+
+                <TextField select label="Учебная тема" value={learningTopic}
+                    onChange={event => setLearningTopic(event.target.value)}>
+                    <MenuItem value="">Без темы</MenuItem>
+                    {learningTopic && !learningTopics.some(([key]) => key === learningTopic) &&
+                        <MenuItem value={learningTopic}>{topicTitle(learningTopic)}</MenuItem>}
+                    {learningTopics.map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
+                </TextField>
 
                 <TextField
                     label="Номер задачи"

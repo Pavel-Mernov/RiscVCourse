@@ -80,6 +80,7 @@ export interface TaskCreate {
   contest_id: string
   name: string
   number_in_contest?: number
+  learning_topic?: string
   text: string
   
   answer_type: AnswerType

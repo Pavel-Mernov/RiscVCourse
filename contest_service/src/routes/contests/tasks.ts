@@ -11,6 +11,8 @@ import { authenticateInternal } from '../internal'
 import { getTests } from '../../mongo/tests'
 
 const router = Router()
+const validTopic = (value: unknown) => value === undefined || value === '' ||
+  (typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(value))
 
 async function canViewContest(contest: Contest, req: Request, res: Response) {
   res.set('Cache-Control', 'private, no-store')
@@ -117,8 +119,8 @@ router.get('/contests/:contestId/tasks', async (req, res) => {
 
   const list = tasks
     .filter(t => t.contest_id == contestId)
-    .map(({ id, contest_id, name, number_in_contest, text, answer_type }) => ({
-      id, contest_id, name, number_in_contest, text, answer_type,
+    .map(({ id, contest_id, name, number_in_contest, learning_topic, text, answer_type }) => ({
+      id, contest_id, name, number_in_contest, learning_topic, text, answer_type,
     }))
 
   logger.info(requestString + '. OK')
@@ -185,6 +187,7 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
         return res.status(400).json({ error })
   }
 
+  if (!validTopic(body.learning_topic)) return res.status(400).json({ error: 'Invalid learning topic' })
   const task: Task = { ...body, id: uuid(), contest_id: contestId }
 
   await createTask(task)
@@ -260,6 +263,7 @@ router.put('/tasks/:taskId', authenticateTeacher, async (req, res) => {
     return res.status(400).json({ error })
   }
 
+  if (!validTopic(req.body.learning_topic)) return res.status(400).json({ error: 'Invalid learning topic' })
   Object.assign(task, req.body, { id: taskId, contest_id: task.contest_id })
 
   try {

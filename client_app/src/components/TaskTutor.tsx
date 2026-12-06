@@ -6,8 +6,10 @@ type Source = { key: string; title: string; text: string; url: string }
 type Reply = { hint: string; sources: Source[] }
 type Turn = Reply & { question: string }
 
-export default function TaskTutor({ taskId, token, draft }: { taskId: string; token?: string; draft?: TutorDraft }) {
-  const [question, setQuestion] = useState('')
+export default function TaskTutor({ taskId, token, draft, initialQuestion = '' }: {
+  taskId: string; token?: string; draft?: TutorDraft; initialQuestion?: string
+}) {
+  const [question, setQuestion] = useState(initialQuestion)
   const [turns, setTurns] = useState<Turn[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

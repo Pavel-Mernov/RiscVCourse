@@ -14,6 +14,7 @@ const script = `
     points           NUMERIC,
     CONSTRAINT verdict_check CHECK (verdict IN ('OK', 'WA', 'RE', 'TL', 'IG') OR verdict IS NULL)
     );
+    CREATE INDEX IF NOT EXISTS submissions_student_task_idx ON submissions (student_id, task_id);
     ALTER TABLE submissions ADD COLUMN IF NOT EXISTS language TEXT;
     DO $$
     BEGIN

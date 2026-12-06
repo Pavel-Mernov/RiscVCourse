@@ -244,3 +244,20 @@ it('sends the open task draft and visible verdict to the tutor and displays retr
     body: JSON.stringify({ question: 'Почему ломается возврат?', code: 'jal ra, inner', language: 'riscv', verdict: 'RE' }),
   }))
 })
+
+it('shows verified progress, a review topic and a link to ask the tutor on the next step', async () => {
+  state.signedIn = true
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/learning/courses/intro/progress') return Response.json({
+      total: 2, solved: 1, percent: 50, nextId: 'practice',
+      practice: [{ id: 'practice', status: 'needs_practice', topic: 'branches' }],
+    })
+    return Response.json(url.endsWith('/tasks') ? steps : course)
+  }))
+  render(<ContestPage />)
+  expect(await screen.findByText('50%')).toBeTruthy()
+  expect(screen.getByText('1 из 2 задач решено')).toBeTruthy()
+  expect(screen.getByText(/Ветвления и циклы/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Разобрать с ИИ' }).getAttribute('href'))
+    .toBe('/tasks/practice?coach=retry#lesson-hints')
+})
