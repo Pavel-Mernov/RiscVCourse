@@ -12,6 +12,11 @@ const config: NextConfig = {
       has: [{ type: 'host', value: 'delta.riscvcourse.ru' }],
       destination: '/delta',
       permanent: false,
+    }, {
+      source: '/contests',
+      has: [{ type: 'host', value: 'delta.riscvcourse.ru' }],
+      destination: 'https://riscvcourse.ru/contests',
+      permanent: false,
     }]
   },
   async rewrites() {
