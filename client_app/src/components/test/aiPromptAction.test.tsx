@@ -25,7 +25,8 @@ it.each([401, 403])('handles HTTP %s without applying the draft', async status =
         value: async () => new TextEncoder().encode(attachment.text).buffer,
     })
     fireEvent.change(screen.getByLabelText('Файл для запроса к ИИ'), { target: { files: [file] } })
-    await screen.findByText(attachment.name)
+    expect(screen.getByRole('status').textContent).toBe(`Читаем файл: ${attachment.name}`)
+    await screen.findByText(`Прикреплён файл: ${attachment.name}`)
     fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     const [, options] = vi.mocked(fetch).mock.calls[0]
@@ -36,7 +37,7 @@ it.each([401, 403])('handles HTTP %s without applying the draft', async status =
         render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
         const reopened = await screen.findByRole('dialog', { name: 'Создать с помощью ИИ' })
         expect(within(reopened).getByRole<HTMLTextAreaElement>('textbox', { name: 'Опишите задачу' }).value).toBe('Промпт')
-        expect(within(reopened).getByText(attachment.name)).toBeTruthy()
+        expect(within(reopened).getByRole('status').textContent).toContain(attachment.name)
     } else {
         expect((await screen.findByRole('alert')).textContent).toBe('Доступ запрещён.')
         expect(redirectToLogin).not.toHaveBeenCalled()

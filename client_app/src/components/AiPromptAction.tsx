@@ -32,7 +32,8 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const [open, setOpen] = useState(false)
     const [prompt, setPrompt] = useState('')
     const [attachment, setAttachment] = useState<Attachment>()
-    const [readingFile, setReadingFile] = useState(false)
+    const [readingFileName, setReadingFileName] = useState('')
+    const readingFile = Boolean(readingFileName)
     const fileInput = useRef<HTMLInputElement>(null)
     const [withTasks, setWithTasks] = useState(false)
     const [pending, setPending] = useState(false)
@@ -85,7 +86,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         const file = event.currentTarget.files?.[0]
         event.currentTarget.value = ''
         if (!file) return
-        setReadingFile(true)
+        setReadingFileName(file.name)
         setError('')
         try {
             const text = await readAiAttachment(file)
@@ -93,7 +94,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Не удалось прочитать файл.')
         } finally {
-            setReadingFile(false)
+            setReadingFileName('')
         }
     }
 
@@ -165,12 +166,14 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                     <input type="checkbox" checked={withTasks} disabled={pending}
                         onChange={event => setWithTasks(event.target.checked)} /> Сгенерировать задачи вместе с курсом
                 </label>}
-                {attachment && <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
-                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{attachment.name}</Typography>
-                    <Button type="button" size="small" disabled={pending || readingFile}
+                {(readingFileName || attachment) && <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
+                    <Typography role="status" variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                        {readingFileName ? `Читаем файл: ${readingFileName}` : `Прикреплён файл: ${attachment?.name}`}
+                    </Typography>
+                    {!readingFile && <Button type="button" size="small" disabled={pending} sx={{ flexShrink: 0 }}
                         onClick={() => { setAttachment(undefined); setError('') }}>
                         Удалить файл
-                    </Button>
+                    </Button>}
                 </Stack>}
                 {error && <Typography role="alert" color="error">{error}</Typography>}
             </DialogContent>

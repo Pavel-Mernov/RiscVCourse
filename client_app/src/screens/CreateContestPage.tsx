@@ -291,7 +291,7 @@ function CreateContestForm({ token }: { token: string }) {
                     Назад
                 </Button>
 
-                {!savedContestId && <section aria-label="Шаблоны курсов">
+                {!savedContestId && <section className="course-template" aria-label="Шаблоны курсов">
                     <label htmlFor="riscv-course-template">Готовая программа RISC‑V</label>
                     <div className="actions">
                         <select id="riscv-course-template" value={templateKey}

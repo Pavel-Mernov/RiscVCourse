@@ -297,3 +297,18 @@ button.contest-add-task-link {
 .journey-base, .journey-summit { position: absolute; color: #183d30; font-size: .75rem; font-weight: 700; }
 .journey-base { bottom: .2rem; left: .55rem; }
 .journey-summit { top: .15rem; right: .55rem; }
+.course-template > label {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.course-template select,
+.course-template > .muted {
+  font-size: 1.125rem;
+}
+
+.course-template select {
+  font-family: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
