@@ -257,3 +257,13 @@ button.contest-add-task-link {
   .course-storefront { grid-template-columns: minmax(0, 1fr); }
   .course-advisor, .course-list { grid-area: auto; }
 }
+
+#lesson-hints { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.task-tutor h2 { margin-top: 0; font-size: 1.3rem; }
+.task-tutor form, .task-tutor-conversation { display: grid; gap: .65rem; }
+.task-tutor form button { justify-self: start; }
+.task-tutor textarea { width: 100%; padding: .6rem; border: 1px solid #8fa29b; border-radius: .5rem; font: inherit; }
+.task-tutor form p { margin: 0; font-size: .85rem; }
+.task-tutor-conversation { margin-bottom: 1rem; max-height: 25rem; overflow-y: auto; overflow-wrap: anywhere; }
+.task-tutor-answer { white-space: pre-wrap; }
+.task-tutor details p { margin-block: .35rem; }

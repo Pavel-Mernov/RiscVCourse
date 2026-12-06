@@ -216,3 +216,31 @@ it('shows an explicit empty paid catalog and links the assistant recommendation 
     method: 'POST', body: JSON.stringify({ question: 'Начинаю с нуля' }),
   }))
 })
+
+it('sends the open task draft and visible verdict to the tutor and displays retrieved sources', async () => {
+  state.id = 'practice'
+  state.signedIn = true
+  localStorage.setItem('tasks:practice:textAnswer', JSON.stringify('jal ra, inner'))
+  const task = { ...steps[0], contest_id: 'intro', text: 'Реализуйте вложенный вызов.', task_data: { languages: ['riscv'] } }
+  const fetcher = vi.fn(async (url: string) => {
+    if (url === '/api/agent/tasks/practice/tutor') return Response.json({
+      hint: 'Проверьте, как сохраняется ra.',
+      sources: [{ key: 'riscv-calls', title: 'Адрес возврата', text: 'jal перезаписывает ra.', url: '' }],
+    })
+    if (url.includes('/submissions?')) return Response.json([{ submission_id: 'one', timestamp: '2026-12-01', verdict: 'RE' }])
+    if (url.endsWith('/tasks/practice')) return Response.json(task)
+    if (url.endsWith('/contests/intro/tasks')) return Response.json(steps)
+    return Response.json(course)
+  })
+  vi.stubGlobal('fetch', fetcher)
+  render(<TaskPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Подсказки' }))
+  fireEvent.change(screen.getByLabelText('Вопрос по заданию'), { target: { value: 'Почему ломается возврат?' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Спросить наставника' }))
+  expect(await screen.findByText('Проверьте, как сохраняется ra.')).toBeTruthy()
+  expect(screen.getByText('Справка к подсказке')).toBeTruthy()
+  expect(fetcher).toHaveBeenCalledWith('/api/agent/tasks/practice/tutor', expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({ question: 'Почему ломается возврат?', code: 'jal ra, inner', language: 'riscv', verdict: 'RE' }),
+  }))
+})

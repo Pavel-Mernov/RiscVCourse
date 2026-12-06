@@ -12,6 +12,7 @@ import UrlText from "./urlText"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
 import type { Test, CodeData } from "../types/types"
+import type { TutorDraft } from "./TaskTutor"
 
 type Verdict = 'OK' | 'WA' | 'RE' | 'TL'
 
@@ -87,6 +88,7 @@ interface Props {
     deadline ?: string,
     tests : Test[]
     taskData : CodeData
+    onTutorDraft?: (draft: TutorDraft) => void
 }
 
 const isTextUnder10KB = (text : string) => {
@@ -98,7 +100,7 @@ type FileError = '' | 'Файл не выбран или пуст' | 'Превы
 type CodeError = '' | 'Код не может быть пустым' | 'Превышен максимальный размер кода: 10 КБайт'
 
 export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, tests_shown, input_data_format, output_data_format, languages },
-        tests } : Props) => {
+        tests, onTutorDraft } : Props) => {
 
     const availableLanguages = codeLanguages.filter(({ id }) => !languages?.length || languages.includes(id))
     const [preferredLanguage, setPreferredLanguage] = useLocalStorage(`tasks:${taskId}:language`, '')
@@ -127,6 +129,17 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
     const [codeInputMode, setCodeInputMode] = useState<'here' | 'file'>('here')
 
     const { submissionApiUrl, checkApiUrl } = useServerConnection()
+
+    const draftInput = codeInputMode === 'here' ? textAnswer : fileAnswer
+    const currentCode = typeof draftInput === 'string' ? draftInput : ''
+    const latestVerdict = verdict ?? submissions[0]?.verdict
+    useEffect(() => {
+        const code = currentCode.length <= 6000 ? currentCode
+            : currentCode.slice(0, 4000) + '\n[…]\n' + currentCode.slice(-1900)
+        const tutorVerdict = compilation?.success === false ? 'CE'
+            : latestVerdict && ['OK', 'WA', 'RE', 'TL'].includes(latestVerdict) ? latestVerdict : undefined
+        onTutorDraft?.({ taskId, code, language, verdict: tutorVerdict })
+    }, [onTutorDraft, taskId, currentCode, language, latestVerdict, compilation])
 
     useEffect(() => { 
 

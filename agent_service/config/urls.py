@@ -15,6 +15,7 @@ from apps.agents.insights import goal_insight, pending_insights
 from apps.agents.models import AgentAction, AgentGoal, BusinessPolicy
 from apps.agents.orchestrator import intake
 from apps.agents.policies import CheckoutPolicyRejected
+from apps.agents.tutor.views import task_tutor
 from apps.analytics import views as analytics_views
 from apps.analytics.services import metrics
 from apps.commerce import views as commerce_views
@@ -211,6 +212,7 @@ urlpatterns = [
     path("api/agents/strategy/recovery/", analytics_views.recovery_strategy),
     path("api/internal/events/", platform_event),
     path("api/internal/authoring/draft/", authoring_draft),
+    path("api/internal/task-tutor/", task_tutor),
     path("api/internal/analytics/goals/", pending_insights),
     path("api/internal/analytics/experiments/recovery/", analytics_views.delta_recovery_report),
     path("api/internal/analytics/goals/<int:pk>/", goal_insight),

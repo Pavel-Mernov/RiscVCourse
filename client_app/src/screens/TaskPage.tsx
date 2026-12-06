@@ -8,6 +8,7 @@ import MultichoiceTaskView from '../components/multichoiceTaskView'
 import TextAnswersTaskView from '../components/textAnswersTaskView'
 import CodeTaskView from '../components/codeTaskView'
 import StudyHints from '../components/StudyHints'
+import TaskTutor, { type TutorDraft } from '../components/TaskTutor'
 import UrlText from '../components/urlText'
 import { Navigate, useNavigate } from '../navigation'
 import { useSignOut } from '../context/useSignOut'
@@ -34,6 +35,7 @@ export default function TaskPage() {
   const signedIn = isTokenValid()
   const [state, setState] = useState<TaskState | null>(null)
   const [showHints, setShowHints] = useState(false)
+  const [tutorDraft, setTutorDraft] = useState<TutorDraft>()
 
   useEffect(() => {
     if (!ready) return
@@ -131,9 +133,13 @@ export default function TaskPage() {
           {type === 'text' && data &&
             <TextAnswersTaskView taskId={id} taskName={name} taskData={data} />}
           {type === 'code' && data &&
-            <CodeTaskView key={id} deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.tests ?? []} />}
+            <CodeTaskView key={id} deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.tests ?? []} onTutorDraft={setTutorDraft} />}
         </article>
-        <aside id="lesson-hints"><StudyHints type={type} /></aside>
+        <aside id="lesson-hints">
+          <TaskTutor key={`${task.id}:${signedIn ? 'signed-in' : 'guest'}`} taskId={task.id}
+            token={signedIn ? accessToken : undefined} draft={tutorDraft?.taskId === task.id ? tutorDraft : undefined} />
+          <StudyHints key={task.id} type={type} />
+        </aside>
       </div>
     </section>
   )
