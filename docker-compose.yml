@@ -7,6 +7,7 @@ x-agent-runtime: &agent-runtime
     POSTGRES_HOST: agent-db
     POSTGRES_PORT: "5432"
     CELERY_BROKER_URL: ${AGENT_CELERY_BROKER_URL:-redis://agent-redis:6379/1}
+    DELTA_SERVICE_TOKEN: ${DELTA_SERVICE_TOKEN:-}
   init: true
   networks: [agent-backend]
 
@@ -384,11 +385,30 @@ services:
   agent-worker:
     <<: *agent-runtime
     pull_policy: never
+    environment:
+      <<: *agent-environment
+      DELTA_CONTINUATION_ONLY: ${DELTA_CONTINUATION_ONLY:-true}
     networks: [agent-backend, default]
     command: [celery, -A, config.celery, worker, --loglevel=INFO, --concurrency=2]
     depends_on:
       agent-migrate: {condition: service_completed_successfully}
       agent-redis: {condition: service_healthy}
+
+  delta-worker:
+    profiles: [delta]
+    build: ./delta_service
+    env_file:
+      - ${DELTA_ENV_FILE:-./delta_service/.env}
+    environment:
+      DELTA_BRAVO_URL: http://agent-service:8000
+      DELTA_ALLOW_COMPOSE_HTTP: "1"
+      DELTA_SERVICE_TOKEN: ${DELTA_SERVICE_TOKEN:-}
+    depends_on:
+      agent-service:
+        condition: service_healthy
+    networks: [agent-backend]
+    init: true
+    restart: on-failure:3
 
   agent-beat:
     <<: *agent-runtime
