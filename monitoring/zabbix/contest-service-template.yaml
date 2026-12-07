@@ -1,0 +1,48 @@
+zabbix_export:
+  version: '7.4'
+  template_groups:
+    - uuid: 4f77d5c18baf4b059734f709a82ca806
+      name: Templates/Applications
+  templates:
+    - uuid: f2de9fcf51544e8f85215d5385557a84
+      template: 'Contest service HTTP'
+      name: 'Contest service HTTP'
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: 71cbcb43bd764b08984eaa24d624ec31
+          name: 'Readiness HTTP status'
+          type: HTTP_AGENT
+          key: contest.health.http
+          delay: 15s
+          url: 'http://contest-service:3002/health/ready'
+          status_codes: '200'
+          retrieve_mode: HEADERS
+          output_format: JSON
+          triggers:
+            - uuid: 91ba39cc068044ca83afdd6090a458ea
+              expression: 'last(/Contest service HTTP/contest.health.http)<>200'
+              name: 'Contest service is not ready'
+              priority: HIGH
+        - uuid: bd8f0d7ad540443c972269e3e55a9b8b
+          name: 'Prometheus metrics raw'
+          type: HTTP_AGENT
+          key: contest.metrics.raw
+          delay: 30s
+          history: '0'
+          value_type: TEXT
+          url: 'http://contest-service:3002/metrics'
+        - uuid: 95f299c34d9348c6ba49a7711f82f37e
+          name: 'MongoDB ready'
+          type: DEPENDENT
+          key: contest.database.ready
+          master_item:
+            key: contest.metrics.raw
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters: [contest_database_ready, value, '']
+          triggers:
+            - uuid: bf718ce8ac1d4712ac2210aa370f83dc
+              expression: 'last(/Contest service HTTP/contest.database.ready)=0'
+              name: 'Contest MongoDB is unavailable'
+              priority: HIGH

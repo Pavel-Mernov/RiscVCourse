@@ -1,0 +1,95 @@
+services:
+  contest-service:
+    networks: [default, monitoring]
+
+  prometheus:
+    image: prom/prometheus:v3.8.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--web.enable-lifecycle"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./monitoring/prometheus:/etc/prometheus:ro", "prometheus_data:/prometheus"]
+    networks: [monitoring]
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    ports: ["127.0.0.1:9093:9093"]
+    volumes: ["./monitoring/alertmanager:/etc/alertmanager:ro", "alertmanager_data:/alertmanager"]
+    networks: [monitoring]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks: [monitoring]
+    restart: unless-stopped
+
+  zabbix-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD:-zabbix}
+    volumes: ["zabbix_db:/var/lib/postgresql/data"]
+    networks: [monitoring]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.4-latest
+    environment:
+      DB_SERVER_HOST: zabbix-db
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD:-zabbix}
+    depends_on:
+      zabbix-db: {condition: service_healthy}
+    ports: ["127.0.0.1:10051:10051"]
+    networks: [monitoring]
+    restart: unless-stopped
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4-latest
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: zabbix-db
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD:-zabbix}
+      PHP_TZ: Europe/Moscow
+    depends_on: [zabbix-server]
+    ports: ["127.0.0.1:8088:8080"]
+    networks: [monitoring]
+    restart: unless-stopped
+
+  zabbix-agent:
+    image: zabbix/zabbix-agent2:alpine-7.4-latest
+    environment:
+      ZBX_HOSTNAME: contest-service
+      ZBX_SERVER_HOST: zabbix-server
+      ZBX_PASSIVE_ALLOW: "true"
+    volumes: ["./monitoring/zabbix/zabbix_agent2.d/contest-service.conf:/etc/zabbix/zabbix_agent2.d/contest-service.conf:ro"]
+    depends_on: [zabbix-server]
+    networks: [monitoring]
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  zabbix_db:
+
+networks:
+  monitoring:
+    driver: bridge

@@ -60,3 +60,5 @@ logs/
 cert/
 
 output/
+/.env.passwords
+!/.env.passwords.example

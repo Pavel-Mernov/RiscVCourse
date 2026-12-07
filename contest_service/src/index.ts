@@ -14,7 +14,7 @@ import { initDB, mongoClient } from './mongo/db'
 import cors from 'cors'
 
 
-import { getMetrics, requestCounterFunction } from './routes/metrics'
+import { databaseReady, getMetrics, requestMetrics } from './routes/metrics'
 
 
 
@@ -51,13 +51,25 @@ app.options('*', cors(corsOptions));
 
 */
 
-app.use(requestCounterFunction);
+app.use(requestMetrics)
 
 app.use(express.json())
 app.use('/api', contestsRouter, tasksRouter, testsRouter)
 
 // Маршрут для отдачи метрик в Prometheus-формате
 app.get('/metrics', getMetrics);
+app.get('/health/live', (_req, res) => res.status(200).json({ status: 'ok' }))
+app.get('/health/ready', async (_req, res) => {
+  try {
+    await mongoClient.db('admin').command({ ping: 1 })
+    databaseReady.set(1)
+    res.status(200).json({ status: 'ready', database: 'up' })
+  } catch (error) {
+    databaseReady.set(0)
+    logger.error(`Readiness check failed: ${String(error)}`)
+    res.status(503).json({ status: 'not_ready', database: 'down' })
+  }
+})
 
 // console.log(`JWT Secret: ${JWT_SECRET}`)
 
@@ -65,6 +77,7 @@ async function connectWithRetry(retries = 15, delay = 2000) {
   for (let i = 0; i < retries; i++) {
     try {
       await mongoClient.connect()
+      databaseReady.set(1)
       return
     } catch (err) {
       logger.error(`Не удалось подключиться к БД, попытка ${i+1}/${retries}`)
@@ -75,6 +88,7 @@ async function connectWithRetry(retries = 15, delay = 2000) {
   const error = 'Не удалось подключиться к базе после нескольких попыток'
 
   logger.error(error)
+  databaseReady.set(0)
   throw new Error(error)
 }
 

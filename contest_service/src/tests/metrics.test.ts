@@ -4,9 +4,15 @@ import request from 'supertest';
 import { jest } from '@jest/globals';
 
 const incMock = jest.fn();
+const decMock = jest.fn();
+const observeMock = jest.fn();
+const setMock = jest.fn();
 
 jest.mock('prom-client', () => ({
   Counter: jest.fn(() => ({ inc: incMock })),
+  Histogram: jest.fn(() => ({ observe: observeMock })),
+  Gauge: jest.fn(() => ({ inc: incMock, dec: decMock, set: setMock })),
+  collectDefaultMetrics: jest.fn(),
   register: {
     contentType: 'text/plain',
     metrics: (jest.fn() as MockedFunction<(arg ?: any) => any>).mockResolvedValue('metric-data'),
@@ -28,7 +34,7 @@ describe('requestCounterFunction', () => {
 
     res = {
       statusCode: 200,
-      on: jest.fn((event, handler) => {
+      once: jest.fn((event, handler) => {
         if (event === 'finish') res._finish = handler;
       }),
     };
@@ -41,7 +47,7 @@ describe('requestCounterFunction', () => {
       path: '/ignored',
     };
 
-    requestCounterFunction(req, res, next);
+    requestCounterFunction(req as any, res, next);
     res._finish();
 
     expect(incMock).toHaveBeenCalledWith({
@@ -58,12 +64,12 @@ describe('requestCounterFunction', () => {
       route: undefined,
     };
 
-    requestCounterFunction(req, res, next);
+    requestCounterFunction(req as any, res, next);
     res._finish();
 
     expect(incMock).toHaveBeenCalledWith({
       method: 'POST',
-      route: '/plain-path',
+      route: 'unmatched',
       status_code: '200',
     });
   });
@@ -76,7 +82,7 @@ describe('getMetrics', () => {
       end: jest.fn(),
     };
 
-    await getMetrics({}, res);
+    await getMetrics({} as any, res as any);
 
     expect(res.set).toHaveBeenCalledWith('Content-Type', 'text/plain');
     expect(res.end).toHaveBeenCalledWith('metric-data');

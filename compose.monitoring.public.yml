@@ -1,0 +1,76 @@
+services:
+  contest-service:
+    labels:
+      traefik.docker.network: ${COMPOSE_PROJECT_NAME}_default
+
+  traefik:
+    networks: [default, monitoring]
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env.passwords}
+      GF_SERVER_ROOT_URL: https://contest.riscvcourse.ru/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.monitoring-grafana.rule: 'Host(`contest.riscvcourse.ru`) && (Path(`/grafana`) || PathPrefix(`/grafana/`))'
+      traefik.http.routers.monitoring-grafana.entrypoints: 'websecure'
+      traefik.http.routers.monitoring-grafana.tls.certresolver: 'myresolver'
+      traefik.http.routers.monitoring-grafana.service: 'monitoring-grafana'
+      traefik.http.services.monitoring-grafana.loadbalancer.server.port: '3000'
+      traefik.http.routers.monitoring-grafana.middlewares: 'monitoring-auth,monitoring-grafana-slash'
+      traefik.http.middlewares.monitoring-grafana-slash.redirectregex.regex: '^https://contest[.]riscvcourse[.]ru/grafana(\?.*)?$$'
+      traefik.http.middlewares.monitoring-grafana-slash.redirectregex.replacement: 'https://contest.riscvcourse.ru/grafana/$${1}'
+      traefik.http.middlewares.monitoring-auth.basicauth.users: '${MONITORING_BASIC_AUTH_USERS:?Set MONITORING_BASIC_AUTH_USERS in .env.passwords}'
+      traefik.http.middlewares.monitoring-auth.basicauth.removeheader: 'true'
+
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.external-url=https://contest.riscvcourse.ru/prometheus/
+      - --web.route-prefix=/
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.monitoring-prometheus.rule: 'Host(`contest.riscvcourse.ru`) && (Path(`/prometheus`) || PathPrefix(`/prometheus/`))'
+      traefik.http.routers.monitoring-prometheus.entrypoints: 'websecure'
+      traefik.http.routers.monitoring-prometheus.tls.certresolver: 'myresolver'
+      traefik.http.routers.monitoring-prometheus.service: 'monitoring-prometheus'
+      traefik.http.services.monitoring-prometheus.loadbalancer.server.port: '9090'
+      traefik.http.routers.monitoring-prometheus.middlewares: 'monitoring-auth,monitoring-prometheus-slash,monitoring-prometheus-strip'
+      traefik.http.middlewares.monitoring-prometheus-slash.redirectregex.regex: '^https://contest[.]riscvcourse[.]ru/prometheus(\?.*)?$$'
+      traefik.http.middlewares.monitoring-prometheus-slash.redirectregex.replacement: 'https://contest.riscvcourse.ru/prometheus/$${1}'
+      traefik.http.middlewares.monitoring-prometheus-strip.stripprefix.prefixes: '/prometheus'
+
+  alertmanager:
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.external-url=https://contest.riscvcourse.ru/alertmanager/
+      - --web.route-prefix=/
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.monitoring-alertmanager.rule: 'Host(`contest.riscvcourse.ru`) && (Path(`/alertmanager`) || PathPrefix(`/alertmanager/`))'
+      traefik.http.routers.monitoring-alertmanager.entrypoints: 'websecure'
+      traefik.http.routers.monitoring-alertmanager.tls.certresolver: 'myresolver'
+      traefik.http.routers.monitoring-alertmanager.service: 'monitoring-alertmanager'
+      traefik.http.services.monitoring-alertmanager.loadbalancer.server.port: '9093'
+      traefik.http.routers.monitoring-alertmanager.middlewares: 'monitoring-auth,monitoring-alertmanager-slash,monitoring-alertmanager-strip'
+      traefik.http.middlewares.monitoring-alertmanager-slash.redirectregex.regex: '^https://contest[.]riscvcourse[.]ru/alertmanager(\?.*)?$$'
+      traefik.http.middlewares.monitoring-alertmanager-slash.redirectregex.replacement: 'https://contest.riscvcourse.ru/alertmanager/$${1}'
+      traefik.http.middlewares.monitoring-alertmanager-strip.stripprefix.prefixes: '/alertmanager'
+
+  zabbix-web:
+    environment:
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD:?Set ZABBIX_DB_PASSWORD in .env.passwords}
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.monitoring-zabbix.rule: 'Host(`contest.riscvcourse.ru`) && (Path(`/zabbix`) || PathPrefix(`/zabbix/`))'
+      traefik.http.routers.monitoring-zabbix.entrypoints: 'websecure'
+      traefik.http.routers.monitoring-zabbix.tls.certresolver: 'myresolver'
+      traefik.http.routers.monitoring-zabbix.service: 'monitoring-zabbix'
+      traefik.http.services.monitoring-zabbix.loadbalancer.server.port: '8080'
+      traefik.http.routers.monitoring-zabbix.middlewares: 'monitoring-auth,monitoring-zabbix-slash,monitoring-zabbix-strip'
+      traefik.http.middlewares.monitoring-zabbix-slash.redirectregex.regex: '^https://contest[.]riscvcourse[.]ru/zabbix(\?.*)?$$'
+      traefik.http.middlewares.monitoring-zabbix-slash.redirectregex.replacement: 'https://contest.riscvcourse.ru/zabbix/$${1}'
+      traefik.http.middlewares.monitoring-zabbix-strip.stripprefix.prefixes: '/zabbix'

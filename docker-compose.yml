@@ -239,6 +239,13 @@ services:
         - "traefik.http.routers.contest.middlewares=contest-cors"
       expose:
         - "3002"
+      restart: unless-stopped
+      healthcheck:
+        test: ["CMD", "wget", "-q", "--spider", "http://localhost:3002/health/ready"]
+        interval: 10s
+        timeout: 3s
+        retries: 3
+        start_period: 20s
       environment:
         NODE_ENV: production
         AGENT_API_UPSTREAM: ${AGENT_API_UPSTREAM:-http://bravo-api:8000}
