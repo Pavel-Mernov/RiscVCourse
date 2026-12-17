@@ -209,7 +209,24 @@ it('loads and saves changes to a task', async () => {
   await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
   const put = request.mock.calls.find(([, options]) => options?.method === 'PUT')
   expect(put?.[0]).toBe('https://contests.test/tasks/theory')
+  expect(put?.[1]?.headers).toMatchObject({ Authorization: 'Bearer token' })
   expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ name: 'Регистры процессора' })
+})
+
+it('keeps the task editor open when saving fails', async () => {
+  state.signedIn = state.teacher = true
+  state.id = 'theory'
+  const request = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === 'PUT') return Response.json({ error: 'Save failed' }, { status: 500 })
+    return Response.json(url.endsWith('/teacher') ? { ...steps[1], contest_id: 'intro', text: 'Условие' } : course)
+  })
+  vi.stubGlobal('fetch', request)
+  render(<EditTaskPage />)
+  await screen.findByRole('textbox', { name: 'Введите название задачи' })
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить Изменения' }))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Save failed')
+  expect(state.push).not.toHaveBeenCalled()
 })
 
 it('updates the contest and exposes the shared task editor', async () => {

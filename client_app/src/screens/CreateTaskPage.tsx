@@ -241,7 +241,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer: ${accessToken}`,
+                                    'Authorization': `Bearer ${accessToken}`,
                                 },
                                 body: JSON.stringify({ ...task, contest_id: contestId }),
 
@@ -265,7 +265,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                                         method: 'POST',
                                         headers: {
                                             'Content-Type': 'application/json',
-                                            'Authorization': `Bearer: ${accessToken}`,
+                                            'Authorization': `Bearer ${accessToken}`,
                                         },
                                         body: JSON.stringify(test),
 

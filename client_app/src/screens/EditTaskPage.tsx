@@ -55,6 +55,8 @@ export default () => {
 
     const [text, setText, removeText] = useLocalStorage(`tasks:${id}:text`, '')
     const [textError, setTextError] = useState(false)
+    const [saveError, setSaveError] = useState('')
+    const [saving, setSaving] = useState(false)
 
     const [contest_id, setContestId] = useState('')
 
@@ -259,6 +261,7 @@ export default () => {
     }
 
     const fetchEditTask = async () => {
+                        if (saving) return
                         if (!name ) {
                             setNameError(true)
                             return
@@ -286,15 +289,23 @@ export default () => {
 
                         const url = `${contestApiUrl}/tasks/${id}`
 
-                        await fetch(url, {
+                        setSaving(true)
+                        setSaveError('')
+                        const response = await fetch(url, {
                             method: 'PUT',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
+                                'Authorization': `Bearer ${accessToken}`,
                             },
                             body: JSON.stringify(newTask),
                             
-                        })  
+                        })
+                        if (!response.ok) {
+                            const result = await response.json().catch(() => ({}))
+                            setSaveError(result.error || 'Не удалось сохранить изменения задачи.')
+                            setSaving(false)
+                            return
+                        }
                         
 
                         tests.filter(test => !test.id).forEach(async (test) => {
@@ -306,7 +317,7 @@ export default () => {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer: ${accessToken}`,
+                                    'Authorization': `Bearer ${accessToken}`,
                                 },
                                 body : JSON.stringify(test)
                             })
@@ -322,7 +333,7 @@ export default () => {
                                 method: 'PUT',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer: ${accessToken}`,
+                                    'Authorization': `Bearer ${accessToken}`,
                                 },
                                 body : JSON.stringify(test)
                             })
@@ -339,7 +350,7 @@ export default () => {
                                 method: 'DELETE',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer: ${accessToken}`,
+                                    'Authorization': `Bearer ${accessToken}`,
                                 },
                                 
                             })
@@ -355,6 +366,7 @@ export default () => {
                         removeDeletedTests()
                         removeContestForAuthorizedOnly()
 
+                        setSaving(false)
                         navigate(-1)
                     }
 
@@ -366,7 +378,7 @@ export default () => {
                             method: 'DELETE',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
+                                'Authorization': `Bearer ${accessToken}`,
                             },
                             
                         })  
@@ -380,7 +392,7 @@ export default () => {
                                 method: 'DELETE',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer: ${accessToken}`,
+                                    'Authorization': `Bearer ${accessToken}`,
                                 },
                                 
                             })
@@ -397,7 +409,7 @@ export default () => {
                                 method: 'DELETE',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer: ${accessToken}`,
+                                    'Authorization': `Bearer ${accessToken}`,
                                 },
                                 
                             })
@@ -555,9 +567,11 @@ export default () => {
                     sx={{ marginTop: '45px' }}
                     variant="contained"
                     onClick={fetchEditTask}
+                    disabled={saving}
                 >
-                    Сохранить Изменения
+                    {saving ? 'Сохраняем…' : 'Сохранить Изменения'}
                 </Button>
+                {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
                 <AiPromptAction mode="edit" entity="task"
                     context={{ task: {
                         id, contest_id, name, text, number_in_contest,
