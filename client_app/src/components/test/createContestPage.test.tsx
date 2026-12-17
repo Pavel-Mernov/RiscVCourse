@@ -77,6 +77,7 @@ it('keeps existing tasks when DeepSeek returns additions and restores them on un
 it('saves selected roles with the contest and opens task management using the returned ID', async () => {
   const createdTasks: { id: string; name: string }[] = []
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === 'https://contest.example/topics') return Response.json([])
     if (url === 'https://auth.example/accounts') return Response.json([{ email: 'student@example.com' }])
     if (url === 'https://auth.example/accounts?role=teacher') return Response.json([{ email: 'editor@example.com' }])
     if (url === 'https://contest.example/contests' && options?.method === 'POST') {
@@ -108,7 +109,7 @@ it('saves selected roles with the contest and opens task management using the re
     fireEvent.click(await dialog.findByRole('checkbox', { name: email }))
     fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }))
   }
-  expect(fetchMock.mock.calls).toHaveLength(2)
+  expect(fetchMock.mock.calls.filter(([url]) => url.startsWith('https://auth.example/accounts'))).toHaveLength(2)
   expect(screen.getByRole('link', { name: 'Добавить задачу' }).getAttribute('href')).toBe('/create-contest/create-task')
   initialPage.unmount()
   const draftPage = render(<DraftTaskPage />)
@@ -119,7 +120,7 @@ it('saves selected roles with the contest and opens task management using the re
   draftPage.unmount()
   const page = render(<CreateContestPage />)
   expect(screen.getByText('Разность')).toBeTruthy()
-  expect(fetchMock.mock.calls).toHaveLength(2)
+  expect(fetchMock.mock.calls.filter(([url]) => url.startsWith('https://auth.example/accounts'))).toHaveLength(2)
   fireEvent.click(screen.getByRole('button', { name: 'Добавить курс' }))
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/create-contest?contestId=new-contest'))
 
