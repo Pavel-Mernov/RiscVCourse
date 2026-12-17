@@ -34,3 +34,20 @@ it.each([
             } }))
     }
 })
+
+it('accepts a one-megabyte attachment through the authoring proxy', async () => {
+    vi.stubEnv('AGENT_API_UPSTREAM', 'http://agent.test')
+    vi.stubEnv('AGENT_INTERNAL_SERVICE_TOKEN', 'fixture-service-token')
+    vi.stubEnv('AGENT_CONTEST_API', 'http://contests.test/api')
+    vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json({ name: 'Задача', text: 'Условие', answer_type: 'theory' })))
+    const body = JSON.stringify({
+        kind: 'task', mode: 'create', prompt: 'Создай задачу', context: {},
+        attachment: { name: 'data.txt', text: 'a'.repeat(1024 * 1024) },
+    })
+    const result = await POST(new Request('https://course.test/api/agent/authoring', {
+        method: 'POST', headers: { Authorization: 'Bearer teacher-token' }, body,
+    }))
+    expect(result.status).toBe(200)
+})

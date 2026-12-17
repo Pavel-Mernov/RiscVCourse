@@ -1,4 +1,4 @@
-const maxAttachmentBytes = 16 * 1024
+const maxAttachmentBytes = 1024 * 1024
 const maxDocumentBytes = 5 * 1024 * 1024
 class AttachmentLimitError extends Error {}
 
@@ -18,7 +18,7 @@ async function readPdf(buffer: ArrayBuffer) {
             const text = items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('').trim()
             if (text) {
                 size += encoder.encode(text).byteLength + (pages.length ? 2 : 0)
-                if (size > maxAttachmentBytes) throw new AttachmentLimitError('Текст вложения должен занимать не больше 16 КБ.')
+                if (size > maxAttachmentBytes) throw new AttachmentLimitError('Текст вложения должен занимать не больше 1 МБ.')
                 pages.push(text)
             }
         }
@@ -33,7 +33,7 @@ export async function readAiAttachment(file: File) {
     if (extension === 'doc') throw new Error('Сохраните документ Word в формате .docx и прикрепите его снова.')
     const isDocument = extension === 'docx' || extension === 'pdf'
     if (file.size > (isDocument ? maxDocumentBytes : maxAttachmentBytes)) {
-        throw new Error(isDocument ? 'Размер документа должен быть не больше 5 МБ.' : 'Размер файла должен быть не больше 16 КБ.')
+        throw new Error(isDocument ? 'Размер документа должен быть не больше 5 МБ.' : 'Размер файла должен быть не больше 1 МБ.')
     }
 
     let text: string
@@ -57,7 +57,7 @@ export async function readAiAttachment(file: File) {
             : 'В файле нет доступного текста.')
     }
     if (new TextEncoder().encode(text).byteLength > maxAttachmentBytes) {
-        throw new Error('Текст вложения должен занимать не больше 16 КБ.')
+        throw new Error('Текст вложения должен занимать не больше 1 МБ.')
     }
     return text
 }

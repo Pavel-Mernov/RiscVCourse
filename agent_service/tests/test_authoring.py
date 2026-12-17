@@ -46,3 +46,29 @@ def test_invalid_output_does_not_reach_the_editor(settings, monkeypatch):
     )
     response = authoring.authoring_draft(request)
     assert response.status_code == 502
+
+
+def test_attachment_accepts_one_megabyte_and_rejects_more(settings, monkeypatch):
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    settings.DEEPSEEK_API_KEY = "test"
+
+    async def generate(_schema, _payload):
+        return {"name": "Вопрос", "text": "Условие", "answer_type": "theory"}
+
+    monkeypatch.setattr(authoring, "generate", generate)
+    factory = APIRequestFactory()
+    auth = {"HTTP_AUTHORIZATION": f"Service {settings.INTERNAL_SERVICE_TOKEN}"}
+    base = {"kind": "task", "mode": "create", "prompt": "Создай задачу", "context": {}}
+
+    accepted = authoring.authoring_draft(factory.post(
+        "/api/internal/authoring/draft/", {**base, "attachment": {"name": "data.txt", "text": "a" * (1024 * 1024)}},
+        format="json", **auth,
+    ))
+    assert accepted.status_code == 200
+
+    rejected = authoring.authoring_draft(factory.post(
+        "/api/internal/authoring/draft/", {**base, "attachment": {"name": "data.txt", "text": "a" * (1024 * 1024 + 1)}},
+        format="json", **auth,
+    ))
+    assert rejected.status_code == 413
+    assert rejected.data["detail"] == "Размер файла должен быть не больше 1 МБ."

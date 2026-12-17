@@ -183,8 +183,8 @@ def authoring_draft(request):
             attachment_size = len(attachment["text"].encode("utf-8"))
         except UnicodeEncodeError:
             return Response({"detail": "Файл должен быть в кодировке UTF-8."}, status=400)
-        if attachment_size > 16 * 1024:
-            return Response({"detail": "Размер файла должен быть не больше 16 КБ."}, status=413)
+        if attachment_size > 1024 * 1024:
+            return Response({"detail": "Размер файла должен быть не больше 1 МБ."}, status=413)
         payload["attachment"] = {"name": attachment["name"], "text": attachment["text"]}
     if not settings.DEEPSEEK_API_KEY:
         return Response({"detail": "DeepSeek не настроен."}, status=503)
