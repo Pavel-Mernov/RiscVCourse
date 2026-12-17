@@ -69,7 +69,7 @@ function toTimestampTz(dateStr: string): string | undefined {
     return date.toISOString();
 }
 
-export default function CreateContestPage({ delta = false }: { delta?: boolean } = {}) {
+export default function CreateContestPage() {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const contestId = useSearchParams().get('contestId')
 
@@ -80,7 +80,7 @@ export default function CreateContestPage({ delta = false }: { delta?: boolean }
         </Stack>
     )
 
-    if (!contestId) return <CreateContestForm token={accessToken} delta={delta} />
+    if (!contestId) return <CreateContestForm token={accessToken} />
     return <CreatedContest key={contestId} contestId={contestId} token={accessToken} />
 }
 
@@ -100,7 +100,7 @@ function CreatedContest({ contestId, token }: { contestId: string; token: string
     </Stack>
 }
 
-function CreateContestForm({ token, delta }: { token: string; delta: boolean }) {
+function CreateContestForm({ token }: { token: string }) {
 
     const [number, setNumber, removeNumber] = useLocalStorage<number | undefined>('newContest:number', undefined)
 
@@ -246,7 +246,7 @@ function CreateContestForm({ token, delta }: { token: string; delta: boolean }) 
                 }
             }
             const query = new URLSearchParams({ contestId })
-            router.replace(`${delta ? '/delta' : '/create-contest'}?${query}`)
+            router.replace(`/create-contest?${query}`)
             createdContest = true
 
             removeTitle()

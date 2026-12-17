@@ -158,8 +158,13 @@ services:
 
   delta-frontend:
     build: *course-frontend-build
-    environment: *course-frontend-environment
+    environment:
+      <<: *course-frontend-environment
+      DELTA_API_UPSTREAM: http://delta-api:8080
+      DELTA_SERVICE_TOKEN: ${DELTA_SERVICE_TOKEN:-}
     restart: unless-stopped
+    depends_on:
+      - delta-api
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.delta.rule=Host(`delta.riscvcourse.ru`)"
@@ -168,6 +173,18 @@ services:
       - "traefik.http.services.delta.loadbalancer.server.port=3000"
     expose:
       - "3000"
+
+  delta-api:
+    build: ./delta_service
+    command: [python, -m, delta.catalog_api]
+    environment:
+      DELTA_SERVICE_TOKEN: ${DELTA_SERVICE_TOKEN:-}
+    volumes:
+      - delta_topics:/var/lib/delta
+    expose:
+      - "8080"
+    init: true
+    restart: unless-stopped
 
   login-frontend:
     build: ./login_app

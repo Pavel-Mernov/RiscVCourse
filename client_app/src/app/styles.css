@@ -312,3 +312,25 @@ button.contest-add-task-link {
   min-width: 0;
   max-width: 100%;
 }
+
+.delta-catalogs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+.delta-catalogs h2 { margin-top: 0; }
+.delta-course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+.delta-course-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .7rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 50rem) {
+  .delta-catalogs { grid-template-columns: minmax(0, 1fr); }
+}
