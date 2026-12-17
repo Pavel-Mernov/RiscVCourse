@@ -6,6 +6,19 @@ servers: [{"url":"https://contests.riscvcourse.ru"}]
 paths:
   /metrics:
     get: {"summary":"Метрики Prometheus","responses":{"200":{"description":"Метрики","content":{"text/plain":{"schema":{"type":"string"}}}}}}
+  /api/topics:
+    get:
+      summary: "Список учебных тем"
+      responses:
+        "200": {"description":"Успешно","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Topic"}}}}}
+    post:
+      summary: "Добавить учебную тему"
+      security: [{"bearerAuth":[]}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["name"],"properties":{"name":{"type":"string","minLength":1,"maxLength":80}}}}}}
+      responses:
+        "201": {"description":"Создано","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Topic"}}}}
+        "400": {"description":"Некорректное название","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        "409": {"description":"Тема уже существует","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
   /api/contests:
     get:
       summary: "Список курсов"
@@ -197,6 +210,12 @@ components:
         description: {"type":"string"}
         number: {"type":"number","minimum":0}
         is_active: {"type":"boolean"}
+    Topic:
+      type: "object"
+      required: ["key","name"]
+      properties:
+        key: {"type":"string"}
+        name: {"type":"string"}
     Task:
       type: "object"
       required: ["id","contest_id","name","text"]

@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { MongoClient } from 'mongodb'
 import type { Contest } from '../models/contest'
 import type { Task } from '../models/task'
+import type { Topic } from '../models/topic'
 
 export const mongoClient = new MongoClient(
   process.env.MONGODB_URI ?? 'mongodb://localhost:27017',
@@ -11,6 +12,14 @@ const db = mongoClient.db('mongo_db')
 
 export const contests = db.collection<Contest>('contest')
 export const tasks = db.collection<Task>('task')
+export const topics = db.collection<Topic>('topic')
+
+const defaultTopics: Topic[] = [
+  { key: 'registers', name: 'Регистры и ввод-вывод' },
+  { key: 'branches', name: 'Ветвления и циклы' },
+  { key: 'memory', name: 'Память и массивы' },
+  { key: 'stack', name: 'Стек и подпрограммы' },
+]
 
 export async function initDB() {
   await contests.createIndex({ id: 1 }, { unique: true })
@@ -37,4 +46,9 @@ export async function initDB() {
   )
   await tasks.createIndex({ contest_id: 1 })
   await tasks.createIndex({ 'task_data.tests.id': 1 })
+  await topics.createIndex({ key: 1 }, { unique: true })
+  await topics.createIndex({ name: 1 }, { unique: true })
+  await topics.bulkWrite(defaultTopics.map(topic => ({
+    updateOne: { filter: { key: topic.key }, update: { $setOnInsert: topic }, upsert: true },
+  })), { ordered: false })
 }

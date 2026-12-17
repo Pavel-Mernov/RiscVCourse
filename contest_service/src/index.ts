@@ -10,6 +10,7 @@ import express from 'express'
 import contestsRouter from './routes/contests/contests'
 import tasksRouter from './routes/contests/tasks'
 import testsRouter from './routes/contests/tests'
+import topicsRouter from './routes/topics'
 import { initDB, mongoClient } from './mongo/db'
 import cors from 'cors'
 
@@ -54,7 +55,7 @@ app.options('*', cors(corsOptions));
 app.use(requestMetrics)
 
 app.use(express.json())
-app.use('/api', contestsRouter, tasksRouter, testsRouter)
+app.use('/api', contestsRouter, tasksRouter, testsRouter, topicsRouter)
 
 // Маршрут для отдачи метрик в Prometheus-формате
 app.get('/metrics', getMetrics);

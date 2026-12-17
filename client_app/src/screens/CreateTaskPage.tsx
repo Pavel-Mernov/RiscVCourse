@@ -8,7 +8,7 @@ import MultichoiceEditor from "../components/multichoiceEditor"
 import TextAnswersEditor from "../components/textAnswersEditor"
 import CodeTaskEditor from "../components/codeTaskEditor"
 import AiPromptAction, { type GeneratedTask } from "../components/AiPromptAction"
-import { learningTopics, topicTitle } from "../learning/topics"
+import TopicSelect from "../components/TopicSelect"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
@@ -306,13 +306,8 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                     Назад
                 </Button>
 
-                <TextField select label="Учебная тема" value={learningTopic}
-                    onChange={event => setLearningTopic(event.target.value)}>
-                    <MenuItem value="">Без темы</MenuItem>
-                    {learningTopic && !learningTopics.some(([key]) => key === learningTopic) &&
-                        <MenuItem value={learningTopic}>{topicTitle(learningTopic)}</MenuItem>}
-                    {learningTopics.map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
-                </TextField>
+                <TopicSelect value={learningTopic} onChange={setLearningTopic}
+                    contestApiUrl={contestApiUrl} accessToken={accessToken} />
 
                 <TextField
                     label="Номер задачи"

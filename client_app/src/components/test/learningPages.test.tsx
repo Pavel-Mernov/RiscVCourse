@@ -168,6 +168,30 @@ it('keeps single and multiple choice as separate create options', async () => {
   expect(screen.getByRole('option', { name: 'Выбор нескольких ответов' })).toBeTruthy()
 })
 
+it('creates a topic from the task form and selects it', async () => {
+  state.signedIn = state.teacher = true
+  const request = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/topics') && options?.method === 'POST') {
+      return Response.json({ key: 'topic-pipeline', name: 'Конвейер команд' }, { status: 201 })
+    }
+    if (url.endsWith('/topics')) return Response.json([{ key: 'registers', name: 'Регистры' }])
+    if (options?.method === 'POST') return Response.json({ id: 'new-task' })
+    return Response.json(course)
+  })
+  vi.stubGlobal('fetch', request)
+  render(<CreateTaskPage />)
+  const topic = await screen.findByRole('combobox', { name: 'Учебная тема' })
+  fireEvent.mouseDown(topic)
+  fireEvent.click(await screen.findByRole('option', { name: '+ Добавить тему' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Название темы' }), { target: { value: 'Конвейер команд' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить' }))
+
+  await waitFor(() => expect(topic.textContent).toContain('Конвейер команд'))
+  const createTopic = request.mock.calls.find(([url, options]) => url.endsWith('/topics') && options?.method === 'POST')
+  expect(createTopic?.[1]?.headers).toMatchObject({ Authorization: 'Bearer token' })
+  expect(JSON.parse(String(createTopic?.[1]?.body))).toEqual({ name: 'Конвейер команд' })
+})
+
 it('sends multiple choice through the shared choice API type', async () => {
   state.signedIn = state.teacher = true
   const request = vi.fn(async (_url: string, options?: RequestInit) =>
