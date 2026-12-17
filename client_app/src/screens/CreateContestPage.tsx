@@ -115,6 +115,7 @@ function CreateContestForm({ token, delta }: { token: string; delta: boolean }) 
     const [description, setDescription, removeDescription] = useLocalStorage<string | undefined>('newContest:description', undefined)
     const [paidAccess, setPaidAccess, removePaidAccess] = useLocalStorage('newContest:paidAccess', false)
     const [templateKey, setTemplateKey] = useState('')
+    const selectedTemplate = riscvCourseTemplates.find(template => template.key === templateKey)
     const [authorized_only, setAuthorizedOnly, removeAuthorizedOnly] = useLocalStorage('newContest:authorized_only', false)
 
     const [deadline, setDeadline, removeDeadline] = useLocalStorage('newContest:deadline', '')
@@ -291,19 +292,29 @@ function CreateContestForm({ token, delta }: { token: string; delta: boolean }) 
                     Назад
                 </Button>
 
-                {delta && !savedContestId && <section className="course-template" aria-label="Шаблоны курсов">
+                {!savedContestId && <section className="course-template" aria-label="Шаблоны курсов">
                     <label htmlFor="riscv-course-template">Готовая программа RISC‑V</label>
                     <div className="actions">
                         <select id="riscv-course-template" value={templateKey}
-                            onChange={event => setTemplateKey(event.target.value)}>
+                            onChange={event => {
+                                const key = event.target.value
+                                const template = riscvCourseTemplates.find(item => item.key === key)
+                                setTemplateKey(key)
+                                if (template) {
+                                    setTitle(template.title)
+                                    setTitleError(false)
+                                }
+                            }}>
                             <option value="">Выберите курс</option>
                             {riscvCourseTemplates.map(template => <option key={template.key} value={template.key}>
                                 {template.title}
                             </option>)}
                         </select>
-                        <Button disabled={!templateKey || Boolean(title.trim() || description?.trim() || draftTasks.length)}
+                        <Button disabled={!selectedTemplate || Boolean(
+                            title.trim() !== selectedTemplate.title || description?.trim() || draftTasks.length
+                        )}
                             onClick={() => {
-                                const template = riscvCourseTemplates.find(item => item.key === templateKey)
+                                const template = selectedTemplate
                                 if (!template) return
                                 setTitle(template.title)
                                 setTitleError(false)
