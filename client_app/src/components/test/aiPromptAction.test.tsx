@@ -115,3 +115,22 @@ it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
     }))
     expect(JSON.parse(String(request.mock.calls[1][1].body)).raw_result).toBe(corrected)
 })
+
+it('restores the generate-tasks checkbox after a page reload', async () => {
+    const props = { mode: 'create' as const, entity: 'contest' as const, context: {}, apply: vi.fn(() => vi.fn()) }
+    const page = render(<AiPromptAction {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+    const checkbox = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Сгенерировать задачи вместе с курсом' })
+    fireEvent.click(checkbox)
+    expect(checkbox.checked).toBe(true)
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem(
+        'aiPrompt:create:contest:/',
+    ) ?? '{}').withTasks).toBe(true))
+
+    page.unmount()
+    render(<AiPromptAction {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+    expect(screen.getByRole<HTMLInputElement>('checkbox', {
+        name: 'Сгенерировать задачи вместе с курсом',
+    }).checked).toBe(true)
+})

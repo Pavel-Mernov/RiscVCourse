@@ -61,7 +61,9 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
 
     function savePrompt(value: string, file: Attachment | undefined, reopen = false) {
         try {
-            sessionStorage.setItem(storageKey(), JSON.stringify({ prompt: value, attachment: file, reopen }))
+            sessionStorage.setItem(storageKey(), JSON.stringify({
+                prompt: value, attachment: file, withTasks, reopen,
+            }))
         } catch {
             // The dialog remains usable if browser storage is blocked.
         }
@@ -76,6 +78,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             if (typeof saved.attachment?.name === 'string' && typeof saved.attachment?.text === 'string') {
                 setAttachment(saved.attachment)
             }
+            if (typeof saved.withTasks === 'boolean') setWithTasks(saved.withTasks)
             if (saved.reopen) {
                 setOpen(true)
                 sessionStorage.setItem(key, JSON.stringify({ ...saved, reopen: false }))
@@ -110,11 +113,11 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         if (!open) return
         try {
             const key = `${draftKey}:${window.location.pathname}${window.location.search}`
-            sessionStorage.setItem(key, JSON.stringify({ prompt, attachment, reopen: false }))
+            sessionStorage.setItem(key, JSON.stringify({ prompt, attachment, withTasks, reopen: false }))
         } catch {
             // The dialog remains usable if browser storage is blocked.
         }
-    }, [open, draftKey, prompt, attachment])
+    }, [open, draftKey, prompt, attachment, withTasks])
 
     async function submit(event: React.FormEvent) {
         event.preventDefault()
