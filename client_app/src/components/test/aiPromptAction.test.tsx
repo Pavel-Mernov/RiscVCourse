@@ -81,3 +81,35 @@ it.each([
     fireEvent.click(restore)
     expect(undo).toHaveBeenCalledOnce()
 })
+
+it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
+    const rawResult = '{"name":"Сумма","text":"Условие","answer_type":'
+    const corrected = '{"name":"Сумма","text":"Условие","answer_type":"theory"}'
+    const apply = vi.fn(() => vi.fn())
+    const request = vi.fn()
+        .mockResolvedValueOnce(Response.json({
+            detail: 'DeepSeek вернул неполный JSON или результат не по схеме.',
+            raw_result: rawResult,
+            diagnostic: { message: 'EOF while parsing a value', line: 1, column: 49, offset: 48 },
+        }, { status: 422 }))
+        .mockResolvedValueOnce(Response.json({ name: 'Сумма', text: 'Условие', answer_type: 'theory' }))
+    vi.stubGlobal('fetch', request)
+    render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Опишите задачу' }), { target: { value: 'Создай задачу' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Показать результат' }))
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Результат DeepSeek' }))
+    const json = dialog.getByRole<HTMLTextAreaElement>('textbox', { name: 'Результат DeepSeek (JSON)' })
+    expect(json.value).toBe(rawResult)
+    expect(dialog.getByLabelText('Место ошибки')).toBeTruthy()
+    fireEvent.change(json, { target: { value: corrected } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Принять' }))
+
+    await waitFor(() => expect(apply).toHaveBeenCalledWith({
+        name: 'Сумма', text: 'Условие', answer_type: 'theory',
+    }))
+    expect(JSON.parse(String(request.mock.calls[1][1].body)).raw_result).toBe(corrected)
+})

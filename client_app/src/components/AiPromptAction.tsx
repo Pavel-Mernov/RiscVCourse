@@ -12,6 +12,12 @@ export type GeneratedTask = Omit<Task, 'task_data'> & {
 export type GeneratedContest = Contest & { tasks?: GeneratedTask[] }
 export type AiDraft = GeneratedTask | GeneratedContest
 type Attachment = { name: string; text: string }
+type Diagnostic = { message: string; line: number; column: number; offset: number }
+type FailedDraft = {
+    rawResult: string
+    diagnostic: Diagnostic
+    request: Record<string, unknown>
+}
 
 export function contestDeadlineInput(value?: string) {
     if (!value) return ''
@@ -38,6 +44,8 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const [withTasks, setWithTasks] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState('')
+    const [failedDraft, setFailedDraft] = useState<FailedDraft>()
+    const [resultOpen, setResultOpen] = useState(false)
     const [undo, setUndo] = useState<(() => void) | null>(null)
     const draftKey = `aiPrompt:${mode}:${entity}`
     const titleId = useId()
@@ -120,10 +128,11 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         try {
             const snapshot = loadTasks ? { ...context, tasks: await loadTasks() } : context
             const kind = entity === 'task' ? 'task' : withTasks ? 'contest_with_tasks' : 'contest'
+            const request = { kind, mode, prompt: prompt.trim(), context: snapshot, attachment }
             const response = await fetch('/api/agent/authoring', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-                body: JSON.stringify({ kind, mode, prompt: prompt.trim(), context: snapshot, attachment }),
+                body: JSON.stringify(request),
                 signal: AbortSignal.timeout(30000),
             })
             if (response.status === 401) {
@@ -131,7 +140,12 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 return
             }
             const result = await response.json()
-            if (!response.ok) throw new Error(result.detail || 'Не удалось подготовить черновик.')
+            if (!response.ok) {
+                if (typeof result.raw_result === 'string' && result.diagnostic) {
+                    setFailedDraft({ rawResult: result.raw_result, diagnostic: result.diagnostic, request })
+                }
+                throw new Error(result.detail || 'Не удалось подготовить черновик.')
+            }
             const restore = apply(result)
             setUndo(() => restore)
             setOpen(false)
@@ -145,6 +159,40 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             setPending(false)
         }
     }
+
+    async function acceptResult() {
+        if (!failedDraft || pending || !accessToken) return
+        setPending(true)
+        try {
+            const response = await fetch('/api/agent/authoring', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+                body: JSON.stringify({ ...failedDraft.request, raw_result: failedDraft.rawResult }),
+                signal: AbortSignal.timeout(30000),
+            })
+            const result = await response.json()
+            if (!response.ok) {
+                if (typeof result.raw_result === 'string' && result.diagnostic) {
+                    setFailedDraft(current => current && ({
+                        ...current, rawResult: result.raw_result, diagnostic: result.diagnostic,
+                    }))
+                }
+                throw new Error(result.detail || 'JSON не соответствует схеме.')
+            }
+            const restore = apply(result)
+            setUndo(() => restore)
+            setResultOpen(false)
+            setOpen(false)
+            setFailedDraft(undefined)
+            setError('')
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : 'JSON не соответствует схеме.')
+        } finally {
+            setPending(false)
+        }
+    }
+
+    const errorOffset = Math.max(0, Math.min(failedDraft?.diagnostic.offset ?? 0, failedDraft?.rawResult.length ?? 0))
 
     return <Stack alignItems="center" spacing={0.5}>
         <Typography color="text.secondary">Или</Typography>
@@ -175,7 +223,13 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                         Удалить файл
                     </Button>}
                 </Stack>}
-                {error && <Typography role="alert" color="error">{error}</Typography>}
+                {error && <Stack alignItems="flex-start">
+                    <Typography role="alert" color="error">{error}</Typography>
+                    {failedDraft && <Button type="button" onClick={() => setResultOpen(true)}
+                        sx={{ px: 0, fontWeight: 600, textTransform: 'none' }}>
+                        Показать результат
+                    </Button>}
+                </Stack>}
             </DialogContent>
             <DialogActions sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
                 <input type="file" hidden ref={fileInput} onChange={attachFile} aria-label="Файл для запроса к ИИ" />
@@ -191,6 +245,42 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 </Button>
             </DialogActions>
             </form>
+        </Dialog>
+        <Dialog open={resultOpen} onClose={() => { if (!pending) setResultOpen(false) }} fullWidth maxWidth="md">
+            <DialogTitle>Результат DeepSeek</DialogTitle>
+            <DialogContent>
+                <TextField fullWidth multiline minRows={12} maxRows={22} margin="dense"
+                    label="Результат DeepSeek (JSON)" value={failedDraft?.rawResult ?? ''}
+                    onChange={event => setFailedDraft(current => current && ({ ...current, rawResult: event.target.value }))}
+                    disabled={pending} inputProps={{ style: { fontFamily: 'monospace' } }} />
+                {failedDraft && <Stack spacing={0.5} sx={{ mt: 1 }}>
+                    <Typography color="error" fontWeight={600}>
+                        Строка {failedDraft.diagnostic.line}, столбец {failedDraft.diagnostic.column}: {failedDraft.diagnostic.message}
+                    </Typography>
+                    <Typography component="pre" aria-label="Место ошибки" sx={{
+                        m: 0, p: 1.5, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap',
+                        overflowWrap: 'anywhere', bgcolor: '#f7f7f7', borderRadius: 1, fontFamily: 'monospace',
+                    }}>
+                        {failedDraft.rawResult.slice(0, errorOffset)}
+                        <Typography component="span" sx={{ textDecoration: 'underline wavy #d32f2f 2px',
+                            textUnderlineOffset: '3px', fontFamily: 'inherit' }}>
+                            {failedDraft.rawResult.slice(errorOffset, errorOffset + 1) || ' '}
+                        </Typography>
+                        {failedDraft.rawResult.slice(errorOffset + 1)}
+                    </Typography>
+                </Stack>}
+            </DialogContent>
+            <DialogActions>
+                <Button variant="text" color="error" disabled={pending} onClick={() => setResultOpen(false)}
+                    sx={{ mr: 'auto', fontWeight: 600, textTransform: 'none' }}>
+                    ✕ Отменить
+                </Button>
+                <Button variant="contained" disabled={pending || !failedDraft?.rawResult.trim()} onClick={acceptResult}
+                    sx={{ bgcolor: '#0f6b5b', color: '#fff', fontWeight: 600, textTransform: 'none',
+                        '&:hover': { bgcolor: '#0b5548' } }}>
+                    {pending ? 'Проверяем…' : 'Принять'}
+                </Button>
+            </DialogActions>
         </Dialog>
     </Stack>
 }

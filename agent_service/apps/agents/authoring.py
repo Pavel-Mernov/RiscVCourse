@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -112,6 +113,44 @@ EXAMPLES = {
 }
 
 
+class DraftValidationError(Exception):
+    def __init__(self, raw_result: str, diagnostic: dict):
+        super().__init__(diagnostic["message"])
+        self.raw_result = raw_result
+        self.diagnostic = diagnostic
+
+
+def _line_column_offset(text: str, line: int, column: int) -> int:
+    lines = text.splitlines(keepends=True)
+    return min(len(text), sum(len(value) for value in lines[:max(0, line - 1)]) + max(0, column - 1))
+
+
+def validate_result(schema, raw_result: str):
+    try:
+        return schema.model_validate_json(raw_result).model_dump(exclude_none=True)
+    except ValidationError as exc:
+        error = exc.errors()[0]
+        message = error.get("msg", "Результат не соответствует схеме.")
+        line = column = 1
+        offset = 0
+        if error.get("type") == "json_invalid":
+            match = re.search(r"line (\d+) column (\d+)", str(error.get("ctx", {}).get("error", "")))
+            if match:
+                line, column = map(int, match.groups())
+                offset = _line_column_offset(raw_result, line, column)
+        else:
+            location = next((part for part in reversed(error.get("loc", ())) if isinstance(part, str)), None)
+            if location:
+                match = re.search(rf'"{re.escape(location)}"\s*:', raw_result)
+                if match:
+                    offset = match.start()
+                    line = raw_result.count("\n", 0, offset) + 1
+                    column = offset - raw_result.rfind("\n", 0, offset)
+        raise DraftValidationError(raw_result, {
+            "message": message, "line": line, "column": column, "offset": offset,
+        }) from exc
+
+
 async def generate(schema, payload):
     async with client() as sdk:
         response = await sdk.chat.completions.create(
@@ -148,9 +187,17 @@ async def generate(schema, payload):
             max_tokens=4096,
             extra_body={"thinking": {"type": "disabled"}},
         )
-    if not response.choices or response.choices[0].finish_reason != "stop":
-        raise ValueError("Incomplete output")
-    return schema.model_validate_json(response.choices[0].message.content or "").model_dump(exclude_none=True)
+    if not response.choices:
+        raise DraftValidationError("", {
+            "message": "DeepSeek не вернул текст ответа.", "line": 1, "column": 1, "offset": 0,
+        })
+    raw_result = response.choices[0].message.content or ""
+    try:
+        return validate_result(schema, raw_result)
+    except DraftValidationError as exc:
+        if response.choices[0].finish_reason != "stop":
+            exc.diagnostic["message"] = "Ответ DeepSeek был оборван. " + exc.diagnostic["message"]
+        raise
 
 
 @api_view(["POST"])
@@ -172,6 +219,17 @@ def authoring_draft(request):
         return Response({"detail": "Проверьте формат и текст запроса."}, status=400)
     if len(json.dumps(context, ensure_ascii=False).encode()) > 24000:
         return Response({"detail": "Данные формы слишком большие для запроса к ИИ."}, status=413)
+    raw_result = body.get("raw_result")
+    if raw_result is not None:
+        if not isinstance(raw_result, str) or len(raw_result.encode("utf-8")) > 2 * 1024 * 1024:
+            return Response({"detail": "Результат DeepSeek должен быть текстом не больше 2 МБ."}, status=413)
+        try:
+            return Response(validate_result(schema, raw_result))
+        except DraftValidationError as exc:
+            return Response({
+                "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
+                "raw_result": exc.raw_result, "diagnostic": exc.diagnostic,
+            }, status=422)
     payload = {"prompt": prompt, "mode": mode, "context": context}
     if "attachment" in body:
         attachment = body["attachment"]
@@ -192,5 +250,10 @@ def authoring_draft(request):
         return Response(async_to_sync(generate)(schema, payload))
     except APIError:
         return Response({"detail": "DeepSeek недоступен."}, status=502)
+    except DraftValidationError as exc:
+        return Response({
+            "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
+            "raw_result": exc.raw_result, "diagnostic": exc.diagnostic,
+        }, status=422)
     except (ValidationError, ValueError):
         return Response({"detail": "DeepSeek вернул неполный JSON или результат не по схеме."}, status=502)

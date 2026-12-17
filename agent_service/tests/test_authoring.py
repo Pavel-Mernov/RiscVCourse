@@ -72,3 +72,33 @@ def test_attachment_accepts_one_megabyte_and_rejects_more(settings, monkeypatch)
     ))
     assert rejected.status_code == 413
     assert rejected.data["detail"] == "Размер файла должен быть не больше 1 МБ."
+
+
+def test_invalid_raw_result_includes_json_and_diagnostic(settings):
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    factory = APIRequestFactory()
+    response = authoring.authoring_draft(factory.post(
+        "/api/internal/authoring/draft/",
+        {"kind": "contest", "mode": "create", "prompt": "Создай курс", "context": {},
+         "raw_result": '{"title":"Курс","is_active":'},
+        format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
+    ))
+
+    assert response.status_code == 422
+    assert response.data["raw_result"] == '{"title":"Курс","is_active":'
+    assert response.data["diagnostic"]["line"] == 1
+    assert response.data["diagnostic"]["offset"] > 0
+
+
+def test_corrected_raw_result_is_validated_without_deepseek(settings):
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    settings.DEEPSEEK_API_KEY = ""
+    response = authoring.authoring_draft(APIRequestFactory().post(
+        "/api/internal/authoring/draft/",
+        {"kind": "contest", "mode": "create", "prompt": "Создай курс", "context": {},
+         "raw_result": '{"title":"Исправленный курс","is_active":false}'},
+        format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
+    ))
+
+    assert response.status_code == 200
+    assert response.data["title"] == "Исправленный курс"
