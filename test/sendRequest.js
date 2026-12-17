@@ -56,7 +56,7 @@ function sendRequest(url_1, data_1) {
                             method: method,
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Authorization': token ? "Bearer: ".concat(token) : '',
+                                'Authorization': token ? "Bearer ".concat(token) : '',
                             },
                             body: data ? JSON.stringify(data) : undefined,
                         })

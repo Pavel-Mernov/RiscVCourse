@@ -125,8 +125,17 @@ def _line_column_offset(text: str, line: int, column: int) -> int:
 
 
 def validate_result(schema, raw_result: str):
+    effective_schema = schema
+    if schema is Contest:
+        try:
+            value = json.loads(raw_result)
+            if isinstance(value, dict) and isinstance(value.get("tasks"), list):
+                effective_schema = ContestWithTasks
+        except (json.JSONDecodeError, TypeError):
+            # Pydantic below produces the detailed JSON position diagnostic.
+            pass
     try:
-        return schema.model_validate_json(raw_result).model_dump(exclude_none=True)
+        return effective_schema.model_validate_json(raw_result).model_dump(exclude_none=True)
     except ValidationError as exc:
         error = exc.errors()[0]
         message = error.get("msg", "Результат не соответствует схеме.")

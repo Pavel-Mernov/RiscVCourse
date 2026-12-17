@@ -124,3 +124,20 @@ def test_multiple_choice_uses_choice_answer_type():
     }))
 
     assert result["answer_type"] == "choice"
+
+
+def test_contest_result_promotes_to_tasks_schema_when_tasks_are_returned():
+    result = authoring.validate_result(authoring.Contest, json.dumps({
+        "title": "Курс с теорией", "is_active": True,
+        "tasks": [{"name": "Введение", "text": "Материал без проверки"}],
+    }))
+
+    assert result["tasks"] == [{"name": "Введение", "text": "Материал без проверки"}]
+
+
+def test_promoted_contest_keeps_task_schema_strict():
+    with pytest.raises(authoring.DraftValidationError):
+        authoring.validate_result(authoring.Contest, json.dumps({
+            "title": "Некорректный курс", "is_active": True,
+            "tasks": [{"name": "Задача", "text": "Условие", "unexpected": True}],
+        }))

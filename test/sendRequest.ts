@@ -15,7 +15,7 @@ export async function sendRequest(url : string, data : any, method : 'GET' | 'PO
       method: method,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer: ${token}` : '',
+        'Authorization': token ? `Bearer ${token}` : '',
       },
       body: data ? JSON.stringify(data) : undefined,
       
