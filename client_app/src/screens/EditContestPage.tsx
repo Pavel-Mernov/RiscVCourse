@@ -1,5 +1,5 @@
 import { Button, Checkbox, Stack, TextField, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation"
 import { Navigate, useNavigate } from "../navigation"
 import { useAuth } from "../context/AuthContext";
@@ -7,9 +7,10 @@ import DeletionDialog from "../components/deletionDialog";
 import ContestMembers from "../components/ContestMembers";
 import ContestTasks from "../components/ContestTasks";
 import CourseSalesControl from "../components/CourseSalesControl";
-import AiPromptAction, { contestDeadlineInput, type GeneratedContest } from "../components/AiPromptAction";
+import AiPromptAction, { contestDeadlineInput, type GeneratedContest, type GeneratedTask } from "../components/AiPromptAction";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useLocalStorage } from "../localStorage/useLocalStorage";
+import type { Task } from "../types/types";
 
 const isValidDate = (dateStr: string) => {
     // Регулярное выражение для двух форматов: с временем и без
@@ -105,6 +106,8 @@ export default () => {
     const [titleError, setTitleError] = useState(false)
     const [submitError, setSubmitError] = useState('')
     const [saving, setSaving] = useState(false)
+    const aiTasks = useRef<Task[]>([])
+    const [tasksRevision, setTasksRevision] = useState(0)
 
     const [description, setDescription, removeDescription] = useLocalStorage(`contests:${id}:description`, '')
     const [publishedPaid, setPublishedPaid] = useState(false)
@@ -467,21 +470,67 @@ export default () => {
                         if (!response.ok) throw Object.assign(new Error('Не удалось загрузить задачи курса.'), { status: response.status })
                         const tasks: { id: string }[] = await response.json()
                         if (tasks.length > 20) throw new Error('Генерация поддерживает до 20 задач в контексте.')
-                        return Promise.all(tasks.map(async task => {
+                        const loaded = await Promise.all(tasks.map(async task => {
                             const result = await fetch(`${contestApiUrl}/tasks/${encodeURIComponent(task.id)}/teacher`, credentials)
                             if (!result.ok) throw Object.assign(new Error('Не удалось загрузить данные задачи.'), { status: result.status })
                             return result.json()
                         }))
+                        aiTasks.current = loaded
+                        return loaded
                     }}
-                    apply={result => {
+                    apply={async result => {
                         const generated = result as GeneratedContest
+                        const changedTasks = generated.tasks ?? []
+                        const originals = new Map(aiTasks.current.map(task => [task.id, task]))
+                        const changedIds = new Set<string>()
+                        const updates = changedTasks.map(task => {
+                            if (!task.id || !originals.has(task.id)) {
+                                throw new Error('ИИ вернул изменённую задачу без исходного идентификатора.')
+                            }
+                            if (changedIds.has(task.id)) throw new Error('ИИ повторил одну задачу несколько раз.')
+                            changedIds.add(task.id)
+                            return task
+                        })
+                        const saveTask = async (task: GeneratedTask | Task) => {
+                            const { id: taskId, answer_type, task_data, ...fields } = task
+                            if (!taskId) throw new Error('У задачи отсутствует идентификатор.')
+                            const response = await fetch(`${contestApiUrl}/tasks/${encodeURIComponent(taskId)}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+                                body: JSON.stringify({
+                                    ...fields,
+                                    ...(answer_type ? { answer_type, task_data } : { answer_type: null }),
+                                }),
+                            })
+                            if (!response.ok) throw new Error(`Не удалось сохранить задачу «${task.name}».`)
+                        }
+                        const saved: GeneratedTask[] = []
+                        try {
+                            for (const task of updates) {
+                                await saveTask(task)
+                                saved.push(task)
+                            }
+                        } catch (cause) {
+                            await Promise.allSettled(saved.map(task => saveTask(originals.get(task.id!)!)))
+                            throw cause
+                        }
+                        if (updates.length) {
+                            aiTasks.current = aiTasks.current.map(task =>
+                                changedIds.has(task.id) ? updates.find(update => update.id === task.id)! as Task : task)
+                            setTasksRevision(current => current + 1)
+                        }
                         setTitle(generated.title)
                         setDescription(generated.description ?? '')
                         setNumber(generated.number)
                         setAuthorizedOnly(generated.authorized_only ?? authorized_only)
                         setDeadline(contestDeadlineInput(generated.deadline))
                         setActive(generated.is_active)
-                        return () => {
+                        return async () => {
+                            if (updates.length) {
+                                await Promise.all(updates.map(task => saveTask(originals.get(task.id!)!)))
+                                aiTasks.current = [...originals.values()]
+                                setTasksRevision(current => current + 1)
+                            }
                             setTitle(title)
                             setDescription(description)
                             setNumber(number)
@@ -500,7 +549,7 @@ export default () => {
                 </Button>
 
                 {accessToken && <ContestMembers key={id} id={id} token={accessToken} />}
-                {accessToken && <ContestTasks key={`tasks-${id}`} id={id} token={accessToken} />}
+                {accessToken && <ContestTasks key={`tasks-${id}-${tasksRevision}`} id={id} token={accessToken} />}
             </Stack>
 
             {

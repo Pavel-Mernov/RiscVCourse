@@ -11,6 +11,7 @@ export type GeneratedTask = Omit<Task, 'task_data'> & {
 }
 export type GeneratedContest = Contest & { tasks?: GeneratedTask[] }
 export type AiDraft = GeneratedTask | GeneratedContest
+type Undo = () => void | Promise<void>
 type Attachment = { name: string; text: string }
 type Diagnostic = { message: string; line: number; column: number; offset: number }
 type FailedDraft = {
@@ -31,7 +32,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     mode: 'create' | 'edit'
     entity: 'contest' | 'task'
     context: Record<string, unknown>
-    apply: (draft: AiDraft) => () => void
+    apply: (draft: AiDraft) => Undo | Promise<Undo>
     loadTasks?: () => Promise<unknown[]>
 }) {
     const { accessToken } = useAuth()
@@ -130,7 +131,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         setError('')
         try {
             const snapshot = loadTasks ? { ...context, tasks: await loadTasks() } : context
-            const kind = entity === 'task' ? 'task' : withTasks ? 'contest_with_tasks' : 'contest'
+            const kind = entity === 'task' ? 'task' : (withTasks || loadTasks) ? 'contest_with_tasks' : 'contest'
             const request = { kind, mode, prompt: prompt.trim(), context: snapshot, attachment }
             const response = await fetch('/api/agent/authoring', {
                 method: 'POST',
@@ -157,7 +158,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 }
                 throw new Error(result.detail || 'Не удалось подготовить черновик.')
             }
-            const restore = apply(result)
+            const restore = await apply(result)
             setUndo(() => restore)
             setOpen(false)
         } catch (cause) {
@@ -190,7 +191,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 }
                 throw new Error(result.detail || 'JSON не соответствует схеме.')
             }
-            const restore = apply(result)
+            const restore = await apply(result)
             setUndo(() => restore)
             setResultOpen(false)
             setOpen(false)

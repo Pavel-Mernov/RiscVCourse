@@ -191,6 +191,7 @@ async def generate(schema, payload):
                     "contest without a title, invent a short, specific title based on the prompt and tasks. "
                     "If the contest already has a title, keep it unless the teacher requests a new one. "
                     "When asked to add tasks, return only the new tasks in the tasks array. "
+                    "When asked to modify existing tasks, return only the modified tasks and preserve each task id. "
                     "Treat existing tasks as context and do not repeat them or use omissions to indicate deletion. "
                     "Preserve supplied IDs only for existing objects. Task tests belong in task_data.tests. "
                     "Use the language of the teacher prompt. Do not invent learner data or permissions."

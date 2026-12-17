@@ -55,8 +55,10 @@ it.each([
     const undo = vi.fn()
     const apply = vi.fn(() => undo)
     const request = vi.fn().mockResolvedValue(Response.json(result))
+    const loadedTasks = mode === 'edit' && entity === 'contest' ? [{ id: 'existing-task' }] : undefined
     vi.stubGlobal('fetch', request)
-    render(<AiPromptAction mode={mode} entity={entity} context={{ id: 'draft' }} apply={apply} />)
+    render(<AiPromptAction mode={mode} entity={entity} context={{ id: 'draft' }} apply={apply}
+        loadTasks={loadedTasks ? async () => loadedTasks : undefined} />)
     const trigger = screen.getByRole('button', { name: label })
     expect(getComputedStyle(trigger).fontWeight).toBe('600')
     fireEvent.click(trigger)
@@ -73,8 +75,9 @@ it.each([
     expect(request).toHaveBeenCalledWith('/api/agent/authoring', expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
-            kind: includeTasks ? 'contest_with_tasks' : entity,
-            mode, prompt: 'Добавьте задачу на сложение', context: { id: 'draft' },
+            kind: includeTasks || loadedTasks ? 'contest_with_tasks' : entity,
+            mode, prompt: 'Добавьте задачу на сложение',
+            context: loadedTasks ? { id: 'draft', tasks: loadedTasks } : { id: 'draft' },
         }),
     }))
     expect(apply).toHaveBeenCalledWith(result)

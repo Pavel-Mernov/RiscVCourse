@@ -274,6 +274,37 @@ it('updates the contest and exposes the shared task editor', async () => {
   })
 })
 
+it('applies AI changes to existing contest tasks', async () => {
+  state.signedIn = state.teacher = true
+  const task = { id: 'practice', contest_id: 'intro', name: 'Практика', text: 'Условие', answer_type: 'code', task_data: {} }
+  const request = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/agent/authoring') return Response.json({
+      ...course, tasks: [{ ...task, number_in_contest: 1 }],
+    })
+    if (url.endsWith('/contests/intro/tasks')) return Response.json([{ id: task.id, name: task.name }])
+    if (url.endsWith('/tasks/practice/teacher')) return Response.json(task)
+    if (url.endsWith('/tasks/practice') && options?.method === 'PUT') return Response.json({ ...task, number_in_contest: 1 })
+    return Response.json(course)
+  })
+  vi.stubGlobal('fetch', request)
+  render(<EditContestPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Изменить с помощью ИИ' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Опишите нужные изменения' }), {
+    target: { value: 'Добавь всем задачам номер' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+
+  await waitFor(() => expect(request.mock.calls.some(([url, options]) =>
+    url.endsWith('/tasks/practice') && options?.method === 'PUT')).toBe(true))
+  const update = request.mock.calls.find(([url, options]) =>
+    url.endsWith('/tasks/practice') && options?.method === 'PUT')
+  const updateBody = JSON.parse(String(update?.[1]?.body))
+  expect(updateBody.number_in_contest).toBe(1)
+  expect('id' in updateBody).toBe(false)
+  const agentRequest = request.mock.calls.find(([url]) => url === '/api/agent/authoring')
+  expect(JSON.parse(String(agentRequest?.[1]?.body)).kind).toBe('contest_with_tasks')
+})
+
 it('shows personal scores grouped by contest', async () => {
   state.signedIn = true
   const request = vi.fn(async (url: string) => {
