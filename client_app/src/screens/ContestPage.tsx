@@ -37,8 +37,7 @@ export default function ContestPage() {
       if (!response.ok) return 'error'
       const course: Contest | { error: unknown } = await response.json()
       if ('error' in course) return 'missing'
-      if (course.paid_access && course.is_active && !signedIn) return { course, steps: [], recent: null, locked: true }
-      if (course.authorized_only && !signedIn) return 'unauthorized'
+      if ((course.paid_access || course.authorized_only) && !signedIn) return 'unauthorized'
       if (!course.is_active && !teacher) return 'forbidden'
 
       const stepsResponse = await fetch(url + '/tasks', options)

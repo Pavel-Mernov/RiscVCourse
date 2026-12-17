@@ -47,6 +47,7 @@ it('filters the public catalog, sorts it and submits a trimmed search', () => {
     { ...course, number: 2 },
     { ...course, id: 'base', title: 'Основы', number: 1 },
     { ...course, id: 'private', title: 'Закрытый', authorized_only: true },
+    { ...course, id: 'paid', title: 'Платный', paid_access: true },
     { ...course, id: 'inactive', title: 'Черновик', is_active: false },
   ] })
   render(<ContestsPage />)
@@ -54,6 +55,12 @@ it('filters the public catalog, sorts it and submits a trimmed search', () => {
   fireEvent.change(screen.getByRole('searchbox', { name: 'Название курса' }), { target: { value: ' RISC V ' } })
   fireEvent.submit(screen.getByRole('search'))
   expect(state.push).toHaveBeenCalledWith('/contests?q=RISC+V')
+})
+
+it('redirects a guest to login instead of revealing a paid course', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...course, paid_access: true, authorized_only: true })))
+  render(<ContestPage />)
+  expect((await screen.findByText('Перенаправление')).getAttribute('href')).toBe('/login')
 })
 
 it.each([401, 403])('distinguishes an expired session from a purchase requirement for a paid course (%s)', async status => {

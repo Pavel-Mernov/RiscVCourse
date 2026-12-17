@@ -86,6 +86,9 @@ router.post('/contests', authenticateTeacher, async (req, res) => {
   if (body.paid_access !== undefined && typeof body.paid_access !== 'boolean') {
     return res.status(400).json({ error: 'paid_access must be a boolean' })
   }
+  if (body.paid_access === true && body.authorized_only !== true) {
+    return res.status(400).json({ error: 'Paid courses must be restricted to authorized users' })
+  }
   const { title, description, deadline, authorized_only, paid_access, number, is_active } = body
   const contest: Contest = {
     id: uuid(), title, is_active,
@@ -177,8 +180,10 @@ router.put('/contests/:contestId', authenticateTeacher, async (req, res) => {
     if (paid_access !== undefined && typeof paid_access !== 'boolean') {
       return res.status(400).json({ error: 'paid_access must be a boolean' })
     }
-    if (existing.paid_access === true && paid_access === false) {
-      return res.status(409).json({ error: 'Paid course access cannot be removed through editing' })
+    const nextPaidAccess = paid_access ?? existing.paid_access ?? false
+    const nextAuthorizedOnly = authorized_only ?? existing.authorized_only ?? false
+    if (nextPaidAccess && !nextAuthorizedOnly) {
+      return res.status(400).json({ error: 'Paid courses must be restricted to authorized users' })
     }
     if ((canRead !== undefined || canWrite !== undefined || paid_access !== undefined) && !canManageMembers(existing, res.locals.teacherEmail)) {
       return res.status(403).json({ error: 'Недостаточно прав для управления списками курса.' })

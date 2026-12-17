@@ -153,6 +153,7 @@ export default () => {
             if (!description) setDescription(response.description || '')
 
             setPublishedPaid(response.paid_access === true)
+            setEnablePaid(response.paid_access === true)
             if (authorized_only == undefined) {
                 setAuthorizedOnly(response.authorized_only)
             }
@@ -258,13 +259,28 @@ export default () => {
                             number,
                             authorized_only,
                             is_active,
-                            ...(enablePaid && !publishedPaid ? { paid_access: true } : {}),
+                            paid_access: enablePaid,
                             deadline : deadlineTimestampTz
                         }
 
                         const url = `${contestApiUrl}/contests/${id}`
 
                         try {
+                            if (publishedPaid && !enablePaid) {
+                                const salesResponse = await fetch(`/api/agent/course-sales/${encodeURIComponent(id)}`, {
+                                    method: 'PUT',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Authorization': `Bearer ${accessToken}`,
+                                    },
+                                    body: JSON.stringify({ active: false }),
+                                })
+                                if (!salesResponse.ok) {
+                                    const body = await salesResponse.json().catch(() => ({}))
+                                    setSubmitError(body.detail || 'Не удалось закрыть продажи курса.')
+                                    return
+                                }
+                            }
                             const response = await fetch(url, {
                                 method: 'PUT',
                                 headers: {
@@ -390,14 +406,20 @@ export default () => {
                     </Typography>
                     <Checkbox
                         checked={!!authorized_only}
-                        onChange={(e) => { setAuthorizedOnly(e.target.checked) }}
+                        onChange={(e) => {
+                            setAuthorizedOnly(e.target.checked)
+                            if (!e.target.checked) setEnablePaid(false)
+                        }}
                     />
                 </Stack>
 
                 <label>
-                    <Checkbox checked={publishedPaid || enablePaid} disabled={publishedPaid}
-                        onChange={event => setEnablePaid(event.target.checked)} />
-                    Доступ после покупки курса
+                    <Checkbox checked={enablePaid}
+                        onChange={event => {
+                            setEnablePaid(event.target.checked)
+                            if (event.target.checked) setAuthorizedOnly(true)
+                        }} />
+                    Доступен только после оплаты
                 </label>
 
                 <TextField
@@ -436,7 +458,7 @@ export default () => {
                     {saving ? 'Сохраняем…' : 'Изменить курс'}
                 </Button>
                 {submitError && <p role="alert">{submitError}</p>}
-                {accessToken && <CourseSalesControl courseId={id} token={accessToken} />}
+                {accessToken && publishedPaid && <CourseSalesControl courseId={id} token={accessToken} />}
                 <AiPromptAction mode="edit" entity="contest"
                     context={{ contest: { id, title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) } }}
                     loadTasks={async () => {

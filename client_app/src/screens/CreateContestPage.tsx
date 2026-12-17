@@ -322,6 +322,7 @@ function CreateContestForm({ token }: { token: string }) {
                                 setTitleError(false)
                                 setDescription(template.description)
                                 setPaidAccess(template.paid)
+                                if (template.paid) setAuthorizedOnly(true)
                                 setActive(false)
                                 setDraftTasks(template.tasks)
                             }}>
@@ -378,13 +379,19 @@ function CreateContestForm({ token }: { token: string }) {
                     </Typography>
                     <Checkbox
                         checked={authorized_only}
-                        onChange={(e) => { setAuthorizedOnly(e.target.checked) }}
+                        onChange={(e) => {
+                            setAuthorizedOnly(e.target.checked)
+                            if (!e.target.checked) setPaidAccess(false)
+                        }}
                     />
                 </Stack>
 
                 <label>
-                    <Checkbox checked={paidAccess} onChange={event => setPaidAccess(event.target.checked)} />
-                    Доступ после покупки курса
+                    <Checkbox checked={paidAccess} onChange={event => {
+                        setPaidAccess(event.target.checked)
+                        if (event.target.checked) setAuthorizedOnly(true)
+                    }} />
+                    Доступен только после оплаты
                 </label>
 
                 <TextField

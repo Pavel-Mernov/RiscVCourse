@@ -158,6 +158,19 @@ describe('Contest API', () => {
     expect(res.body.id).toBeDefined()
   })
 
+  test('POST /contests requires authorization-only access for paid courses', async () => {
+    mockedCreateContest.mockClear()
+    const rejected = await request(app).post('/contests')
+      .send({ title: 'Paid', is_active: true, paid_access: true, authorized_only: false })
+    expect(rejected.status).toBe(400)
+    expect(mockedCreateContest).not.toHaveBeenCalled()
+
+    mockedCreateContest.mockResolvedValue()
+    const accepted = await request(app).post('/contests')
+      .send({ title: 'Paid', is_active: true, paid_access: true, authorized_only: true })
+    expect(accepted.status).toBe(201)
+  })
+
   test('POST /contests rejects blank title', async () => {
     const res = await request(app)
       .post('/contests')
@@ -267,6 +280,23 @@ describe('Contest API', () => {
       number: 5,
       canWrite: [], is_active : true
     })
+  })
+
+  test('PUT /contests/:id keeps paid courses authorization-only and allows making them free', async () => {
+    mockedUpdateContest.mockClear()
+    mockedGetContests.mockResolvedValue([{
+      id: '1', title: 'Paid', canWrite: [], is_active: true, paid_access: true, authorized_only: true,
+    }])
+    mockedUpdateContest.mockResolvedValue(undefined)
+
+    const rejected = await request(app).put('/contests/1').send({ authorized_only: false })
+    expect(rejected.status).toBe(400)
+    expect(mockedUpdateContest).not.toHaveBeenCalled()
+
+    const accepted = await request(app).put('/contests/1')
+      .send({ authorized_only: false, paid_access: false })
+    expect(accepted.status).toBe(200)
+    expect(accepted.body).toMatchObject({ authorized_only: false, paid_access: false })
   })
 
   test('PUT /contests/:id returns 404 for nonexistent contest', async () => {

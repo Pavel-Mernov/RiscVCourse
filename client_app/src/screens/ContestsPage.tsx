@@ -24,7 +24,7 @@ export default function ContestsPage() {
   const teacher = isUserValidTeacher()
   const signedIn = isTokenValid()
   const courses = (currentData ?? [])
-    .filter((course) => (teacher || (course.is_active && (signedIn || !course.authorized_only || course.paid_access))) &&
+    .filter((course) => (teacher || (course.is_active && (signedIn || (!course.authorized_only && !course.paid_access)))) &&
       (filter === 'all' || Boolean(course.paid_access) === (filter === 'paid')) &&
       `${course.title} ${course.description ?? ''}`.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity))

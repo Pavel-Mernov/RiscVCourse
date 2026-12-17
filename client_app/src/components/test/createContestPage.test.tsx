@@ -31,6 +31,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('keeps paid access restricted to authorized users while creating a course', () => {
+  render(<CreateContestPage />)
+  const [authorizedOnly, paidAccess] = screen.getAllByRole<HTMLInputElement>('checkbox')
+  fireEvent.click(paidAccess)
+  expect(paidAccess.checked).toBe(true)
+  expect(authorizedOnly.checked).toBe(true)
+
+  fireEvent.click(authorizedOnly)
+  expect(authorizedOnly.checked).toBe(false)
+  expect(paidAccess.checked).toBe(false)
+})
+
 it('keeps existing tasks when DeepSeek returns additions and restores them on undo', async () => {
   const original = { name: 'Старая задача', text: 'Исходное условие', answer_type: 'theory' }
   localStorage.setItem('newContest:tasks', JSON.stringify([{ task: original, tests: [] }]))
@@ -137,13 +149,15 @@ it('loads an unpublished paid RISC-V course and saves its lessons and exercise c
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Введите название курса' }).value)
     .toBe('Память и массивы в RISC‑V')
   fireEvent.click(screen.getByRole('button', { name: 'Загрузить программу' }))
-  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Доступ после покупки курса' }).checked).toBe(true)
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Доступен только после оплаты' }).checked).toBe(true)
   form.unmount()
   render(<CreateContestPage />)
-  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Доступ после покупки курса' }).checked).toBe(true)
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Доступен только после оплаты' }).checked).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Добавить курс' }))
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('/create-contest?contestId=memory-course'))
-  expect(posts[0].body).toMatchObject({ title: 'Память и массивы в RISC‑V', paid_access: true, is_active: false })
+  expect(posts[0].body).toMatchObject({
+    title: 'Память и массивы в RISC‑V', paid_access: true, authorized_only: true, is_active: false,
+  })
   expect(posts.filter(({ url }) => url.endsWith('/tasks')).map(({ body }) => body.answer_type))
     .toEqual(['theory', 'code', 'theory', 'code'])
   expect(posts.filter(({ url }) => url.endsWith('/tests'))).toHaveLength(6)
