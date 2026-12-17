@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import CourseJourney from '../components/CourseJourney'
+import CourseSalesControl from '../components/CourseSalesControl'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -122,6 +123,7 @@ export default function ContestPage() {
         {teacher && <div className="actions">
           <Link className="action editor-save-button" href={`/contests/${id}/edit`}>Редактировать</Link>
           <Link className="action" href={`/contests/${id}/create-task`}>Добавить шаг</Link>
+          {accessToken && <CourseSalesControl courseId={id} token={accessToken} />}
         </div>}
       </div>
       <div className={teacher ? undefined : 'workspace'}>

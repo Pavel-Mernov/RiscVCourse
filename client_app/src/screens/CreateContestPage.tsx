@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from "react"
 import ContestMembers, { type ContestMemberLists } from '../components/ContestMembers'
 import ContestTasks from '../components/ContestTasks'
+import CourseSalesControl from '../components/CourseSalesControl'
 import AiPromptAction, { contestDeadlineInput, type GeneratedContest } from '../components/AiPromptAction'
 import { contestDraftTasksKey, type TaskDraft } from './CreateTaskPage'
 import { riscvCourseTemplates } from './riscvCourseTemplates'
@@ -91,6 +92,7 @@ function CreatedContest({ contestId, token }: { contestId: string; token: string
             <Typography component="h1" variant="h5">Курс создан</Typography>
             <ContestMembers id={contestId} token={token} />
             <ContestTasks id={contestId} token={token} />
+            <CourseSalesControl courseId={contestId} token={token} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 <Button component={Link} href={contestPath} variant="contained" className="editor-save-button">Открыть курс</Button>
                 <Button component={Link} href={`${contestPath}/edit`} variant="outlined">Изменить курс</Button>

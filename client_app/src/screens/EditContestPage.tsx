@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import DeletionDialog from "../components/deletionDialog";
 import ContestMembers from "../components/ContestMembers";
 import ContestTasks from "../components/ContestTasks";
+import CourseSalesControl from "../components/CourseSalesControl";
 import AiPromptAction, { contestDeadlineInput, type GeneratedContest } from "../components/AiPromptAction";
 import { useServerConnection } from "../context/ServerConnectionContext";
 import { useLocalStorage } from "../localStorage/useLocalStorage";
@@ -307,6 +308,7 @@ export default () => {
                         navigate('/contests')
                     }
                     catch {
+                        return
                     }
                     }
 
@@ -420,6 +422,7 @@ export default () => {
                 >
                     Изменить курс
                 </Button>
+                {accessToken && <CourseSalesControl courseId={id} token={accessToken} />}
                 <AiPromptAction mode="edit" entity="contest"
                     context={{ contest: { id, title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) } }}
                     loadTasks={async () => {

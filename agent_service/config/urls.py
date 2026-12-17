@@ -19,6 +19,7 @@ from apps.agents.tutor.views import task_tutor
 from apps.analytics import views as analytics_views
 from apps.analytics.services import metrics
 from apps.commerce import views as commerce_views
+from apps.commerce import authoring as commerce_authoring
 from apps.commerce.course_advisor import course_advisor
 from apps.commerce.models import Offer, Order
 from apps.commerce.pricing_views import catalog, catalog_item, preview, pricing_policy
@@ -212,6 +213,7 @@ urlpatterns = [
     path("api/agents/strategy/recovery/", analytics_views.recovery_strategy),
     path("api/internal/events/", platform_event),
     path("api/internal/authoring/draft/", authoring_draft),
+    path("api/internal/authoring/courses/<slug:course_id>/sales/", commerce_authoring.course_sales),
     path("api/internal/task-tutor/", task_tutor),
     path("api/internal/analytics/goals/", pending_insights),
     path("api/internal/analytics/experiments/recovery/", analytics_views.delta_recovery_report),
