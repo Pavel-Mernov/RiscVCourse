@@ -146,6 +146,14 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             if (!response.ok) {
                 if (typeof result.raw_result === 'string' && result.diagnostic) {
                     setFailedDraft({ rawResult: result.raw_result, diagnostic: result.diagnostic, request })
+                } else if (result.detail === 'DeepSeek вернул неполный JSON или результат не по схеме.') {
+                    setFailedDraft({
+                        rawResult: '', request,
+                        diagnostic: {
+                            message: 'Сервер не передал текст ответа. Перезапустите agent-service с актуальной версией.',
+                            line: 1, column: 1, offset: 0,
+                        },
+                    })
                 }
                 throw new Error(result.detail || 'Не удалось подготовить черновик.')
             }

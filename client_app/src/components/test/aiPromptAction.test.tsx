@@ -134,3 +134,18 @@ it('restores the generate-tasks checkbox after a page reload', async () => {
         name: 'Сгенерировать задачи вместе с курсом',
     }).checked).toBe(true)
 })
+
+it('offers response diagnostics for a legacy validation error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+        detail: 'DeepSeek вернул неполный JSON или результат не по схеме.',
+    }, { status: 502 })))
+    render(<AiPromptAction mode="create" entity="contest" context={{}} apply={vi.fn(() => vi.fn())} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Опишите курс' }), { target: { value: 'Создай курс' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Просмотреть ответ' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Результат DeepSeek' }))
+    expect(dialog.getByText(/Сервер не передал текст ответа/)).toBeTruthy()
+    expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Принять' }).disabled).toBe(true)
+})

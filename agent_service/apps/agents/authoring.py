@@ -151,6 +151,22 @@ def validate_result(schema, raw_result: str):
         }) from exc
 
 
+def validation_error_result(exc: ValidationError) -> DraftValidationError:
+    error = exc.errors()[0]
+    value = error.get("input", "")
+    if isinstance(value, str):
+        raw_result = value
+    else:
+        try:
+            raw_result = json.dumps(value, ensure_ascii=False, indent=2)
+        except (TypeError, ValueError):
+            raw_result = str(value)
+    return DraftValidationError(raw_result, {
+        "message": error.get("msg", "Результат не соответствует схеме."),
+        "line": 1, "column": 1, "offset": 0,
+    })
+
+
 async def generate(schema, payload):
     async with client() as sdk:
         response = await sdk.chat.completions.create(
@@ -255,5 +271,15 @@ def authoring_draft(request):
             "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
             "raw_result": exc.raw_result, "diagnostic": exc.diagnostic,
         }, status=422)
-    except (ValidationError, ValueError):
-        return Response({"detail": "DeepSeek вернул неполный JSON или результат не по схеме."}, status=502)
+    except ValidationError as exc:
+        error = validation_error_result(exc)
+        return Response({
+            "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
+            "raw_result": error.raw_result, "diagnostic": error.diagnostic,
+        }, status=422)
+    except ValueError as exc:
+        return Response({
+            "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
+            "raw_result": "",
+            "diagnostic": {"message": str(exc), "line": 1, "column": 1, "offset": 0},
+        }, status=422)

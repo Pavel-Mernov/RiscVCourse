@@ -45,7 +45,9 @@ def test_invalid_output_does_not_reach_the_editor(settings, monkeypatch):
         format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
     )
     response = authoring.authoring_draft(request)
-    assert response.status_code == 502
+    assert response.status_code == 422
+    assert "raw_result" in response.data
+    assert response.data["diagnostic"]["message"]
 
 
 def test_attachment_accepts_one_megabyte_and_rejects_more(settings, monkeypatch):
