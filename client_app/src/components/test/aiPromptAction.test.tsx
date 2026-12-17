@@ -99,12 +99,14 @@ it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Опишите задачу' }), { target: { value: 'Создай задачу' } })
     fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Показать результат' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Просмотреть ответ' }))
 
     const dialog = within(screen.getByRole('dialog', { name: 'Результат DeepSeek' }))
     const json = dialog.getByRole<HTMLTextAreaElement>('textbox', { name: 'Результат DeepSeek (JSON)' })
     expect(json.value).toBe(rawResult)
     expect(dialog.getByLabelText('Место ошибки')).toBeTruthy()
+    expect(dialog.getByRole('button', { name: 'Х Отменить' })).toBeTruthy()
+    expect(dialog.getByRole('button', { name: 'Принять' })).toBeTruthy()
     fireEvent.change(json, { target: { value: corrected } })
     fireEvent.click(dialog.getByRole('button', { name: 'Принять' }))
 

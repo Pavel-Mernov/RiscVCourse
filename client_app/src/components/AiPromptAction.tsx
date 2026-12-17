@@ -223,11 +223,11 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                         Удалить файл
                     </Button>}
                 </Stack>}
-                {error && <Stack alignItems="flex-start">
+                {error && <Stack alignItems="flex-start" spacing={0.25}>
                     <Typography role="alert" color="error">{error}</Typography>
                     {failedDraft && <Button type="button" onClick={() => setResultOpen(true)}
-                        sx={{ px: 0, fontWeight: 600, textTransform: 'none' }}>
-                        Показать результат
+                        sx={{ px: 0, minWidth: 0, fontWeight: 600, textTransform: 'none' }}>
+                        Просмотреть ответ
                     </Button>}
                 </Stack>}
             </DialogContent>
@@ -246,13 +246,17 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             </DialogActions>
             </form>
         </Dialog>
-        <Dialog open={resultOpen} onClose={() => { if (!pending) setResultOpen(false) }} fullWidth maxWidth="md">
+        <Dialog open={resultOpen} onClose={() => { if (!pending) setResultOpen(false) }} fullWidth maxWidth="md"
+            scroll="paper" sx={{
+                '& .MuiDialog-container': { alignItems: 'flex-start' },
+                '& .MuiDialog-paper': { mt: { xs: 1, sm: 4 }, maxHeight: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 64px)' } },
+            }}>
             <DialogTitle>Результат DeepSeek</DialogTitle>
             <DialogContent>
                 <TextField fullWidth multiline minRows={12} maxRows={22} margin="dense"
                     label="Результат DeepSeek (JSON)" value={failedDraft?.rawResult ?? ''}
                     onChange={event => setFailedDraft(current => current && ({ ...current, rawResult: event.target.value }))}
-                    disabled={pending} inputProps={{ style: { fontFamily: 'monospace' } }} />
+                    disabled={pending} inputProps={{ style: { fontFamily: 'monospace', overflow: 'auto' } }} />
                 {failedDraft && <Stack spacing={0.5} sx={{ mt: 1 }}>
                     <Typography color="error" fontWeight={600}>
                         Строка {failedDraft.diagnostic.line}, столбец {failedDraft.diagnostic.column}: {failedDraft.diagnostic.message}
@@ -270,10 +274,10 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                     </Typography>
                 </Stack>}
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 2 }}>
                 <Button variant="text" color="error" disabled={pending} onClick={() => setResultOpen(false)}
-                    sx={{ mr: 'auto', fontWeight: 600, textTransform: 'none' }}>
-                    ✕ Отменить
+                    sx={{ fontWeight: 600, textTransform: 'none' }}>
+                    Х Отменить
                 </Button>
                 <Button variant="contained" disabled={pending || !failedDraft?.rawResult.trim()} onClick={acceptResult}
                     sx={{ bgcolor: '#0f6b5b', color: '#fff', fontWeight: 600, textTransform: 'none',
