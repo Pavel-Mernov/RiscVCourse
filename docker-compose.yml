@@ -1,4 +1,5 @@
 x-agent-runtime: &agent-runtime
+  build: ./agent_service
   image: ${BRAVO_IMAGE:-chiplab-agent:local}
   env_file:
     - path: ${BRAVO_ENV_FILE:-./agent_service/.env}
@@ -396,7 +397,6 @@ services:
 
   agent-migrate:
     <<: *agent-runtime
-    build: ./agent_service
     command: [python, manage.py, migrate, --noinput]
     depends_on:
       agent-db: {condition: service_healthy}
