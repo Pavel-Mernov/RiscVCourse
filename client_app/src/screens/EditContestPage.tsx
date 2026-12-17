@@ -103,6 +103,8 @@ export default () => {
 
     const [title, setTitle, removeTitle] = useLocalStorage(`contests:${id}:title`, '')
     const [titleError, setTitleError] = useState(false)
+    const [submitError, setSubmitError] = useState('')
+    const [saving, setSaving] = useState(false)
 
     const [description, setDescription, removeDescription] = useLocalStorage(`contests:${id}:description`, '')
     const [publishedPaid, setPublishedPaid] = useState(false)
@@ -130,7 +132,7 @@ export default () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer: ${accessToken}`,
+                    'Authorization': `Bearer ${accessToken}`,
                 },
                 
             })
@@ -244,6 +246,8 @@ export default () => {
                         if (!isValid() ) {
                             return
                         }
+                        setSubmitError('')
+                        setSaving(true)
 
                         const deadlineTimestampTz = toTimestampTz(deadline)
 
@@ -260,26 +264,34 @@ export default () => {
 
                         const url = `${contestApiUrl}/contests/${id}`
 
-                        // const response = 
-                        await fetch(url, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
-                            },
-                            body: JSON.stringify(newContest),
-                            
-                        }) 
-                        .then(resp => resp.json()) 
+                        try {
+                            const response = await fetch(url, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${accessToken}`,
+                                },
+                                body: JSON.stringify(newContest),
+                            })
+                            if (!response.ok) {
+                                const body = await response.json().catch(() => ({}))
+                                setSubmitError(body.error || 'Не удалось сохранить изменения курса.')
+                                return
+                            }
 
-                        removeTitle()
-                        removeDescription()
-                        removeAuthorizedOnly()
-                        removeDeadline()
-                        removeActive()
-                        removeNumber()
+                            removeTitle()
+                            removeDescription()
+                            removeAuthorizedOnly()
+                            removeDeadline()
+                            removeActive()
+                            removeNumber()
 
-                        navigate(-1)
+                            navigate(-1)
+                        } catch {
+                            setSubmitError('Сервис курсов недоступен.')
+                        } finally {
+                            setSaving(false)
+                        }
                     }
 
     const fetchDeleteContest = async () => {
@@ -292,7 +304,7 @@ export default () => {
                             method: 'DELETE',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Authorization': `Bearer: ${accessToken}`,
+                                'Authorization': `Bearer ${accessToken}`,
                             }
                             
                         }) 
@@ -419,9 +431,11 @@ export default () => {
                     className="editor-save-button"
                     variant="contained"
                     onClick={fetchUpdateContest}
+                    disabled={saving}
                 >
-                    Изменить курс
+                    {saving ? 'Сохраняем…' : 'Изменить курс'}
                 </Button>
+                {submitError && <p role="alert">{submitError}</p>}
                 {accessToken && <CourseSalesControl courseId={id} token={accessToken} />}
                 <AiPromptAction mode="edit" entity="contest"
                     context={{ contest: { id, title, description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) } }}

@@ -176,11 +176,17 @@ it('updates the contest and exposes the shared task editor', async () => {
   render(<EditContestPage />)
   const title = await screen.findByRole('textbox', { name: 'Введите название курса' })
   fireEvent.change(title, { target: { value: 'Обновлённый курс' } })
+  const [authorizedOnly, , active] = screen.getAllByRole('checkbox')
+  fireEvent.click(authorizedOnly)
+  fireEvent.click(active)
   expect((await screen.findByRole('link', { name: 'Регистры' })).getAttribute('href')).toBe('/tasks/theory/edit')
   fireEvent.click(screen.getByRole('button', { name: 'Изменить курс' }))
   await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
   const put = request.mock.calls.find(([, options]) => options?.method === 'PUT')
-  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ title: 'Обновлённый курс' })
+  expect(put?.[1]?.headers).toMatchObject({ Authorization: 'Bearer token' })
+  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({
+    title: 'Обновлённый курс', authorized_only: true, is_active: false,
+  })
 })
 
 it('shows personal scores grouped by contest', async () => {
