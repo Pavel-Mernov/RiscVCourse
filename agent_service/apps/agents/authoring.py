@@ -52,7 +52,7 @@ class Task(StrictModel):
     name: str = Field(min_length=1, max_length=255)
     text: str = Field(min_length=1, max_length=12000)
     number_in_contest: int | None = Field(default=None, ge=1)
-    answer_type: Literal["theory", "choice", "multichoice", "text", "code"]
+    answer_type: Literal["choice", "text", "code"] | None = None
     task_data: TaskData | None = None
 
     @model_validator(mode="after")
@@ -60,19 +60,18 @@ class Task(StrictModel):
         if not self.name.strip() or not self.text.strip():
             raise ValueError("Empty task")
         data = self.task_data
-        if self.answer_type == "theory":
+        if self.answer_type is None:
+            self.task_data = None
             return self
         if data is None:
             raise ValueError("Task data is required")
-        if self.answer_type == "choice" and (
-            not data.answers or not all(isinstance(answer, str) for answer in data.answers)
-            or data.correct_answer is None or not 0 <= data.correct_answer < len(data.answers)
-        ):
-            raise ValueError("Invalid choice answers")
-        if self.answer_type == "multichoice" and (
-            not data.answers or not all(isinstance(answer, ChoiceOption) for answer in data.answers)
-        ):
-            raise ValueError("Invalid multiple-choice answers")
+        if self.answer_type == "choice":
+            single = (data.answers and all(isinstance(answer, str) for answer in data.answers)
+                      and data.correct_answer is not None and 0 <= data.correct_answer < len(data.answers))
+            multiple = (data.answers and all(isinstance(answer, ChoiceOption) for answer in data.answers)
+                        and any(answer.is_correct for answer in data.answers))
+            if not single and not multiple:
+                raise ValueError("Invalid choice answers")
         if self.answer_type == "text" and not data.correct_answers:
             raise ValueError("Expected answers are required")
         return self
@@ -175,7 +174,9 @@ async def generate(schema, payload):
                 {"role": "system", "content": (
                     "Generate an educational draft from the teacher request. Return only a single JSON object "
                     "matching the supplied output_schema and the structure of output_example. "
-                    "Use only keys defined in the schema, including inside each task. "
+                    "Use only keys defined in the schema, including inside each task. A theory task must omit "
+                    "answer_type and task_data. Use answer_type choice for both single and multiple choice; "
+                    "multiple-choice answers are objects with answer and is_correct. "
                     "For a contest with tasks, put all contest fields and the tasks array at the root. "
                     "For Contest or ContestWithTasks, always return a non-empty title. When creating a "
                     "contest without a title, invent a short, specific title based on the prompt and tasks. "

@@ -9,7 +9,8 @@ export async function getTests(taskId?: string): Promise<TaskTest[]> {
     { projection: { _id: 0, id: 1, 'task_data.tests': 1 } },
   ).toArray()
   return documents.flatMap(task =>
-    ((task.task_data as CodeData).tests ?? []).map(test => ({ ...test, task_id: task.id })),
+    ((('task_data' in task ? task.task_data : undefined) as CodeData | undefined)?.tests ?? [])
+      .map(test => ({ ...test, task_id: task.id })),
   )
 }
 

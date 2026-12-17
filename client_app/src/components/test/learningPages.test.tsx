@@ -153,7 +153,40 @@ it('creates a task through the contest authoring form', async () => {
   await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
   const post = request.mock.calls.find(([, options]) => options?.method === 'POST')
   expect(post?.[0]).toBe('https://contests.test/contests/intro/tasks')
-  expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ name: 'Новая задача', text: 'Условие', answer_type: 'theory' })
+  const body = JSON.parse(String(post?.[1]?.body))
+  expect(body).toMatchObject({ name: 'Новая задача', text: 'Условие' })
+  expect(body).not.toHaveProperty('answer_type')
+})
+
+it('keeps single and multiple choice as separate create options', async () => {
+  state.signedIn = state.teacher = true
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(course)))
+  render(<CreateTaskPage />)
+  const selector = await screen.findByRole('combobox', { name: 'Выберите тип задачи' })
+  fireEvent.mouseDown(selector)
+  expect(await screen.findByRole('option', { name: 'Выбор одного ответа' })).toBeTruthy()
+  expect(screen.getByRole('option', { name: 'Выбор нескольких ответов' })).toBeTruthy()
+})
+
+it('sends multiple choice through the shared choice API type', async () => {
+  state.signedIn = state.teacher = true
+  const request = vi.fn(async (_url: string, options?: RequestInit) =>
+    options?.method === 'POST' ? Response.json({ id: 'multi-task' }) : Response.json(course))
+  vi.stubGlobal('fetch', request)
+  render(<CreateTaskPage />)
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Введите название задачи' }), { target: { value: 'Несколько' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите текст задачи' }), { target: { value: 'Выберите ответы' } })
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Выберите тип задачи' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'Выбор нескольких ответов' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Введите ответ' }), { target: { value: 'Вариант A' } })
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить задачу' }))
+  await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))
+
+  const post = request.mock.calls.find(([, options]) => options?.method === 'POST')
+  const body = JSON.parse(String(post?.[1]?.body))
+  expect(body.answer_type).toBe('choice')
+  expect(body.task_data.answers).toEqual([{ answer: 'Вариант A', is_correct: true }])
 })
 
 it('loads and saves changes to a task', async () => {
@@ -167,6 +200,10 @@ it('loads and saves changes to a task', async () => {
   render(<EditTaskPage />)
   const title = await screen.findByRole('textbox', { name: 'Введите название задачи' })
   expect((title as HTMLInputElement).value).toBe('Регистры')
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Выберите тип задачи' }))
+  expect(await screen.findByRole('option', { name: 'Выбор одного ответа' })).toBeTruthy()
+  expect(screen.getByRole('option', { name: 'Выбор нескольких ответов' })).toBeTruthy()
+  fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
   fireEvent.change(title, { target: { value: 'Регистры процессора' } })
   fireEvent.click(screen.getByRole('button', { name: 'Сохранить Изменения' }))
   await waitFor(() => expect(state.push).toHaveBeenCalledWith(-1))

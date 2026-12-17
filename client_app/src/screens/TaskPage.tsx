@@ -17,8 +17,9 @@ import { useServerConnection } from '../context/ServerConnectionContext'
 import type { ChoiceAnswers, CodeData, Contest, MultichoiceAnswer, MultichoiceAnswers, Task, Test, TextAnswer } from '../types/types'
 
 type ViewTask = Omit<Task, 'answer_type' | 'task_data'> & (
-  | { answer_type: 'theory'; task_data?: undefined }
-  | { answer_type: 'choice'; task_data?: Pick<ChoiceAnswers, 'answers' | 'points'> }
+  | { answer_type?: null; task_data?: undefined }
+  | { answer_type: 'choice'; task_data?: Pick<ChoiceAnswers, 'answers' | 'points'> |
+      (Pick<MultichoiceAnswers, 'points'> & { answers: Pick<MultichoiceAnswer, 'answer'>[] }) }
   | { answer_type: 'multichoice'; task_data?: Pick<MultichoiceAnswers, 'points'> & { answers: Pick<MultichoiceAnswer, 'answer'>[] } }
   | { answer_type: 'text'; task_data?: Pick<TextAnswer, 'attempts' | 'points'> }
   | { answer_type: 'code'; task_data?: CodeData & { tests?: Test[] } }
@@ -108,6 +109,8 @@ export default function TaskPage() {
 
   const { deadline } = course
   const { name, number_in_contest: number, task_data: data, answer_type: type } = task
+  const multipleChoice = type === 'choice' && data && 'answers' in data &&
+    Array.isArray(data.answers) && typeof data.answers[0] === 'object'
 
   return (
     <section className="frame content lesson-page">
@@ -127,10 +130,12 @@ export default function TaskPage() {
             </Button>
           )}
           <UrlText>{task.text}</UrlText>
-          {type === 'choice' && data &&
-            <ChoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
-          {type === 'multichoice' && data &&
-            <MultichoiceTaskView deadline={deadline} taskId={id} taskName={name} taskData={data} />}
+          {type === 'choice' && data && !multipleChoice &&
+            <ChoiceTaskView deadline={deadline} taskId={id} taskName={name}
+              taskData={data as Pick<ChoiceAnswers, 'answers' | 'points'>} />}
+          {((type === 'choice' && multipleChoice) || type === 'multichoice') && data &&
+            <MultichoiceTaskView deadline={deadline} taskId={id} taskName={name}
+              taskData={data as Pick<MultichoiceAnswers, 'points'> & { answers: Pick<MultichoiceAnswer, 'answer'>[] }} />}
           {type === 'text' && data &&
             <TextAnswersTaskView taskId={id} taskName={name} taskData={data} />}
           {type === 'code' && data &&
@@ -140,7 +145,7 @@ export default function TaskPage() {
           <TaskTutor key={`${task.id}:${signedIn ? 'signed-in' : 'guest'}`} taskId={task.id}
             token={signedIn ? accessToken : undefined} draft={tutorDraft?.taskId === task.id ? tutorDraft : undefined}
             initialQuestion={needsCoach ? 'У меня несколько неудачных попыток. Что проверить первым в этой задаче?' : undefined} />
-          <StudyHints key={task.id} type={type} />
+          <StudyHints key={task.id} type={type ?? undefined} />
         </aside>
       </div>
     </section>

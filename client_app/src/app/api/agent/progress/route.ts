@@ -45,8 +45,8 @@ export async function POST(request: Request) {
     const submissionApi = process.env.AGENT_SUBMISSION_API ?? 'https://submission.riscvcourse.ru/api'
     const response = await fetch(`${contestApi}/contests/${contestId}/tasks`, authenticated)
     if (!response.ok) return error('Не удалось получить задания курса.', response.status)
-    const tasks: { id: string; answer_type: string }[] = await response.json()
-    const assignedTasks = tasks.filter(task => task.answer_type !== 'theory')
+    const tasks: { id: string; answer_type?: string | null }[] = await response.json()
+    const assignedTasks = tasks.filter(task => task.answer_type && task.answer_type !== 'theory')
     if (!assignedTasks.length) return error('В курсе нет заданий с проверкой.', 422)
     if (assignedTasks.length > 100) return error('Курс слишком большой для запроса рекомендации.', 422)
 

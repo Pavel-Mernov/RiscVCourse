@@ -199,24 +199,24 @@ components:
         is_active: {"type":"boolean"}
     Task:
       type: "object"
-      required: ["id","contest_id","name","text","answer_type"]
+      required: ["id","contest_id","name","text"]
       properties:
         id: {"type":"string"}
         contest_id: {"type":"string"}
         name: {"type":"string"}
         number_in_contest: {"type":"number","minimum":0}
         text: {"type":"string"}
-        answer_type: {"type":"string","enum":["theory","choice","multichoice","text","code"]}
+        answer_type: {"type":"string","enum":["choice","text","code"],"description":"Отсутствует у теоретической задачи. Choice используется для одного или нескольких правильных ответов."}
         task_data:
           anyOf: [{"$ref":"#/components/schemas/ChoiceData"},{"$ref":"#/components/schemas/MultichoiceData"},{"$ref":"#/components/schemas/TextData"},{"$ref":"#/components/schemas/CodeData"}]
     TaskCreate:
       type: "object"
-      required: ["name","text","answer_type"]
+      required: ["name","text"]
       properties:
         name: {"type":"string"}
         number_in_contest: {"type":"number","minimum":0}
         text: {"type":"string"}
-        answer_type: {"type":"string","enum":["theory","choice","multichoice","text","code"]}
+        answer_type: {"type":"string","enum":["choice","text","code"],"description":"Не передавайте для теоретической задачи."}
         task_data:
           anyOf: [{"$ref":"#/components/schemas/ChoiceData"},{"$ref":"#/components/schemas/MultichoiceData"},{"$ref":"#/components/schemas/TextData"},{"$ref":"#/components/schemas/CodeData"}]
     TaskUpdate:
@@ -225,7 +225,7 @@ components:
         name: {"type":"string"}
         number_in_contest: {"type":"number","minimum":0}
         text: {"type":"string"}
-        answer_type: {"type":"string","enum":["theory","choice","multichoice","text","code"]}
+        answer_type: {"type":"string","nullable":true,"enum":["choice","text","code"],"description":"Передайте null, чтобы преобразовать задачу в теоретическую."}
         task_data:
           anyOf: [{"$ref":"#/components/schemas/ChoiceData"},{"$ref":"#/components/schemas/MultichoiceData"},{"$ref":"#/components/schemas/TextData"},{"$ref":"#/components/schemas/CodeData"}]
     ChoiceData:

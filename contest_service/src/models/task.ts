@@ -1,6 +1,4 @@
 
-export type AnswerType = 'theory' | 'choice' | 'multichoice' | 'text' | 'code'
-
 export interface ChoiceAnswers {
   correct_answer : number, // индекс правильного ответа
   answers : string[], // все ответы
@@ -10,7 +8,7 @@ export interface ChoiceAnswers {
 
 
 
-interface MultichoiceAnswers {
+export interface MultichoiceAnswers {
   answers : { 
     answer : string,
     is_correct : boolean } [],
@@ -45,16 +43,31 @@ export interface TextAnswer {
   attempts?: number
 }
 
-export interface Task {
+export type Task = {
   id: string
   contest_id: string
   name: string
   number_in_contest?: number
   learning_topic?: string
   text: string
-  answer_type: AnswerType
-  
-  task_data ?: ChoiceAnswers | MultichoiceAnswers | CodeData | TextAnswer
-}
+} & (
+  {
+    answer_type ?: null
+  } |
+  {
+    answer_type: 'choice'
+    task_data : ChoiceAnswers | MultichoiceAnswers
+  } |
+  {
+    answer_type: 'text'
+    task_data : TextAnswer
+  } |
+  {
+    answer_type: 'code'
+    task_data : CodeData
+  }
+)
 
-export interface TaskCreate extends Omit<Task, 'id' | 'contest_id'> {}
+export type TaskCreate = Task extends infer T
+  ? T extends Task ? Omit<T, 'id' | 'contest_id'> : never
+  : never

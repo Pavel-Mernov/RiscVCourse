@@ -223,8 +223,12 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                             text,
                             number_in_contest,
                             ...(learningTopic && { learning_topic: learningTopic }),
-                            answer_type,
-                            task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
+                            ...(answer_type === 'theory' ? {} : {
+                                answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
+                            }),
+                            ...(answer_type === 'theory' ? {} : {
+                                task_data: taskAnswers[answer_type as Exclude<AnswerType, 'theory'>],
+                            }),
                         }
                         const draftTests = answer_type === 'code' ? tests : []
                         if (onDraft) {
@@ -423,7 +427,10 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                 </Button>
                 <AiPromptAction mode="create" entity="task"
                     context={{ task: {
-                        name, text, number_in_contest, answer_type, contest_id: contestId,
+                        name, text, number_in_contest, contest_id: contestId,
+                        ...(answer_type === 'theory' ? {} : {
+                            answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
+                        }),
                         task_data: answer_type === 'theory' ? undefined : answer_type === 'code'
                             ? { ...taskAnswers.code, tests } : taskAnswers[answer_type],
                     } }}
@@ -433,8 +440,11 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                         setName(task.name)
                         setText(task.text)
                         setNumberInContest(task.number_in_contest)
-                        setAnswerType(task.answer_type)
-                        if (task.answer_type !== 'theory') setTaskAnswers({ ...taskAnswers, [task.answer_type]: data })
+                        const generatedType = task.answer_type === 'choice' && 'answers' in data &&
+                            Array.isArray(data.answers) && typeof data.answers[0] === 'object'
+                            ? 'multichoice' : task.answer_type ?? 'theory'
+                        setAnswerType(generatedType)
+                        if (generatedType !== 'theory') setTaskAnswers({ ...taskAnswers, [generatedType]: data })
                         if (generatedTests) setTests(generatedTests.map(({ input, expected_output }) => ({ input, expected_output })))
                         return () => {
                             setName(name)

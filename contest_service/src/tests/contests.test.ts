@@ -352,22 +352,19 @@ describe('DELETE /contests/:contestId', () => {
         id: 't1', 
         contest_id: '10',
         name: '',
-        text: '',
-        answer_type: 'theory'
+        text: ''
       },
       {
         id: 't2',
         contest_id: '10',
         name: '',
-        text: '',
-        answer_type: 'theory'
+        text: ''
       },
       {
         id: 't3',
         contest_id: '999',
         name: '',
-        text: '',
-        answer_type: 'theory'
+        text: ''
       } // не из этого курса
     ])
 
@@ -441,21 +438,18 @@ describe('DELETE /contests/:contestId', () => {
         id: 't1', 
         contest_id: '10',
         name: '',
-        text: '',
-        answer_type: 'theory' as const
+        text: ''
       },
       {
         id: 't2', contest_id: '10',
         name: '',
-        text: '',
-        answer_type: 'theory' as const
+        text: ''
       },
       /*
       {
         id: 't3', contest_id: '20',
         name: '',
-        text: '',
-        answer_type: 'theory' as const
+        text: ''
       }
         */
     ]
@@ -537,8 +531,7 @@ describe('POST contests/:id/tasks', () => {
     expect(rest).toEqual({
       contest_id: '1',
       name: 'Task A',
-      text: 'Read this',
-      answer_type: 'theory'
+      text: 'Read this'
     })
   })
 
@@ -565,9 +558,9 @@ describe('POST contests/:id/tasks', () => {
       contest_id: '1',
       name: 'Task A',
       number_in_contest: 3,
-      text: 'Read this',
-      answer_type: 'theory'
+      text: 'Read this'
     }))
+    expect(res.body).not.toHaveProperty('answer_type')
   })
 
 
@@ -642,7 +635,7 @@ describe('POST contests/:id/tasks', () => {
   })
 
 
-  test('should return 400 when answer_type is missing', async () => {
+  test('should create theory when answer_type is missing', async () => {
     mockedGetContests.mockResolvedValue([{
       id: '1',
       title: '',
@@ -656,9 +649,9 @@ describe('POST contests/:id/tasks', () => {
       text: 'Text'
     })
 
-    expect(res.status).toBe(400)
-    expect(res.body.error)
-      .toBe('Task answer type is required. Answer type should be equal to either: \'code\', \'theory\', \'text\', \'choice\' or \'multichoice\'')
+    expect(res.status).toBe(201)
+    expect(res.body).not.toHaveProperty('answer_type')
+    expect(res.body).not.toHaveProperty('task_data')
   })
 
 
@@ -748,8 +741,9 @@ describe('POST contests/:id/tasks', () => {
     }]) 
 
       const mockTasks = [
-        { id: '1', contest_id : '1', name: 'A', text: 'T', answer_type: 'theory' as const },
-        { id: '2', contest_id : '1', name: 'B', text: 'U', answer_type: 'choice' as const }
+        { id: '1', contest_id : '1', name: 'A', text: 'T' },
+        { id: '2', contest_id : '1', name: 'B', text: 'U', answer_type: 'choice' as const,
+          task_data: { answers: ['A'], correct_answer: 0 } }
       ]
       
       mockedGetTasks.mockResolvedValue(mockTasks)
@@ -820,7 +814,7 @@ describe('POST contests/:id/tasks', () => {
         id: 'assembly', title: 'Assembly', canWrite: ['author@example.com'], is_active: true, paid_access: true,
       }])
       mockedGetTasks.mockResolvedValue([{
-        id: 'lesson', contest_id: 'assembly', name: 'Lesson', text: 'Course content', answer_type: 'theory',
+        id: 'lesson', contest_id: 'assembly', name: 'Lesson', text: 'Course content',
       }])
       jest.mocked(verifyToken).mockResolvedValue({ realm_access: { roles: ['student'] } })
       const env = jest.replaceProperty(process, 'env', { ...process.env, AGENT_API_UPSTREAM: 'http://bravo-api:8000' })
@@ -875,7 +869,7 @@ describe('PUT /tasks/:taskId', () => {
   })
 
   test('должен обновить задачу и вернуть 200', async () => {
-    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '', answer_type: 'theory' as const }
+    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '' }
 
     mockedGetTasks.mockResolvedValue([existingTask])
     mockedUpdateTask.mockResolvedValue()
@@ -895,7 +889,7 @@ describe('PUT /tasks/:taskId', () => {
   })
 
   test('should update number_in_contest to a non-negative number', async () => {
-    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '', answer_type: 'theory' as const }
+    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '' }
 
     mockedGetTasks.mockResolvedValue([existingTask])
     mockedUpdateTask.mockResolvedValue()
@@ -932,7 +926,7 @@ describe('PUT /tasks/:taskId', () => {
     ['negative', -1],
     ['string', '1']
   ])('should return 400 when PUT number_in_contest is %s', async (_, number_in_contest) => {
-    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '', answer_type: 'theory' as const }
+    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '' }
 
     mockedGetTasks.mockResolvedValue([existingTask])
 
@@ -946,7 +940,7 @@ describe('PUT /tasks/:taskId', () => {
   })
 
   test('должен вернуть 500 если updateTask бросает ошибку', async () => {
-    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '', answer_type: 'theory' as const }
+    const existingTask = { id: '1', name: 'Old', contest_id: '1', text: '' }
     
     mockedGetTasks.mockResolvedValue([existingTask])
     mockedUpdateTask.mockRejectedValue(new Error('Update failed'))
@@ -971,7 +965,8 @@ describe('DELETE /tasks/:taskId', () => {
   })
 
   test('Удаляет задачу и возвращает 204', async () => {
-    const tasks = [{ id: '1', name: 'A', text: '', contest_id : '1', answer_type : 'choice' as const }]
+    const tasks = [{ id: '1', name: 'A', text: '', contest_id : '1', answer_type : 'choice' as const,
+      task_data: { answers: ['A'], correct_answer: 0 } }]
 
     const tests = [
         { 
@@ -1024,7 +1019,8 @@ describe('DELETE /tasks/:taskId', () => {
   })
 
   test('Возвращает 500 если deleteTask выбрасывает ошибку', async () => {
-    const tasks = [{ id: '1', name: 'A', text: '', contest_id : '1', answer_type : 'choice' as const }]
+    const tasks = [{ id: '1', name: 'A', text: '', contest_id : '1', answer_type : 'choice' as const,
+      task_data: { answers: ['A'], correct_answer: 0 } }]
     mockedGetTasks.mockResolvedValue(tasks)
     mockedDeleteTask.mockRejectedValue(new Error('Deletion failed'))
 
@@ -1047,7 +1043,8 @@ describe('GET /tasks/:taskId/tests', () => {
   })
 
   test('Возвращает 200 и список тестов для задачи', async () => {
-    const task = { id: '1', name: 'A', text : '', answer_type : 'text' as const, contest_id : '1' }
+    const task = { id: '1', name: 'A', text : '', answer_type : 'text' as const, contest_id : '1',
+      task_data: { correct_answers: ['A'] } }
     const tasks = [task]
     const tests = [
       { id: 't1', task_id: '1', input: '1', expected_output: '2' },
@@ -1084,7 +1081,7 @@ describe('GET /tasks/:taskId/tests', () => {
   })
 
   test('Возвращает 200 если тестов нет (пустой список)', async () => {
-    const task = { id: '1', name: 'A', text : '', contest_id : '1', answer_type : 'theory' as const }
+    const task = { id: '1', name: 'A', text : '', contest_id : '1' }
     mockedGetTasks.mockResolvedValue([task])
     mockedGetTests.mockResolvedValue([])
 
@@ -1115,8 +1112,7 @@ describe('POST /tasks/:taskId/tests', () => {
       id: taskId, 
       contest_id: '1',
       name: 'Task1',
-      text: 'Task1 text1',
-      answer_type: 'theory'
+      text: 'Task1 text1'
     }])
     mockedCreateTest.mockResolvedValue()
 

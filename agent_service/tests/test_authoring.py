@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from rest_framework.test import APIRequestFactory
 
@@ -55,7 +57,7 @@ def test_attachment_accepts_one_megabyte_and_rejects_more(settings, monkeypatch)
     settings.DEEPSEEK_API_KEY = "test"
 
     async def generate(_schema, _payload):
-        return {"name": "Вопрос", "text": "Условие", "answer_type": "theory"}
+        return {"name": "Вопрос", "text": "Условие"}
 
     monkeypatch.setattr(authoring, "generate", generate)
     factory = APIRequestFactory()
@@ -104,3 +106,21 @@ def test_corrected_raw_result_is_validated_without_deepseek(settings):
 
     assert response.status_code == 200
     assert response.data["title"] == "Исправленный курс"
+
+
+def test_theory_omits_answer_type_and_task_data():
+    result = authoring.validate_result(authoring.Task, '{"name":"Теория","text":"Материал"}')
+
+    assert "answer_type" not in result
+    assert "task_data" not in result
+
+
+def test_multiple_choice_uses_choice_answer_type():
+    result = authoring.validate_result(authoring.Task, json.dumps({
+        "name": "Выберите", "text": "Несколько вариантов", "answer_type": "choice",
+        "task_data": {"answers": [
+            {"answer": "A", "is_correct": True}, {"answer": "B", "is_correct": False},
+        ]},
+    }))
+
+    assert result["answer_type"] == "choice"

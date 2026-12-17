@@ -31,7 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }
     if (!taskResponse.ok) return error('Сервис заданий временно недоступен.', 503)
     const task = await taskResponse.json()
-    if (task.id !== id || typeof task.text !== 'string' || typeof task.name !== 'string' || typeof task.answer_type !== 'string') {
+    if (task.id !== id || typeof task.text !== 'string' || typeof task.name !== 'string' ||
+        (task.answer_type != null && typeof task.answer_type !== 'string')) {
       return error('Не удалось получить условие задания.', 502)
     }
     const response = await fetch(new URL('api/internal/task-tutor/', upstream.replace(/\/?$/, '/')), {
@@ -40,7 +41,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       body: JSON.stringify({
         question: input.question, code: input.code, language: input.language, verdict: input.verdict,
         previous_question: input.previous_question, previous_hint: input.previous_hint,
-        task: { title: task.name.slice(0, 240), statement: task.text.slice(0, 6500), type: task.answer_type },
+        task: {
+          title: task.name.slice(0, 240), statement: task.text.slice(0, 6500),
+          ...(task.answer_type ? { type: task.answer_type } : {}),
+        },
       }),
     })
     return NextResponse.json(await response.json(), { status: response.status, headers: { 'Cache-Control': 'no-store' } })

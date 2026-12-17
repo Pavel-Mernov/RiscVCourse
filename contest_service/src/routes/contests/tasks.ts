@@ -14,6 +14,26 @@ const router = Router()
 const validTopic = (value: unknown) => value === undefined || value === '' ||
   (typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(value))
 
+type LegacyTaskInput = Partial<Omit<TaskCreate, 'answer_type'>> & {
+  name?: string
+  text?: string
+  number_in_contest?: number
+  learning_topic?: string
+  answer_type?: string | null
+  task_data?: unknown
+}
+
+function normalizeTaskInput(input: LegacyTaskInput) {
+  const normalized = { ...input } as Record<string, unknown>
+  if (input.answer_type === undefined || input.answer_type === null || input.answer_type === 'theory') {
+    delete normalized.answer_type
+    delete normalized.task_data
+  } else if (input.answer_type === 'multichoice') {
+    normalized.answer_type = 'choice'
+  }
+  return normalized
+}
+
 async function canViewContest(contest: Contest, req: Request, res: Response) {
   res.set('Cache-Control', 'private, no-store')
   if (contest.is_active && !contest.authorized_only && !contest.paid_access) return true
@@ -62,16 +82,17 @@ async function canViewContest(contest: Contest, req: Request, res: Response) {
 }
 
 async function toViewTask(task: Task) {
-  const { id, contest_id, name, number_in_contest, text, answer_type, task_data } = task
+  const { id, contest_id, name, number_in_contest, text, answer_type } = task
+  const task_data = 'task_data' in task ? task.task_data : undefined
   const view = { id, contest_id, name, number_in_contest, text, answer_type }
-  if (!task_data || answer_type === 'theory') return view
+  if (!task_data || !answer_type) return view
 
   const scoring = { points: task_data.points, attempts: task_data.attempts }
-  if (answer_type === 'choice' && 'correct_answer' in task_data) {
-    return { ...view, task_data: { ...scoring, answers: task_data.answers } }
-  }
-  if (answer_type === 'multichoice' && 'answers' in task_data && !('correct_answer' in task_data)) {
-    return { ...view, task_data: { ...scoring, answers: task_data.answers.map(({ answer }) => ({ answer })) } }
+  if (answer_type === 'choice' && 'answers' in task_data) {
+    const answers = 'correct_answer' in task_data
+      ? task_data.answers
+      : task_data.answers.map(({ answer }) => ({ answer }))
+    return { ...view, task_data: { ...scoring, answers } }
   }
   if (answer_type === 'text') return { ...view, task_data: scoring }
   if (answer_type === 'code' && !('answers' in task_data) && !('correct_answers' in task_data)) {
@@ -90,7 +111,8 @@ router.get('/internal/tasks/:taskId', authenticateInternal, async (req, res) => 
     const tests = task.answer_type === 'code'
       ? (await getTests()).filter(test => test.task_id === task.id)
       : undefined
-    res.status(200).json(tests ? { ...task, task_data: { ...task.task_data, tests } } : task)
+    const taskData = 'task_data' in task ? task.task_data : undefined
+    res.status(200).json(tests ? { ...task, task_data: { ...taskData, tests } } : task)
   } catch (error) {
     logger.error(`GET /internal/tasks/${req.params.taskId}. ${(error as Error).message}`)
     res.status(500).json({ error: 'Failed to read task' })
@@ -150,7 +172,7 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
     return res.status(404).json({ error })
   }
 
-  const body: TaskCreate = req.body
+  const body = req.body as LegacyTaskInput
 
   const requestWithBody = requestString + '. Body: ' + JSON.stringify(body)
 
@@ -170,9 +192,10 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
     return res.status(400).json({ error })
   }
 
-  if (!body.answer_type || body.answer_type.trim() == '' ||
-      !['code', 'theory', 'choice', 'multichoice', 'text'].includes(body.answer_type)) {
-        const error = 'Task answer type is required. Answer type should be equal to either: \'code\', \'theory\', \'text\', \'choice\' or \'multichoice\''
+  if (body.answer_type !== undefined && body.answer_type !== null &&
+      (typeof body.answer_type !== 'string' || body.answer_type.trim() === '' ||
+       !['code', 'theory', 'choice', 'multichoice', 'text'].includes(body.answer_type))) {
+        const error = 'Task answer type should be omitted for theory or equal to either: \'code\', \'text\' or \'choice\''
 
         logger.error(requestString + '. Answer type: ' + body.answer_type + '. ' + error)
         return res.status(400).json({ error })
@@ -188,7 +211,7 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
   }
 
   if (!validTopic(body.learning_topic)) return res.status(400).json({ error: 'Invalid learning topic' })
-  const task: Task = { ...body, id: uuid(), contest_id: contestId }
+  const task = { ...normalizeTaskInput(body), id: uuid(), contest_id: contestId } as Task
 
   await createTask(task)
 
@@ -229,7 +252,8 @@ router.get('/tasks/:taskId/teacher', authenticateTeacher, async (req, res) => {
     }
     if (task.answer_type !== 'code') return res.json(task)
     const tests = (await getTests(task.id)).map(({ id, input, expected_output }) => ({ id, input, expected_output }))
-    res.json({ ...task, task_data: { ...task.task_data, tests } })
+    const taskData = 'task_data' in task ? task.task_data : undefined
+    res.json({ ...task, task_data: { ...taskData, tests } })
   } catch (error) {
     logger.error(`GET task for editing: ${(error as Error).message}`)
     res.status(500).json({ error: 'Failed to read task' })
@@ -264,7 +288,15 @@ router.put('/tasks/:taskId', authenticateTeacher, async (req, res) => {
   }
 
   if (!validTopic(req.body.learning_topic)) return res.status(400).json({ error: 'Invalid learning topic' })
-  Object.assign(task, req.body, { id: taskId, contest_id: task.contest_id })
+  const input = req.body as LegacyTaskInput
+  const normalized = normalizeTaskInput(input)
+  const changingToTheory = Object.prototype.hasOwnProperty.call(input, 'answer_type') &&
+    (input.answer_type === undefined || input.answer_type === null || input.answer_type === 'theory')
+  Object.assign(task, normalized, { id: taskId, contest_id: task.contest_id })
+  if (changingToTheory) {
+    delete (task as Partial<Task>).answer_type
+    delete (task as Partial<Task> & { task_data?: unknown }).task_data
+  }
 
   try {
     await updateTask(task)

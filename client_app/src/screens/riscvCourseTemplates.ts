@@ -1,7 +1,7 @@
 import type { TaskDraft } from './CreateTaskPage'
 
 function lesson(number: number, topic: string, name: string, text: string): TaskDraft {
-  return { task: { name, text, number_in_contest: number, learning_topic: topic, answer_type: 'theory' }, tests: [] }
+  return { task: { name, text, number_in_contest: number, learning_topic: topic }, tests: [] }
 }
 
 function exercise(

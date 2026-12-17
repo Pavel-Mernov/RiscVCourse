@@ -159,7 +159,7 @@ it('loads an unpublished paid RISC-V course and saves its lessons and exercise c
     title: 'Память и массивы в RISC‑V', paid_access: true, authorized_only: true, is_active: false,
   })
   expect(posts.filter(({ url }) => url.endsWith('/tasks')).map(({ body }) => body.answer_type))
-    .toEqual(['theory', 'code', 'theory', 'code'])
+    .toEqual([undefined, 'code', undefined, 'code'])
   expect(posts.filter(({ url }) => url.endsWith('/tests'))).toHaveLength(6)
   expect(posts).toContainEqual({ url: 'https://contest.example/tasks/step-2/tests', body: { input: '0\n', expected_output: '0' } })
 })

@@ -38,7 +38,7 @@ interface TaskUpdate {
   learning_topic?: string
   text: string
   
-  answer_type: AnswerType
+  answer_type?: Exclude<AnswerType, 'theory'> | null
   
   task_data ?: CodeData | ChoiceAnswers | MultichoiceAnswers | TextAnswer
 }
@@ -197,9 +197,12 @@ export default () => {
 
                 await findContest(response.contest_id)
 
-                setAnswerType(response.answer_type || 'theory')
+                const loadedType = response.answer_type === 'choice' &&
+                    Array.isArray(response.task_data?.answers) && typeof response.task_data.answers[0] === 'object'
+                    ? 'multichoice' : response.answer_type || 'theory'
+                setAnswerType(loadedType)
 
-                setTaskAnswers({ ...taskAnswers, [response.answer_type] : response.task_data })
+                if (loadedType !== 'theory') setTaskAnswers({ ...taskAnswers, [loadedType] : response.task_data })
 
                 setTests(response.answer_type === 'code' ? response.task_data?.tests ?? [] : [])
 
@@ -271,10 +274,14 @@ export default () => {
                             name,
                             text,
                             contest_id,
-                            answer_type,
+                            ...(answer_type === 'theory' ? { answer_type: null } : {
+                                answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
+                            }),
                             number_in_contest,
                             learning_topic: learningTopic,
-                            task_data : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>]
+                            ...(answer_type === 'theory' ? {} : {
+                                task_data: taskAnswers[answer_type as Exclude<AnswerType, 'theory'>],
+                            }),
                         }
 
                         const url = `${contestApiUrl}/tasks/${id}`
@@ -553,7 +560,10 @@ export default () => {
                 </Button>
                 <AiPromptAction mode="edit" entity="task"
                     context={{ task: {
-                        id, contest_id, name, text, number_in_contest, answer_type,
+                        id, contest_id, name, text, number_in_contest,
+                        ...(answer_type === 'theory' ? {} : {
+                            answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
+                        }),
                         task_data: answer_type === 'theory' ? undefined : answer_type === 'code'
                             ? { ...taskAnswers.code, tests } : taskAnswers[answer_type],
                     } }}
@@ -563,9 +573,12 @@ export default () => {
                         setName(task.name)
                         setText(task.text)
                         setNumberInContest(task.number_in_contest)
-                        setAnswerType(task.answer_type)
-                        if (task.answer_type !== 'theory') setTaskAnswers({ ...taskAnswers, [task.answer_type]: data })
-                        if (generatedTests || task.answer_type !== 'code') {
+                        const generatedType = task.answer_type === 'choice' && 'answers' in data &&
+                            Array.isArray(data.answers) && typeof data.answers[0] === 'object'
+                            ? 'multichoice' : task.answer_type ?? 'theory'
+                        setAnswerType(generatedType)
+                        if (generatedType !== 'theory') setTaskAnswers({ ...taskAnswers, [generatedType]: data })
+                        if (generatedTests || generatedType !== 'code') {
                             const remainingIds = new Set(tests.flatMap(test => test.id ? [test.id] : []))
                             const nextTests = (generatedTests ?? []).map(({ id, input, expected_output }) => ({
                                 id: id && remainingIds.delete(id) ? id : undefined, input, expected_output,

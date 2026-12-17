@@ -23,7 +23,7 @@ class TutorRate(UserRateThrottle):
 class PublicTask(serializers.Serializer):
     title = serializers.CharField(max_length=240)
     statement = serializers.CharField(max_length=6500, allow_blank=True)
-    type = serializers.ChoiceField(choices=["theory", "code", "choice", "multichoice", "text"])
+    type = serializers.ChoiceField(choices=["code", "choice", "text"], required=False)
 
 
 class TutorRequest(serializers.Serializer):

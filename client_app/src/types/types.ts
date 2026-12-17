@@ -83,7 +83,7 @@ export interface TaskCreate {
   learning_topic?: string
   text: string
   
-  answer_type: AnswerType
+  answer_type?: AnswerType | null
   
   task_data ?: CodeData | ChoiceAnswers | MultichoiceAnswers | TextAnswer
 }

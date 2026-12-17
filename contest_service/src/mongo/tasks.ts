@@ -10,9 +10,12 @@ export async function createTask(task: Task) {
 }
 
 export async function updateTask(task: Task) {
-  const { task_data, ...fields } = task
+  const { task_data, answer_type, ...fields } = task as Task & { task_data?: unknown }
   if (task_data === undefined) {
-    await tasks.updateOne({ id: task.id }, { $set: fields })
+    await tasks.updateOne(
+      { id: task.id },
+      { $set: fields, $unset: { answer_type: '', task_data: '' } },
+    )
     return
   }
 
@@ -27,7 +30,10 @@ export async function updateTask(task: Task) {
     : { $literal: task_data }
 
   await tasks.updateOne({ id: task.id }, [
-    { $set: { ...Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, { $literal: value }])), task_data: data } },
+    { $set: {
+      ...Object.fromEntries(Object.entries({ ...fields, answer_type }).map(([key, value]) => [key, { $literal: value }])),
+      task_data: data,
+    } },
   ])
 }
 

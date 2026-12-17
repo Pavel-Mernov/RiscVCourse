@@ -232,7 +232,11 @@ function CreateContestForm({ token }: { token: string }) {
                 let serverId = draft.serverId
                 let remainingTests = draft.tests
                 if (!serverId) {
-                    const response = await post(`${contestPath}/tasks`, { ...draft.task, contest_id: contestId })
+                    const { answer_type, task_data, ...theoryTask } = draft.task
+                    const taskPayload = !answer_type || answer_type === 'theory'
+                        ? theoryTask
+                        : { ...theoryTask, answer_type: answer_type === 'multichoice' ? 'choice' : answer_type, task_data }
+                    const response = await post(`${contestPath}/tasks`, { ...taskPayload, contest_id: contestId })
                     if (!response.ok) throw new Error(`Не удалось сохранить задачу «${draft.task.name}».`)
                     const result: { id?: string } = await response.json()
                     if (typeof result.id !== 'string' || !result.id) throw new Error('Сервер не вернул ID задачи.')
@@ -457,7 +461,9 @@ function CreateContestForm({ token }: { token: string }) {
                     context={{
                         contest: { title: title.trim(), description, number, authorized_only, is_active, deadline: toTimestampTz(deadline) },
                         tasks: draftTasks.map(({ task, tests }) => ({
-                            ...task, task_data: task.answer_type === 'code' ? { ...task.task_data, tests } : task.task_data,
+                            ...task,
+                            answer_type: task.answer_type === 'multichoice' ? 'choice' : task.answer_type,
+                            task_data: task.answer_type === 'code' ? { ...task.task_data, tests } : task.task_data,
                         })),
                     }}
                     apply={result => {
@@ -473,7 +479,10 @@ function CreateContestForm({ token }: { token: string }) {
                             const { tests = [], ...taskData } = task.task_data ?? {}
                             return { task: {
                                 name: task.name, text: task.text, number_in_contest: task.number_in_contest,
-                                answer_type: task.answer_type, task_data: task.answer_type === 'theory' ? undefined : taskData as TaskDraft['task']['task_data'],
+                                ...(task.answer_type && task.answer_type !== 'theory' ? {
+                                    answer_type: task.answer_type,
+                                    task_data: taskData as TaskDraft['task']['task_data'],
+                                } : {}),
                             }, tests: tests.map(({ input, expected_output }) => ({ input, expected_output })) }
                         })
                         const key = (entry: TaskDraft) => JSON.stringify([

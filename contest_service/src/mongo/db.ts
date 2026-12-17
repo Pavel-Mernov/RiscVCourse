@@ -25,6 +25,16 @@ export async function initDB() {
     ],
   )
   await tasks.createIndex({ id: 1 }, { unique: true })
+  // Task schema v2: theory is represented by a missing answer_type, while
+  // multiple-choice data is distinguished by its answer shape under choice.
+  await tasks.updateMany(
+    { answer_type: 'theory' } as never,
+    { $unset: { answer_type: '', task_data: '' } } as never,
+  )
+  await tasks.updateMany(
+    { answer_type: 'multichoice' } as never,
+    { $set: { answer_type: 'choice' } } as never,
+  )
   await tasks.createIndex({ contest_id: 1 })
   await tasks.createIndex({ 'task_data.tests.id': 1 })
 }

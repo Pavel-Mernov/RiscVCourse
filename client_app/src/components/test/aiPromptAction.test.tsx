@@ -84,7 +84,7 @@ it.each([
 
 it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
     const rawResult = '{"name":"Сумма","text":"Условие","answer_type":'
-    const corrected = '{"name":"Сумма","text":"Условие","answer_type":"theory"}'
+    const corrected = '{"name":"Сумма","text":"Условие"}'
     const apply = vi.fn(() => vi.fn())
     const request = vi.fn()
         .mockResolvedValueOnce(Response.json({
@@ -92,7 +92,7 @@ it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
             raw_result: rawResult,
             diagnostic: { message: 'EOF while parsing a value', line: 1, column: 49, offset: 48 },
         }, { status: 422 }))
-        .mockResolvedValueOnce(Response.json({ name: 'Сумма', text: 'Условие', answer_type: 'theory' }))
+        .mockResolvedValueOnce(Response.json({ name: 'Сумма', text: 'Условие' }))
     vi.stubGlobal('fetch', request)
     render(<AiPromptAction mode="create" entity="task" context={{}} apply={apply} />)
 
@@ -111,7 +111,7 @@ it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Принять' }))
 
     await waitFor(() => expect(apply).toHaveBeenCalledWith({
-        name: 'Сумма', text: 'Условие', answer_type: 'theory',
+        name: 'Сумма', text: 'Условие',
     }))
     expect(JSON.parse(String(request.mock.calls[1][1].body)).raw_result).toBe(corrected)
 })

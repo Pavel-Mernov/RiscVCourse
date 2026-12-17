@@ -41,7 +41,7 @@ it('accepts a one-megabyte attachment through the authoring proxy', async () => 
     vi.stubEnv('AGENT_CONTEST_API', 'http://contests.test/api')
     vi.stubGlobal('fetch', vi.fn()
         .mockResolvedValueOnce(new Response(null, { status: 204 }))
-        .mockResolvedValueOnce(Response.json({ name: 'Задача', text: 'Условие', answer_type: 'theory' })))
+        .mockResolvedValueOnce(Response.json({ name: 'Задача', text: 'Условие' })))
     const body = JSON.stringify({
         kind: 'task', mode: 'create', prompt: 'Создай задачу', context: {},
         attachment: { name: 'data.txt', text: 'a'.repeat(1024 * 1024) },
