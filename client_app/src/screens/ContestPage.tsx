@@ -41,7 +41,14 @@ export default function ContestPage() {
       if (!course.is_active && !teacher) return 'forbidden'
 
       const stepsResponse = await fetch(url + '/tasks', options)
-      if (stepsResponse.status === 401) return 'unauthorized'
+      if (stepsResponse.status === 401) {
+        // A signed-in student must not be sent back to login when the paid-access
+        // service rejects or cannot recognize the entitlement token.
+        if (signedIn && course.paid_access && course.is_active) {
+          return { course, steps: [], recent: null, locked: true }
+        }
+        return 'unauthorized'
+      }
       if (stepsResponse.status === 403 && course.paid_access && course.is_active) {
         return { course, steps: [], recent: null, locked: true }
       }

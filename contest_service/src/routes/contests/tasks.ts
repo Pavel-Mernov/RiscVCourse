@@ -44,12 +44,15 @@ async function canViewContest(contest: Contest, req: Request, res: Response) {
     return false
   }
   const roles = (user.realm_access as { roles?: string[] } | undefined)?.roles
+  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
+  if (contest.is_active && email && contest.canRead?.some(reader => reader.trim().toLowerCase() === email)) {
+    return true
+  }
   if (!contest.paid_access) {
     if (contest.is_active || roles?.includes('teacher')) return true
     res.status(403).json({ error: 'This contest is inactive' })
     return false
   }
-  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
   if (roles?.includes('teacher') && email && contest.canWrite?.some(writer => writer.trim().toLowerCase() === email)) return true
   if (!contest.is_active) {
     res.status(403).json({ error: 'This contest is inactive' })
@@ -70,7 +73,9 @@ async function canViewContest(contest: Contest, req: Request, res: Response) {
           return false
         }
       } else if (response.status === 401 || response.status === 403) {
-        res.status(response.status).json({ error: 'Course session could not be verified' })
+        // The course token was already verified above. An upstream denial means
+        // that paid access is absent, not that the browser session is signed out.
+        res.status(403).json({ error: 'Course purchase required' })
         return false
       }
     } catch {

@@ -824,6 +824,8 @@ describe('POST contests/:id/tasks', () => {
         expect(agent).not.toHaveBeenCalled()
         agent.mockResolvedValueOnce(Response.json({ course_id: 'assembly', allowed: false }))
         expect((await request(app).get('/tasks/lesson').set('Authorization', 'Bearer student')).status).toBe(403)
+        agent.mockResolvedValueOnce(new Response(null, { status: 401 }))
+        expect((await request(app).get('/contests/assembly/tasks').set('Authorization', 'Bearer student')).status).toBe(403)
         agent.mockResolvedValueOnce(Response.json({ course_id: 'other', allowed: true }))
         expect((await request(app).get('/tasks/lesson').set('Authorization', 'Bearer student')).status).toBe(503)
         agent.mockResolvedValueOnce(Response.json({ course_id: 'assembly', allowed: true }))
@@ -835,6 +837,28 @@ describe('POST contests/:id/tasks', () => {
       } finally {
         agent.mockRestore()
         env.restore()
+      }
+    })
+
+    test('grants an active paid course to a student added to canRead', async () => {
+      mockedGetContests.mockResolvedValue([{
+        id: 'assembly', title: 'Assembly', canRead: ['student@example.com'], canWrite: ['author@example.com'],
+        is_active: true, paid_access: true,
+      }])
+      mockedGetTasks.mockResolvedValue([{
+        id: 'lesson', contest_id: 'assembly', name: 'Lesson', text: 'Course content',
+      }])
+      jest.mocked(verifyToken).mockResolvedValue({
+        email: 'Student@Example.com', realm_access: { roles: ['student'] },
+      })
+      const agent = jest.spyOn(global, 'fetch')
+      try {
+        const program = await request(app).get('/contests/assembly/tasks').set('Authorization', 'Bearer student')
+        expect(program.status).toBe(200)
+        expect(program.body[0].id).toBe('lesson')
+        expect(agent).not.toHaveBeenCalled()
+      } finally {
+        agent.mockRestore()
       }
     })
 
