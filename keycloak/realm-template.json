@@ -5,6 +5,13 @@
   "duplicateEmailsAllowed": false,
   "verifyEmail": true,
   "emailTheme": "riscvcourse",
+  "loginTheme": "riscvcourse",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ru"],
+  "defaultLocale": "ru",
+  "browserSecurityHeaders": {
+    "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self' https://confirm.riscvcourse.ru; object-src 'none';"
+  },
   "smtpServer": {
     "host": "${KC_SMTP_HOST}",
     "port": "${KC_SMTP_PORT}",

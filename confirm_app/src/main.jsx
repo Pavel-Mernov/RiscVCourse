@@ -63,25 +63,54 @@ function getConfirmationUrl() {
   }
 }
 
+function SetPasswordForm({ action }) {
+  return (
+    <>
+      <p className="eyebrow">Восстановление пароля</p>
+      <h1 id="page-title">Новый пароль</h1>
+      <p className="description">Введите новый пароль дважды.</p>
+      <iframe className="password-frame" src={action} title="Форма установки нового пароля" />
+      <p className="hint">После сохранения вы перейдёте на страницу входа.</p>
+    </>
+  )
+}
+
 function App() {
   const params = new URLSearchParams(window.location.search)
   const isSuccess = params.get('status') === 'success'
   const isPasswordResetEmailSent = params.get('status') === 'password-reset-email-sent'
+  const isSetPassword = window.location.pathname.replace(/\/+$/, '') === '/set-password'
   const confirmationUrl = getConfirmationUrl()
   const hasAction = params.has('action')
+
+  useEffect(() => {
+    if (params.get('status') === 'password-reset-success') {
+      window.top.location.replace(`${MAIN_SITE_URL}/login`)
+    }
+  }, [])
 
   return (
     <>
       <Header />
       <main className="page-shell">
+      <img className="background-logo" src="/riscvcourse-logo.png" alt="" aria-hidden="true" />
 
       <section className="confirm-card" aria-labelledby="page-title">
         <div className="code-mark" aria-hidden="true">
           <span>✓</span>
-          <code>{isPasswordResetEmailSent ? 'password.reset' : 'email.verify'}</code>
+          <code>{isPasswordResetEmailSent || isSetPassword ? 'password.reset' : 'email.verify'}</code>
         </div>
 
-        {isPasswordResetEmailSent ? (
+        {isSetPassword && confirmationUrl ? (
+          <SetPasswordForm action={confirmationUrl} />
+        ) : isSetPassword ? (
+          <>
+            <p className="eyebrow error-label">Ссылка недействительна</p>
+            <h1 id="page-title">Не удалось продолжить</h1>
+            <p className="description">Запросите новое письмо для восстановления пароля.</p>
+            <a className="secondary-button" href={`${MAIN_SITE_URL}/login`}>Вернуться ко входу</a>
+          </>
+        ) : isPasswordResetEmailSent ? (
           <>
             <p className="eyebrow">Восстановление пароля</p>
             <h1 id="page-title">Проверьте почту</h1>
@@ -119,7 +148,7 @@ function App() {
         )}
       </section>
 
-      <p className="footer-note">Практический курс по архитектуре и ассемблеру RISC-V</p>
+      <p className="footer-note">Практический курс по архитектуре и ассемблеру RISC-V и другим языкам программирования</p>
       </main>
     </>
   )

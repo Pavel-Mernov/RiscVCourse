@@ -27,7 +27,7 @@ describe("forgotPassword (unit)", () => {
       expect.stringContaining("/users/user-id/execute-actions-email"),
       ["UPDATE_PASSWORD"],
       expect.objectContaining({
-        params: expect.objectContaining({ redirect_uri: "https://login.riscvcourse.ru/" }),
+        params: expect.objectContaining({ redirect_uri: expect.stringContaining("status=password-reset-success") }),
       }),
     );
     expect(res.status).toHaveBeenCalledWith(204);

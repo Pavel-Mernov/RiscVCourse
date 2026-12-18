@@ -1,0 +1,70 @@
+html, body, .login-pf, .login-pf body {
+  min-height: 100%;
+  background: transparent !important;
+  color: #18283b;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+#kc-header,
+.login-pf-brand,
+.pf-c-login__header,
+.pf-v5-c-login__header,
+.pf-v6-c-login__header {
+  display: none !important;
+}
+
+.login-pf-page,
+.pf-c-login,
+.pf-v5-c-login,
+.pf-v6-c-login,
+.pf-c-login__main,
+.pf-v5-c-login__main,
+.pf-v6-c-login__main {
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.card-pf,
+.pf-c-login__main-body,
+.pf-v5-c-login__main-body,
+.pf-v6-c-login__main-body {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 1rem !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+#kc-page-title {
+  color: #18283b;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+label { color: #18283b !important; font-weight: 700 !important; }
+input[type="password"], input[type="text"] {
+  min-height: 3rem;
+  border: 1px solid #8fa29b !important;
+  border-radius: .6rem !important;
+  color: #18283b !important;
+  background: #fff !important;
+}
+input:focus { outline: 3px solid #267e69 !important; outline-offset: 2px; }
+
+input[type="submit"],
+#kc-form-buttons .btn-primary,
+.pf-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-primary,
+.pf-v6-c-button.pf-m-primary {
+  min-height: 3rem;
+  border: 0 !important;
+  border-radius: .6rem !important;
+  color: #fff !important;
+  background: #136b5a !important;
+  font-weight: 800 !important;
+}
+input[type="submit"]:hover, #kc-form-buttons .btn-primary:hover { background: #0d5648 !important; }
+
+.alert-warning, .pf-c-alert, .pf-v5-c-alert, .pf-v6-c-alert { border-radius: .6rem; }

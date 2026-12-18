@@ -228,7 +228,7 @@ const forgotPassword: RequestHandler = async (req, res) => {
           params: {
             lifespan: 3600,
             client_id: CLIENT_ID,
-            redirect_uri: "https://login.riscvcourse.ru/",
+            redirect_uri: `${CONFIRM_APP_URL}/?status=password-reset-success`,
           },
         },
       );

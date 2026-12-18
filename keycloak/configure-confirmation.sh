@@ -12,7 +12,13 @@ until "$KCADM" config credentials \
   sleep 3
 done
 
-"$KCADM" update realms/riscvcourse -s emailTheme=riscvcourse
+"$KCADM" update realms/riscvcourse \
+  -s emailTheme=riscvcourse \
+  -s loginTheme=riscvcourse \
+  -s internationalizationEnabled=true \
+  -s 'supportedLocales=["ru"]' \
+  -s defaultLocale=ru \
+  -s "browserSecurityHeaders.contentSecurityPolicy=frame-src 'self'; frame-ancestors 'self' https://confirm.riscvcourse.ru; object-src 'none';"
 
 client_id="$($KCADM get clients -r riscvcourse -q clientId=riscvcourse-auth-service --fields id \
   | tr -d '\n' \

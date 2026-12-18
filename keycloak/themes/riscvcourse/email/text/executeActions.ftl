@@ -1,6 +1,6 @@
 <#if requiredActions?seq_contains("UPDATE_PASSWORD")>
 Для восстановления доступа к RiscVCourse задайте новый пароль. На открывшейся странице введите его дважды:
-${link}
+https://confirm.riscvcourse.ru/set-password?action=${link?url('UTF-8')}
 
 После сохранения вы вернётесь на страницу входа.
 <#else>
