@@ -184,11 +184,14 @@ function Students({ session, onAccessLost }: { session: Session; onAccessLost: (
     {groups.map(({ title, entries }) => <section className="mt-4 w-full max-w-[58rem] rounded-2xl border border-edge bg-white p-5" key={title}>
       <h2 className={heading}>{title}</h2>
       {entries.length === 0 ? <p>В этом списке пока нет студентов.</p> : <ul className="list-disc space-y-2.5 ps-5">
-        {entries.map(({ email, lastName, firstName }) => <li className="wrap-anywhere" key={email}>
-          <a className={link} href={`${site}/report?${new URLSearchParams({ userId: email })}`}>
-            {[lastName, firstName].filter(Boolean).join(' ') || email}
-          </a>
-        </li>)}
+        {entries.map(({ email, lastName, firstName }) => {
+          const name = [lastName, firstName].filter(Boolean).join(' ')
+          return <li className="wrap-anywhere" key={email}>
+            <a className={link} href={`${site}/report?${new URLSearchParams({ userId: email })}`}>
+              {name ? `${name} (${email})` : email}
+            </a>
+          </li>
+        })}
       </ul>}
     </section>)}
     <dialog className="m-auto w-[calc(100%_-_2rem)] max-w-lg rounded-2xl border border-edge bg-white p-5 text-ink backdrop:bg-ink/55" ref={dialog} aria-labelledby="dialog-title" onCancel={event => { if (saving) event.preventDefault() }}>

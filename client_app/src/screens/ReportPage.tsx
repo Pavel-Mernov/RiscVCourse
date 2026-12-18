@@ -16,6 +16,12 @@ export interface TaskDict {
     }
 }
 
+interface ReportUser {
+    email: string
+    firstName?: string
+    lastName?: string
+}
+
 export default function ReportPage() {
   
     const { getLogin, isUserValidTeacher, isTokenValid, accessToken } = useAuth()
@@ -23,6 +29,7 @@ export default function ReportPage() {
 
 
     const [pointsForAllTasks, setPointsForAllTasks] = useState<TaskDict | undefined | 'user not found'>(undefined)
+    const [reportUser, setReportUser] = useState<ReportUser | undefined>(undefined)
 
     const params = useSearchParams()
 
@@ -113,6 +120,7 @@ export default function ReportPage() {
                     setPointsForAllTasks('user not found')
                     return false
                 }
+                setReportUser(user as ReportUser)
                 return true
             })
 
@@ -179,6 +187,27 @@ export default function ReportPage() {
                         >
                         Отчёт об успеваемости пользователя
                     </Typography>
+                }
+                { reportUser && pointsForAllTasks !== 'user not found' &&
+                    <Stack spacing={0.75} alignItems='center' sx={{ width: '100%', mb: 2 }}>
+                        <Typography
+                            fontSize='clamp(1rem, 2vw, 1.3rem)'
+                            fontWeight='bold'
+                        >
+                            Пользователь
+                        </Typography>
+                        <Typography
+                            fontSize='clamp(1.15rem, 2.5vw, 1.65rem)'
+                            fontWeight={600}
+                            color='primary.main'
+                            textAlign='center'
+                        >
+                            {[reportUser.lastName, reportUser.firstName].filter(Boolean).join(' ') || reportUser.email}
+                            {(reportUser.firstName || reportUser.lastName) && <Typography component='span' variant='inherit' fontWeight={500} color='text.secondary'>
+                                {' '}({reportUser.email})
+                            </Typography>}
+                        </Typography>
+                    </Stack>
                 }
                 { pointsForAllTasks === 'user not found' && userIdParam &&
                     <Typography 
