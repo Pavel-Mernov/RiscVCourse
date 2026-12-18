@@ -30,7 +30,7 @@
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "redirectUris": ["https://confirm.riscvcourse.ru/*"],
+      "redirectUris": ["https://confirm.riscvcourse.ru/*", "https://login.riscvcourse.ru/*"],
       "defaultClientScopes": ["profile", "email", "roles", "web-origins"],
       "protocolMappers": [
         {

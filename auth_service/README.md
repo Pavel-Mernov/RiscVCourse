@@ -36,6 +36,7 @@ node dist/server.js
 | Метод и путь | Назначение |
 | --- | --- |
 | `POST /api/register` | Зарегистрировать студента или преподавателя и отправить письмо для подтверждения email |
+| `POST /api/forgot-password` | Отправить письмо со ссылкой для восстановления пароля |
 | `POST /api/login` | Принять `login` и `password`, вернуть `accessToken` и установить HttpOnly-cookie `refreshToken` |
 | `POST /api/refresh` | Обновить токены по cookie `refreshToken` |
 | `POST /api/logout` | Завершить сессию и удалить cookie |

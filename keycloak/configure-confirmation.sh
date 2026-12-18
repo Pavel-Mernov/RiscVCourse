@@ -24,6 +24,6 @@ if [ -z "$client_id" ]; then
 fi
 
 "$KCADM" update "clients/$client_id" -r riscvcourse \
-  -s 'redirectUris=["https://confirm.riscvcourse.ru/*"]'
+  -s 'redirectUris=["https://confirm.riscvcourse.ru/*","https://login.riscvcourse.ru/*"]'
 
 echo "RiscVCourse confirmation theme and redirect URI configured."

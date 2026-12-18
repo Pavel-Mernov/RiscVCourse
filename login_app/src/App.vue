@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { returnDestination, site } from './returnTo'
 
 const authApi = import.meta.env.VITE_AUTH_API_URL || 'https://auth.riscvcourse.ru/api'
+const confirmApp = import.meta.env.VITE_CONFIRM_APP_URL || 'https://confirm.riscvcourse.ru'
 const query = new URLSearchParams(location.search)
 const destination = returnDestination(query.get('returnTo'))
 const mode = ref(query.get('mode') === 'register' ? 'register' : 'login')
@@ -73,6 +74,30 @@ async function submit(event) {
     pending.value = false
   }
 }
+
+async function forgotPassword(event) {
+  if (pending.value) return
+  const form = event.currentTarget.form
+  const emailInput = form?.elements.namedItem('email')
+  if (!(emailInput instanceof HTMLInputElement) || !emailInput.reportValidity()) return
+
+  pending.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    const response = await fetch(authApi + '/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailInput.value.trim() }),
+      signal: AbortSignal.timeout(12000),
+    })
+    if (!response.ok) throw new Error('Password reset request failed')
+    location.assign(confirmApp + '/?status=password-reset-email-sent')
+  } catch {
+    error.value = 'Не удалось отправить письмо. Попробуйте ещё раз.'
+    pending.value = false
+  }
+}
 </script>
 
 <template>
@@ -107,6 +132,9 @@ async function submit(event) {
                 </svg>
               </button>
             </div>
+            <button v-if="mode === 'login'" class="forgot-password" type="button" @click="forgotPassword">
+              Забыли пароль
+            </button>
           </div>
           <label v-if="mode === 'register'">Роль
             <select name="role">

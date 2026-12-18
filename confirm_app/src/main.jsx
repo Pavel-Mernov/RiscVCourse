@@ -66,6 +66,7 @@ function getConfirmationUrl() {
 function App() {
   const params = new URLSearchParams(window.location.search)
   const isSuccess = params.get('status') === 'success'
+  const isPasswordResetEmailSent = params.get('status') === 'password-reset-email-sent'
   const confirmationUrl = getConfirmationUrl()
   const hasAction = params.has('action')
 
@@ -77,10 +78,17 @@ function App() {
       <section className="confirm-card" aria-labelledby="page-title">
         <div className="code-mark" aria-hidden="true">
           <span>✓</span>
-          <code>email.verify</code>
+          <code>{isPasswordResetEmailSent ? 'password.reset' : 'email.verify'}</code>
         </div>
 
-        {isSuccess ? (
+        {isPasswordResetEmailSent ? (
+          <>
+            <p className="eyebrow">Восстановление пароля</p>
+            <h1 id="page-title">Проверьте почту</h1>
+            <p className="description">Вам на почту пришло письмо со ссылкой для восстановления пароля.</p>
+            <p className="hint">Если письма нет во входящих, проверьте папку «Спам».</p>
+          </>
+        ) : isSuccess ? (
           <>
             <p className="eyebrow">Адрес подтверждён</p>
             <h1 id="page-title">Регистрация завершена</h1>

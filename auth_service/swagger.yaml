@@ -76,6 +76,28 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Invalid credentials. Error: Request failed with status code 401"
+  /api/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Send a password-reset email when the account exists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '204':
+          description: Request accepted (also returned for an unknown email)
+        '400':
+          description: Invalid email
+        '502':
+          description: Failed to contact Keycloak
   /api/refresh:
     post:
       tags:

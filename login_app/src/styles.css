@@ -41,6 +41,15 @@ button:disabled { opacity: .65; cursor: default; }
 }
 .password-toggle:hover { background: #edf4ef; }
 .password-toggle:focus-visible { outline-offset: -4px; }
+.forgot-password {
+  justify-self: start;
+  min-height: auto;
+  padding: .15rem 0;
+  color: var(--accent);
+  background: transparent;
+  font-weight: 650;
+}
+.forgot-password:hover { text-decoration: underline; text-underline-offset: .2em; }
 p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 .error { color: #a12830; }
 :focus-visible { outline: 3px solid #267e69; outline-offset: 3px; }

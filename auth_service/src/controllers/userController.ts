@@ -204,6 +204,44 @@ const respondWithCreatedUser: RequestHandler = async (req, res) => {
   }
 };
 
+const forgotPassword: RequestHandler = async (req, res) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+    res.status(400).json({ error: "Valid email is required" });
+    return;
+  }
+
+  try {
+    const headers = keycloakAdminHeaders(await getAdminAccessToken());
+    const lookup = await axios.get(`${KEYCLOAK_URL}/admin/realms/${REALM}/users`, {
+      ...headers,
+      params: { email, exact: true, max: 1 },
+    });
+    if (!Array.isArray(lookup.data)) throw new Error("Invalid Keycloak user lookup response");
+    const userId = lookup.data[0]?.id;
+    if (userId) {
+      await axios.put(
+        `${KEYCLOAK_URL}/admin/realms/${REALM}/users/${userId}/execute-actions-email`,
+        ["UPDATE_PASSWORD"],
+        {
+          ...headers,
+          params: {
+            lifespan: 3600,
+            client_id: CLIENT_ID,
+            redirect_uri: "https://login.riscvcourse.ru/",
+          },
+        },
+      );
+    }
+    // The same response for known and unknown addresses prevents account discovery.
+    res.status(204).send();
+  } catch (error) {
+    const details = axios.isAxiosError(error) ? error.response?.data ?? error.message : String(error);
+    console.error("Keycloak password reset request failed", details);
+    res.status(502).json({ error: "Failed to send password reset email" });
+  }
+};
+
 const addStudent: RequestHandler = async (req, res) => {
   try {
     const teacherEmail = req.authenticatedUser?.email?.trim().toLowerCase();
@@ -255,5 +293,6 @@ export default {
   getStudents,
   getUserByEmail,
   register: respondWithCreatedUser,
+  forgotPassword,
   addStudent,
 };

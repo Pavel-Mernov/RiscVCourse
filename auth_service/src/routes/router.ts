@@ -10,6 +10,7 @@ router.post('/login', controller.login)
 router.post('/logout', controller.logout)
 router.post('/refresh', controller.refresh)
 router.post('/register', userController.register)
+router.post('/forgot-password', userController.forgotPassword)
 
 router.get('/students', authenticate, requireTeacher, userController.getStudents)
 router.post('/students', authenticate, requireTeacher, userController.addStudent)
