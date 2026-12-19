@@ -64,13 +64,23 @@ function getConfirmationUrl() {
 }
 
 function SetPasswordForm({ action }) {
+  function showCompletion(event) {
+    try {
+      const url = new URL(event.currentTarget.contentWindow.location.href)
+      if (url.origin === location.origin && url.searchParams.get('status') === 'password-reset-success') {
+        location.replace(url.href)
+      }
+    } catch {
+      // The Keycloak form runs on a different origin until it completes.
+    }
+  }
+
   return (
     <>
       <p className="eyebrow">Восстановление пароля</p>
       <h1 id="page-title">Новый пароль</h1>
-      <p className="description">Введите новый пароль дважды.</p>
-      <iframe className="password-frame" src={action} title="Форма установки нового пароля" />
-      <p className="hint">После сохранения вы перейдёте на страницу входа.</p>
+      <iframe className="password-frame" src={action} referrerPolicy="origin" onLoad={showCompletion}
+        title="Форма установки нового пароля" />
     </>
   )
 }
@@ -83,11 +93,11 @@ function App() {
   const confirmationUrl = getConfirmationUrl()
   const hasAction = params.has('action')
 
-  useEffect(() => {
-    if (params.get('status') === 'password-reset-success') {
-      window.top.location.replace(`${MAIN_SITE_URL}/login`)
-    }
-  }, [])
+  if (params.get('status') === 'password-reset-success') {
+    return <main className="page-shell reset-complete">
+      <a className="primary-button restart-login" href="https://login.riscvcourse.ru/" target="_top">Войти заново</a>
+    </main>
+  }
 
   return (
     <>

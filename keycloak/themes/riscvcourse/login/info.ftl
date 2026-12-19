@@ -15,7 +15,8 @@
             </#if>
             <#if !skipLink??>
                 <#if pageRedirectUri?has_content>
-                    <p><a href="${pageRedirectUri}">${msg("backToApplication")}</a></p>
+                    <p><a id="backToApplication" href="${pageRedirectUri}">${msg("backToApplication")}</a></p>
+                    <script defer src="${url.resourcesPath}/js/continue-password-reset.js"></script>
                 <#elseif actionUri?has_content>
                     <p><a id="proceedWithAction" href="${actionUri}">${msg("proceedWithAction")}</a></p>
                     <#if passwordOnly>

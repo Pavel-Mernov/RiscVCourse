@@ -7,6 +7,16 @@ if (link && window.parent !== window && document.referrer) {
   if (parent.origin === 'https://confirm.riscvcourse.ru' &&
       next.origin === window.location.origin &&
       next.pathname === '/realms/riscvcourse/login-actions/action-token') {
+    document.body.hidden = true;
+    window.location.replace(next.href);
+  }
+}
+
+const completion = document.getElementById('backToApplication');
+if (completion && window.parent !== window) {
+  const next = new URL(completion.href);
+  if (next.origin === 'https://confirm.riscvcourse.ru' && next.pathname === '/' &&
+      next.searchParams.get('status') === 'password-reset-success') {
     window.location.replace(next.href);
   }
 }
