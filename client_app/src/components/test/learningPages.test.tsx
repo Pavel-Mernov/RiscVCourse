@@ -63,7 +63,7 @@ it('redirects a guest to login instead of revealing a paid course', async () => 
   expect((await screen.findByText('Перенаправление')).getAttribute('href')).toBe('/login')
 })
 
-it.each([401, 403])('distinguishes an expired session from a purchase requirement for a paid course (%s)', async status => {
+it.each([401, 403])('shows purchase options to a signed-in student when paid access is denied (%s)', async status => {
   state.signedIn = true
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url === '/api/agent/courses') {
@@ -73,9 +73,9 @@ it.each([401, 403])('distinguishes an expired session from a purchase requiremen
     return Response.json({ ...course, paid_access: true })
   }))
   render(<ContestPage />)
-  const link = status === 401 ? 'Перенаправление' : 'Перейти к покупке'
-  expect((await screen.findByRole('link', { name: link })).getAttribute('href'))
-    .toBe(status === 401 ? '/login' : '/account/offers?course=intro')
+  expect((await screen.findByRole('link', { name: 'Перейти к покупке' })).getAttribute('href'))
+    .toBe('/account/offers?course=intro')
+  expect(screen.queryByRole('link', { name: 'Перенаправление' })).toBeNull()
 })
 
 it('shows a catalog error and retries loading', () => {
