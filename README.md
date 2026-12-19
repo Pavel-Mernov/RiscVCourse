@@ -198,7 +198,7 @@ Keycloak отклонит отправку action email и регистраци�
 
 Realm import выполняется только при отсутствии realm с таким именем. Если `riscvcourse` уже создан вручную, роли и права service account (`manage-users`, `view-users`, `query-users`, `view-realm`) нужно сверить в Keycloak Admin Console.
 
-Для писем подтверждения задайте в окружении Compose `KC_SMTP_HOST`, `KC_SMTP_FROM`, `KC_SMTP_USER` и `KC_SMTP_PASSWORD`. По умолчанию используется порт 587, SMTP-аутентификация и STARTTLS. При необходимости измените `KC_SMTP_PORT`, `KC_SMTP_AUTH`, `KC_SMTP_STARTTLS` и `KC_SMTP_SSL`.
+Для писем подтверждения и восстановления пароля задайте в окружении Compose `KC_SMTP_HOST`, `KC_SMTP_USER` и `KC_SMTP_PASSWORD`. Если `KC_SMTP_FROM` не задан, используется `KC_SMTP_USER`. По умолчанию используется порт 587, SMTP-аутентификация и STARTTLS. При необходимости измените `KC_SMTP_PORT`, `KC_SMTP_AUTH`, `KC_SMTP_STARTTLS` и `KC_SMTP_SSL`.
 
 Для уже существующего realm настройте SMTP вручную в Keycloak (Realm settings → Email). Чтобы требовать подтверждения и у существующих аккаунтов с неподтверждённым адресом, включите Verify email в Realm settings → Login. Ссылка из письма действует 24 часа.
 

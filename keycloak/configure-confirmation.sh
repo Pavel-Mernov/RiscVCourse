@@ -18,7 +18,12 @@ done
   -s internationalizationEnabled=true \
   -s 'supportedLocales=["ru"]' \
   -s defaultLocale=ru \
+  -s smtpServer.fromDisplayName=riscvcourse.ru \
   -s "browserSecurityHeaders.contentSecurityPolicy=frame-src 'self'; frame-ancestors 'self' https://confirm.riscvcourse.ru; object-src 'none';"
+
+if [ -n "${KC_SMTP_FROM:-}" ]; then
+  "$KCADM" update realms/riscvcourse -s "smtpServer.from=$KC_SMTP_FROM"
+fi
 
 client_id="$($KCADM get clients -r riscvcourse -q clientId=riscvcourse-auth-service --fields id \
   | tr -d '\n' \

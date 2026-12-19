@@ -70,7 +70,7 @@ services:
       KC_HOSTNAME: https://auth.riscvcourse.ru
       KC_SMTP_HOST: ${KC_SMTP_HOST:-}
       KC_SMTP_PORT: ${KC_SMTP_PORT:-587}
-      KC_SMTP_FROM: ${KC_SMTP_FROM:-}
+      KC_SMTP_FROM: ${KC_SMTP_FROM:-${KC_SMTP_USER:-}}
       KC_SMTP_AUTH: ${KC_SMTP_AUTH:-true}
       KC_SMTP_USER: ${KC_SMTP_USER:-}
       KC_SMTP_PASSWORD: ${KC_SMTP_PASSWORD:-}
@@ -104,6 +104,7 @@ services:
     environment:
       KEYCLOAK_ADMIN: ${KC_BOOTSTRAP_ADMIN_USERNAME:-${KEYCLOAK_ADMIN:?Set KC_BOOTSTRAP_ADMIN_USERNAME in the root .env}}
       KEYCLOAK_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-${KEYCLOAK_ADMIN_PASSWORD:?Set KC_BOOTSTRAP_ADMIN_PASSWORD in the root .env}}
+      KC_SMTP_FROM: ${KC_SMTP_FROM:-${KC_SMTP_USER:-}}
     volumes:
       - ./keycloak/configure-confirmation.sh:/opt/keycloak/configure-confirmation.sh:ro
     restart: "no"

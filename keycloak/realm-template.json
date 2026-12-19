@@ -16,6 +16,7 @@
     "host": "${KC_SMTP_HOST}",
     "port": "${KC_SMTP_PORT}",
     "from": "${KC_SMTP_FROM}",
+    "fromDisplayName": "riscvcourse.ru",
     "auth": "${KC_SMTP_AUTH}",
     "user": "${KC_SMTP_USER}",
     "password": "${KC_SMTP_PASSWORD}",
