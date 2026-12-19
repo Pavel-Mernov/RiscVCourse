@@ -105,7 +105,7 @@ function App() {
       <main className="page-shell">
       <img className="background-logo" src="/riscvcourse-logo.png" alt="" aria-hidden="true" />
 
-      <section className="confirm-card" aria-labelledby="page-title">
+      <section className={isSetPassword && confirmationUrl ? 'confirm-card password-card' : 'confirm-card'} aria-labelledby="page-title">
         <div className="code-mark" aria-hidden="true">
           <span>✓</span>
           <code>{isPasswordResetEmailSent || isSetPassword ? 'password.reset' : 'email.verify'}</code>

@@ -92,6 +92,11 @@ button:focus-visible { outline: 3px solid #267e69; outline-offset: 4px; }
 h1 { margin: 0; font-size: clamp(1.65rem, 6vw, 2.65rem); line-height: 1.12; letter-spacing: -.04em; }
 .description { margin: 1.25rem 0 1.75rem; color: #4d6072; font-size: 1.05rem; line-height: 1.65; }
 .hint { margin: 1rem 0 0; color: #6b7c89; font-size: .88rem; }
+.password-card {
+  width: min(100%, 46rem);
+  padding-inline: clamp(1rem, 4vw, 3.25rem);
+}
+
 .password-frame {
   display: block;
   width: 100%;
