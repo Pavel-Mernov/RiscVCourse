@@ -17,6 +17,20 @@ html, body {
   overflow-wrap: anywhere;
 }
 
+/* The update-password page runs in its own iframe viewport. */
+html:has(#kc-passwd-update-form),
+body:has(#kc-passwd-update-form) {
+  overflow-x: hidden !important;
+}
+
+#kc-passwd-update-form :is(.input-group, .pf-c-input-group, .pf-v5-c-input-group, .pf-v6-c-input-group),
+#kc-passwd-update-form :is(.pf-c-input-group__item, .pf-v5-c-input-group__item, .pf-v6-c-input-group__item),
+#kc-passwd-update-form :is(#password-new, #password-confirm) {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
 #kc-header,
 .login-pf-brand,
 .pf-c-login__header,
