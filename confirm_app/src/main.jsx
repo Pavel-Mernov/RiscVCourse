@@ -63,12 +63,12 @@ function getConfirmationUrl() {
   }
 }
 
-function SetPasswordForm({ action }) {
+function SetPasswordForm({ action, onComplete }) {
   function showCompletion(event) {
     try {
       const url = new URL(event.currentTarget.contentWindow.location.href)
       if (url.origin === location.origin && url.searchParams.get('status') === 'password-reset-success') {
-        location.replace(url.href)
+        onComplete()
       }
     } catch {
       // The Keycloak form runs on a different origin until it completes.
@@ -86,6 +86,7 @@ function SetPasswordForm({ action }) {
 }
 
 function App() {
+  const [passwordSaved, setPasswordSaved] = useState(false)
   const params = new URLSearchParams(window.location.search)
   const isSuccess = params.get('status') === 'success'
   const isPasswordResetEmailSent = params.get('status') === 'password-reset-email-sent'
@@ -93,7 +94,12 @@ function App() {
   const confirmationUrl = getConfirmationUrl()
   const hasAction = params.has('action')
 
-  if (params.get('status') === 'password-reset-success') {
+  function completePasswordReset() {
+    setPasswordSaved(true)
+    history.replaceState(null, '', '/set-password?status=password-reset-success')
+  }
+
+  if (!passwordSaved && params.get('status') === 'password-reset-success') {
     return <main className="page-shell reset-complete">
       <a className="primary-button restart-login" href="https://login.riscvcourse.ru/" target="_top">Войти заново</a>
     </main>
@@ -105,14 +111,18 @@ function App() {
       <main className="page-shell">
       <img className="background-logo" src="/riscvcourse-logo.png" alt="" aria-hidden="true" />
 
-      <section className={isSetPassword && confirmationUrl ? 'confirm-card password-card' : 'confirm-card'} aria-labelledby="page-title">
+      <section className={isSetPassword && (confirmationUrl || passwordSaved) ? 'confirm-card password-card' : 'confirm-card'}
+        aria-label={passwordSaved ? 'Пароль изменён' : undefined} aria-labelledby={passwordSaved ? undefined : 'page-title'}>
+        {passwordSaved ? (
+          <a className="primary-button restart-login" href="https://login.riscvcourse.ru/" autoFocus>Войти заново</a>
+        ) : <>
         <div className="code-mark" aria-hidden="true">
           <span>✓</span>
           <code>{isPasswordResetEmailSent || isSetPassword ? 'password.reset' : 'email.verify'}</code>
         </div>
 
         {isSetPassword && confirmationUrl ? (
-          <SetPasswordForm action={confirmationUrl} />
+          <SetPasswordForm action={confirmationUrl} onComplete={completePasswordReset} />
         ) : isSetPassword ? (
           <>
             <p className="eyebrow error-label">Ссылка недействительна</p>
@@ -156,6 +166,7 @@ function App() {
             <a className="secondary-button" href={`${MAIN_SITE_URL}/login?mode=register`}>Вернуться к регистрации</a>
           </>
         )}
+        </>}
       </section>
 
       <p className="footer-note">Практический курс по архитектуре и ассемблеру RISC-V и другим языкам программирования</p>
