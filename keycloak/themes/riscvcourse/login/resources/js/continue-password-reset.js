@@ -13,7 +13,10 @@ if (link && window.parent !== window && document.referrer) {
 }
 
 const completion = document.getElementById('backToApplication');
-if (completion && window.parent !== window) {
+if (window.parent !== window && document.querySelector('[data-account-updated]')) {
+  // Some execute-actions sessions render Keycloak's generic success page.
+  window.location.replace('https://confirm.riscvcourse.ru/?status=password-reset-success');
+} else if (completion && window.parent !== window) {
   const next = new URL(completion.href);
   if (next.origin === 'https://confirm.riscvcourse.ru' && next.pathname === '/' &&
       next.searchParams.get('status') === 'password-reset-success') {
