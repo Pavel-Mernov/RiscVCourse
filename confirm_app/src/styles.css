@@ -104,8 +104,6 @@ h1 { margin: 0; font-size: clamp(1.65rem, 6vw, 2.65rem); line-height: 1.12; lett
   border: 0;
 }
 
-.reset-complete { min-height: 100vh; justify-content: center; background: #f4f6f2; }
-.primary-button.restart-login { width: min(100%, 24rem); min-height: 4.5rem; font-size: 1.4rem; text-transform: none; }
 
 .primary-button, .secondary-button {
   display: inline-flex;
