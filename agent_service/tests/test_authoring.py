@@ -70,6 +70,11 @@ def test_attachment_accepts_one_megabyte_and_rejects_more(settings, monkeypatch)
     ))
     assert accepted.status_code == 200
 
+    oversized = authoring.authoring_draft(factory.post(
+        "/api/internal/authoring/draft/", {**base, "extra": "a" * (2 * 1024 * 1024)}, format="json", **auth,
+    ))
+    assert oversized.status_code == 413
+
     rejected = authoring.authoring_draft(factory.post(
         "/api/internal/authoring/draft/", {**base, "attachment": {"name": "data.txt", "text": "a" * (1024 * 1024 + 1)}},
         format="json", **auth,
