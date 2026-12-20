@@ -37,4 +37,20 @@ fi
 "$KCADM" update "clients/$client_id" -r riscvcourse \
   -s 'redirectUris=["https://confirm.riscvcourse.ru/*","https://login.riscvcourse.ru/*"]'
 
-echo "RiscVCourse confirmation theme and redirect URI configured."
+# Realm import only initializes new installations. Reconcile this client's
+# access-token audience on existing installations without replacing other mappers.
+mappers="clients/$client_id/protocol-mappers/models"
+rows="$("$KCADM" get "$mappers" -r riscvcourse --fields id,name --format csv --noquotes)"
+mapper_id="$(printf '%s\n' "$rows" | sed -n 's/^\([a-zA-Z0-9_-][a-zA-Z0-9_-]*\),riscvcourse-agent-audience$/\1/p')"
+if [ -n "$mapper_id" ]; then
+  set -- update "$mappers/$mapper_id" -n -s "id=$mapper_id"
+else
+  set -- create "$mappers"
+fi
+"$KCADM" "$@" -r riscvcourse \
+  -s name=riscvcourse-agent-audience \
+  -s protocol=openid-connect \
+  -s protocolMapper=oidc-audience-mapper \
+  -s 'config={"included.custom.audience":"riscvcourse-agent","access.token.claim":"true","id.token.claim":"false"}'
+
+echo "RiscVCourse confirmation, redirect URIs and Agent Service audience configured."

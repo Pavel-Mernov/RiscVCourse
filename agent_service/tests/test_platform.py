@@ -277,3 +277,43 @@ def test_delta_ranking_is_limited_to_budget_and_verified_course(platform):
     result = client.put(url, {"cohort": "active", "ranked_courses": ["memory", "registers"]}, format="json", **delta)
     assert result.status_code == 200
     assert insight_for(AgentGoal.objects.get(pk=goal_id))["ranked_courses"] == ["memory", "registers"]
+
+
+def test_agent_access_for_platform_audience(platform, settings, monkeypatch, caplog):
+    from apps.agents.tutor import views
+
+    _, _, token = platform
+    settings.KEYCLOAK_AUDIENCE = "riscvcourse-agent"
+    settings.DEEPSEEK_API_KEY = "fixture"
+    client = APIClient()
+    paths = ["offers", "orders", "payments", "licenses", "v1/reminders"]
+    old = token(audience="account")
+    current = token(audience=["account", "riscvcourse-agent"])
+    for path in paths:
+        assert client.get(f"/api/{path}/", HTTP_AUTHORIZATION=f"Bearer {old}").status_code == 401
+        assert client.get(f"/api/{path}/", HTTP_AUTHORIZATION=f"Bearer {current}").status_code == 200
+    assert "InvalidAudienceError" in caplog.text
+    assert old not in caplog.text
+
+    async def hint(context):
+        return views.Hint(hint="Проверьте входные регистры.", source_ids=[])
+
+    monkeypatch.setattr(views, "generate_hint", hint)
+    for access, expected in [(old, 401), (current, 200)]:
+        response = client.post(
+            "/api/internal/task-tutor/",
+            {"question": "Что такое RISC-V?", "task": {"title": "Сложение", "statement": "Сложите два числа."}},
+            format="json", HTTP_AUTHORIZATION=f"Bearer {access}", HTTP_X_TUTOR_GATEWAY=settings.INTERNAL_SERVICE_TOKEN,
+        )
+        assert response.status_code == expected
+
+
+def test_key_fetch_failure_is_not_an_invalid_session(platform, monkeypatch):
+    _, _, token = platform
+
+    def unavailable(url):
+        raise jwt.PyJWKClientConnectionError("offline")
+
+    monkeypatch.setattr("integrations.riscvcourse.auth.jwks", unavailable)
+    response = APIClient().get("/api/offers/", HTTP_AUTHORIZATION=f"Bearer {token()}")
+    assert response.status_code == 503

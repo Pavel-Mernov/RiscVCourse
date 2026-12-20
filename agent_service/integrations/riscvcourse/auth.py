@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from hashlib import sha256
 from secrets import compare_digest
@@ -8,7 +9,14 @@ import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import APIException, AuthenticationFailed
+
+logger = logging.getLogger(__name__)
+
+
+class SigningKeysUnavailable(APIException):
+    status_code = 503
+    default_detail = "Проверка входа временно недоступна. Попробуйте позже."
 
 
 def course_username(subject):
@@ -88,8 +96,13 @@ class CourseAuthentication(BaseAuthentication):
                                 options={"require": ["sub", "iss", "aud", "exp"]})
             if claims.get("typ") != "Bearer":
                 raise jwt.InvalidTokenError("Access token required")
-        except (jwt.PyJWTError, ValueError):
-            raise AuthenticationFailed("Invalid platform token") from None
+        except jwt.PyJWKClientConnectionError:
+            logger.warning("Platform authentication unavailable: JWKS connection failed")
+            raise SigningKeysUnavailable() from None
+        except (jwt.PyJWTError, ValueError) as exc:
+            # Never log the token, claims or exception message.
+            logger.warning("Platform authentication rejected: %s", type(exc).__name__)
+            raise AuthenticationFailed("Не удалось подтвердить вход. Выйдите и войдите снова.") from None
         return course_user(claims["sub"]), None
 
 
