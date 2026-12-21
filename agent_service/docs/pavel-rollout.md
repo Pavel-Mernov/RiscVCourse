@@ -141,3 +141,29 @@ git switch --detach "$(cat "$HOME/riscvcourse-rollbacks/course-mvp.previous")"
 Ответ содержит `message` и `course` с ID, названием, описанием и ценой из каталога
 либо `null`, если нужен уточняющий запрос. Платный курс попадает в выборку
 после публикации учебного курса и активации коммерческой позиции.
+
+### Покупки и наставник возвращают 401
+
+При обновлении существующего realm повторно выполните настройку клиента Keycloak.
+В файле окружения Bravo для основного Compose проверьте значения
+
+```dotenv
+KEYCLOAK_ISSUER=https://auth.riscvcourse.ru/realms/riscvcourse
+KEYCLOAK_AUDIENCE=riscvcourse-agent
+KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/riscvcourse/protocol/openid-connect/certs
+KEYCLOAK_INTERNAL_HTTP=true
+```
+
+Из корня обновлённого проекта при работающем Keycloak выполните
+
+```sh
+docker compose run --rm --no-deps keycloak-config
+docker compose up -d --build agent-service
+```
+
+Настройка добавляет или обновляет mapper клиента riscvcourse-auth-service.
+Выйдите из аккаунта и войдите заново для получения свежего access token.
+Проверьте в Network пять запросов покупок и отправьте вопрос наставнику.
+При повторном отказе проверьте `docker compose logs --since 5m agent-service | grep 'Platform authentication'`.
+InvalidAudienceError указывает на aud, InvalidIssuerError на iss, ExpiredSignatureError на истечение срока.
+При 503 с JWKS connection failed проверьте доступность адреса ключей из agent-service.

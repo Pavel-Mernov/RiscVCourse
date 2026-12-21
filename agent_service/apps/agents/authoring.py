@@ -1,6 +1,7 @@
 import json
 import re
 from datetime import datetime
+from io import BytesIO
 from typing import Literal
 
 from asgiref.sync import async_to_sync
@@ -8,6 +9,7 @@ from django.conf import settings
 from openai import APIError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -233,7 +235,14 @@ async def generate(schema, payload):
 def authoring_draft(request):
     if request.auth != "riscvcourse":
         return Response({"detail": "Требуется сервисная авторизация."}, status=401)
-    body = request.data
+    # Match the Next.js gateway without raising Django's 64 KiB limit for other APIs.
+    if request.content_type.split(";", 1)[0].strip().lower() != "application/json":
+        return Response({"detail": "Ожидается JSON."}, status=415)
+    limit = 2 * 1024 * 1024
+    raw = request.read(limit + 1)
+    if len(raw) > limit:
+        return Response({"detail": "Запрос слишком большой."}, status=413)
+    body = JSONParser().parse(BytesIO(raw))
     if not isinstance(body, dict):
         return Response({"detail": "Ожидается JSON-объект."}, status=400)
     kind = body.get("kind")
