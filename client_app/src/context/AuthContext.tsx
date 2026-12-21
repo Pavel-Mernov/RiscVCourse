@@ -8,6 +8,7 @@ interface AuthContextType {
   isTokenValid: () => boolean,
   getLogin: () => string | undefined,
   isUserValidTeacher: () => boolean,
+  refreshAccessToken: () => Promise<string | undefined>,
   setAccessToken: (token?: string) => void;
 }
 
@@ -32,6 +33,27 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   function isTokenValid(): boolean {
     return validToken(accessToken);
+  }
+
+  async function refreshAccessToken(): Promise<string | undefined> {
+    try {
+      const response = await fetch(`${authApiUrl}/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!response.ok) {
+        if (response.status === 401) setAccessToken(undefined)
+        return undefined
+      }
+
+      const result = await response.json()
+      const token = typeof result.accessToken === 'string' ? result.accessToken : undefined
+      if (token) setAccessToken(token)
+      return token
+    } catch {
+      return undefined
+    }
   }
 
   useEffect(() => {
@@ -95,7 +117,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setAccessToken,
     getLogin: () => getLogin(accessToken),
     isUserValidTeacher,
-    isTokenValid
+    isTokenValid,
+    refreshAccessToken,
   }
 
   return (

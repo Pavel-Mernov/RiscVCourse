@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { formatCoursePrice, type CoursePrice } from '../screens/courseCatalogPrices'
+import { useAuth } from '../context/AuthContext'
 
 type Reply = { message: string; course: (CoursePrice & { title: string }) | null }
 type Turn = { question: string; reply?: Reply }
 
 export default function CourseAdvisor({ token }: { token?: string }) {
+  const { refreshAccessToken } = useAuth()
   const [turns, setTurns] = useState<Turn[]>([])
   const [question, setQuestion] = useState('')
   const [budget, setBudget] = useState('')
@@ -22,11 +24,17 @@ export default function CourseAdvisor({ token }: { token?: string }) {
     try {
       const previous = turns.at(-1)?.question
       const context = previous ? [previous.slice(-80), text].join('\n').slice(-320) : text
-      const response = await fetch('/api/agent/course-advisor', {
+      const body = JSON.stringify({ question: context, ...(budget !== '' ? { budget_rub: budget } : {}) })
+      const ask = (accessToken: string) => fetch('/api/agent/course-advisor', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: context, ...(budget !== '' ? { budget_rub: budget } : {}) }),
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body,
       })
+      let response = await ask(token)
+      if (response.status === 401) {
+        const refreshedToken = await refreshAccessToken()
+        if (refreshedToken) response = await ask(refreshedToken)
+      }
       const reply = await response.json()
       if (!response.ok) throw new Error(
         response.status === 429 ? 'Лимит запросов исчерпан. Попробуйте позже.'

@@ -11,6 +11,7 @@ import ReportPage from '../../screens/ReportPage'
 
 const state = vi.hoisted(() => ({
   query: '', id: 'intro', signedIn: false, teacher: false, push: vi.fn(), catalog: vi.fn(), setAccessToken: vi.fn(),
+  refreshAccessToken: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: state.id }),
@@ -19,7 +20,9 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('../../navigation', () => ({ useNavigate: () => state.push, Navigate: ({ to }: { to: string }) => <a href={to}>Перенаправление</a> }))
 vi.mock('../../context/AuthContext', () => ({
-  useAuth: () => ({ ready: true, accessToken: 'token', setAccessToken: state.setAccessToken, getLogin: () => 'student@example.test', isTokenValid: () => state.signedIn, isUserValidTeacher: () => state.teacher }),
+  useAuth: () => ({ ready: true, accessToken: 'token', setAccessToken: state.setAccessToken,
+    refreshAccessToken: state.refreshAccessToken, getLogin: () => 'student@example.test',
+    isTokenValid: () => state.signedIn, isUserValidTeacher: () => state.teacher }),
 }))
 vi.mock('../../context/ServerConnectionContext', () => ({
   useServerConnection: () => ({ contestApiUrl: 'https://contests.test', authApiUrl: 'https://auth.test', submissionApiUrl: 'https://submissions.test' }),
@@ -35,6 +38,7 @@ beforeEach(() => {
   state.catalog.mockReset()
   state.push.mockReset()
   state.setAccessToken.mockReset()
+  state.refreshAccessToken.mockReset()
 })
 afterEach(() => {
   cleanup()
@@ -336,6 +340,27 @@ it('shows an explicit empty paid catalog and links the assistant recommendation 
   expect((await screen.findByRole('link', { name: 'Введение' })).getAttribute('href')).toBe('/contests/intro')
   expect(request).toHaveBeenCalledWith('/api/agent/course-advisor', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ question: 'Начинаю с нуля' }),
+  }))
+})
+
+it('refreshes the session and retries the course advisor after an unauthorized response', async () => {
+  state.signedIn = true
+  state.catalog.mockReturnValue({ currentData: [course] })
+  state.refreshAccessToken.mockResolvedValue('fresh-token')
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json({ detail: 'Token is invalid.' }, { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ message: 'Сессия обновлена.', course: null }))
+  vi.stubGlobal('fetch', request)
+
+  render(<ContestsPage />)
+  fireEvent.change(screen.getByLabelText('Учебная цель'), { target: { value: 'Хочу изучить стек' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Спросить ИИ' }))
+
+  expect(await screen.findByText('Сессия обновлена.')).toBeTruthy()
+  expect(state.refreshAccessToken).toHaveBeenCalledOnce()
+  expect(request).toHaveBeenLastCalledWith('/api/agent/course-advisor', expect.objectContaining({
+    headers: expect.objectContaining({ Authorization: 'Bearer fresh-token' }),
   }))
 })
 
