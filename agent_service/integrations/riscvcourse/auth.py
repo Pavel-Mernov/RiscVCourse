@@ -99,6 +99,10 @@ class CourseAuthentication(BaseAuthentication):
         except jwt.PyJWKClientConnectionError:
             logger.warning("Platform authentication unavailable: JWKS connection failed")
             raise SigningKeysUnavailable() from None
+        except jwt.MissingRequiredClaimError as exc:
+            claim = exc.claim if exc.claim in {"sub", "iss", "aud", "exp"} else "unknown"
+            logger.warning("Platform authentication rejected: MissingRequiredClaimError claim=%s", claim)
+            raise AuthenticationFailed("Не удалось подтвердить вход. Выйдите и войдите снова.") from None
         except (jwt.PyJWTError, ValueError) as exc:
             # Never log the token, claims or exception message.
             logger.warning("Platform authentication rejected: %s", type(exc).__name__)
