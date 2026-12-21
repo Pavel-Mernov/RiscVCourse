@@ -65,8 +65,8 @@ export default function AgentOperatorPage() {
 async function api(token: string, path: string, method = 'GET', body?: object, signal?: AbortSignal,
   refreshAccessToken?: () => Promise<string | undefined>) {
   const requestSignal = signal
-    ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
-    : AbortSignal.timeout(15000)
+    ? AbortSignal.any([signal, AbortSignal.timeout(8000)])
+    : AbortSignal.timeout(8000)
   const request = (accessToken: string) => fetch(`/api/agent/${path}`, {
     method, signal: requestSignal,
     headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -111,7 +111,11 @@ function Operator({ token }: { token: string }) {
       viewingOperations && operationQuery ? `${view}?${operationQuery}` :
       viewingOrder ? `agents/orders/${orderId}/evidence` : view, 'GET', undefined, controller.signal, refreshAccessToken)
       .then(result => { if (!controller.signal.aborted) setData(result) })
-      .catch(cause => { if (!controller.signal.aborted) setError(cause.message) })
+      .catch(cause => { if (!controller.signal.aborted) setError(
+        cause instanceof DOMException && cause.name === 'TimeoutError'
+          ? 'Agent Service отвечает слишком долго. Попробуйте ещё раз.'
+          : cause instanceof Error ? cause.message : 'Не удалось загрузить данные.',
+      ) })
     return () => controller.abort()
   }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery, viewingOrder, orderId, refreshAccessToken])
 
@@ -217,7 +221,12 @@ function Operator({ token }: { token: string }) {
       {view === 'analytics/recovery' && <label>Эксперимент <input name="experiment" required maxLength={48} pattern="[A-Za-z0-9_\\-]+" /></label>}
       <button className="quiet-button">Построить отчёт</button>
     </form>}
-    {error && <p role="alert">{error}</p>}
+    {error && <div role="alert">
+      <p>{error}</p>
+      <button className="quiet-button" onClick={() => {
+        setError(''); setData(undefined); reload(value => value + 1)
+      }}>Повторить</button>
+    </div>}
     {data === undefined && !error && (!needsPeriod || reportQuery) && (!viewingOrder || orderId) && <p role="status">Загружаем данные…</p>}
     {data !== undefined && <section className="surface agent-item">
       {view === 'agents/goals' ? <>

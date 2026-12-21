@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import AgentOperatorPage from '../../app/account/agent-operator/page'
 
@@ -40,4 +40,18 @@ it('refreshes the shared session when Agent Service rejects the operator token',
     headers: expect.objectContaining({ Authorization: 'Bearer fresh-token' }),
   }))
   expect(screen.queryByText(/Не удалось подтвердить вход/)).toBeNull()
+})
+
+it('stops a slow load with a clear retry action', async () => {
+  const fetch = vi.fn()
+    .mockRejectedValueOnce(new DOMException('Timed out', 'TimeoutError'))
+    .mockResolvedValueOnce(Response.json({ items: [] }))
+  vi.stubGlobal('fetch', fetch)
+
+  render(<AgentOperatorPage />)
+
+  expect(await screen.findByText('Agent Service отвечает слишком долго. Попробуйте ещё раз.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+  expect(await screen.findByText('Целей пока нет.')).toBeTruthy()
+  expect(fetch).toHaveBeenCalledTimes(2)
 })
