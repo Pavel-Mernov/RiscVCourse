@@ -89,6 +89,28 @@ p { line-height: 1.55; }
 .agent-item { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .75rem; }
 .agent-item .actions { margin-top: .65rem; }
 .agent-json { max-height: 28rem; overflow: auto; white-space: pre-wrap; }
+.operator-section-picker { margin-bottom: 1rem; }
+.operator-section-picker button { min-height: 2.75rem; }
+.operator-task-list > p { margin-top: .65rem; }
+.operator-task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .85rem;
+  list-style: none;
+  padding: 0;
+  margin: .85rem 0 0;
+}
+.operator-task { border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+.operator-task-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.operator-task-heading h3 { margin: 0; font-size: 1rem; }
+.operator-task-status { border-radius: 1rem; background: var(--mint); color: var(--teal); padding: .25rem .65rem; font-size: .85rem; }
+.operator-task-status:is([data-status="FAILED"], [data-status="NEEDS_REVIEW"], [data-status="RETRYING"]) {
+  background: var(--amber);
+  color: #75420e;
+}
+.operator-task dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: .85rem 0 0; }
+.operator-task dt { color: var(--muted); font-size: .85rem; }
+.operator-task dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
 .agent-sections textarea { display: block; width: 100%; }
 .subscription-heading { display: grid; gap: .35rem; margin-bottom: .85rem; }
 .subscription-plan { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }

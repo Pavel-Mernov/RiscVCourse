@@ -22,6 +22,48 @@ const views = [
 
 type Goal = { goal_id: number; mode: string; status: string; priority: number; paused: boolean }
 type View = typeof views[number][0]
+type AgentTask = {
+  id: number; goal_id: number; phase: string; status: string
+  failures: number; due_at: string; steps: number; llm_cost_usd: string
+}
+
+const taskStatuses: Record<string, string> = {
+  PENDING: 'В очереди', PLANNING: 'Планируется', EXECUTING: 'В работе',
+  WAITING_APPROVAL: 'Ждёт подтверждения', WAITING_EXTERNAL_EVENT: 'Ждёт события',
+  RETRYING: 'Повторная попытка', COMPLETED: 'Завершена', FAILED: 'Ошибка',
+  CANCELLED: 'Отменена', NEEDS_REVIEW: 'Требует проверки',
+}
+const taskPhases: Record<string, string> = {
+  observe: 'Наблюдение', plan: 'Планирование', validate: 'Проверка плана',
+  execute: 'Выполнение', verify: 'Проверка результата', reflect: 'Анализ',
+  persist: 'Сохранение', checkout: 'Оформление', recovery: 'Восстановление',
+}
+const taskDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
+
+function TaskList({ tasks }: { tasks: AgentTask[] }) {
+  return <div className="operator-task-list">
+    <h2>Задачи агента</h2>
+    {tasks.length === 0 ? <p className="muted">Задач пока нет.</p> :
+      <ul className="operator-task-grid">
+        {tasks.map(task => <li key={task.id} className="operator-task">
+          <div className="operator-task-heading">
+            <h3>Задача №{task.id}</h3>
+            <span className="operator-task-status" data-status={task.status}>
+              {taskStatuses[task.status] ?? task.status}
+            </span>
+          </div>
+          <dl>
+            <div><dt>Цель</dt><dd>№{task.goal_id}</dd></div>
+            <div><dt>Этап</dt><dd>{taskPhases[task.phase] ?? task.phase}</dd></div>
+            <div><dt>Шаги</dt><dd>{task.steps}</dd></div>
+            <div><dt>Сбои</dt><dd>{task.failures}</dd></div>
+            <div><dt>Запланировано на</dt><dd><time dateTime={task.due_at}>{taskDate.format(new Date(task.due_at))}</time></dd></div>
+            <div><dt>Расходы на модель</dt><dd>{task.llm_cost_usd} USD</dd></div>
+          </dl>
+        </li>)}
+      </ul>}
+  </div>
+}
 type CoursePricing = {
   code: string; course_id: string; prerequisite_course_id?: string; name: string; description: string; amount: string; days: number
   duration_hours?: number | null; active: boolean; unit_cost: string | null; commission_rate: string
@@ -176,9 +218,20 @@ function Operator({ token }: { token: string }) {
   return <section className="frame content">
     <Link href="/account/offers">← Покупки курсов</Link>
     <div className="page-heading"><h1>Кабинет оператора</h1></div>
-    <label>Раздел <select value={view} onChange={event => {
-      setData(undefined); setError(''); setPreview(undefined); setSelectedCourse(''); setReportQuery(''); setOperationQuery(''); setOrderId(''); setView(event.target.value as View)
-    }}>{views.map(([path, label]) => <option key={path} value={path}>{label}</option>)}</select></label>
+    <div className="actions operator-section-picker" role="group" aria-label="Раздел кабинета">
+      {views.map(([path, label]) => <button key={path} type="button"
+        className={view === path ? 'action' : 'quiet-button'} aria-pressed={view === path} onClick={() => {
+          if (view === path) return
+          setData(undefined)
+          setError('')
+          setPreview(undefined)
+          setSelectedCourse('')
+          setReportQuery('')
+          setOperationQuery('')
+          setOrderId('')
+          setView(path)
+        }}>{label}</button>)}
+    </div>
     {viewingOrder && <form className="actions agent-item" onSubmit={event => {
       event.preventDefault()
       const id = String(new FormData(event.currentTarget).get('orderId') ?? '').trim()
@@ -251,7 +304,8 @@ function Operator({ token }: { token: string }) {
             }}>Отменить цель</button>
           </form>
         </article>)}
-      </> : view === 'analytics/overview' ? <SalesEvidence data={data as Overview} />
+      </> : view === 'agents/tasks' ? <TaskList tasks={data as AgentTask[]} />
+        : view === 'analytics/overview' ? <SalesEvidence data={data as Overview} />
         : viewingOrder ? <OrderEvidence data={data as OrderProof} />
         : viewingOperations ? <OperationEvidence rows={data as AuditRow[]} />
         : !editingCatalog && view !== 'agents/pricing/policy' && <pre className="agent-json">{JSON.stringify(data, null, 2)}</pre>}

@@ -4,6 +4,24 @@ import { afterEach, expect, it, vi } from 'vitest'
 import AgentOperatorPage from '../../app/account/agent-operator/page'
 
 const refreshAccessToken = vi.fn()
+
+it('switches sections with buttons and shows the task list in a readable format', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/tasks')
+    ? Response.json([{
+      id: 42, goal_id: 7, phase: 'plan', status: 'PENDING', steps: 1, failures: 0,
+      due_at: '2026-12-21T12:00:00Z', llm_cost_usd: '0.005',
+    }])
+    : Response.json({ items: [] })))
+
+  render(<AgentOperatorPage />)
+  const tasks = screen.getByRole('button', { name: 'Задачи' })
+  fireEvent.click(tasks)
+
+  expect(tasks.getAttribute('aria-pressed')).toBe('true')
+  expect(await screen.findByRole('heading', { name: 'Задача №42' })).toBeTruthy()
+  expect(screen.getByText('В очереди')).toBeTruthy()
+  expect(screen.getByText('Планирование')).toBeTruthy()
+})
 let accessToken = 'old-token'
 
 vi.mock('../../context/AuthContext', () => ({
