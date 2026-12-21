@@ -38,6 +38,21 @@ it('refreshes one shared session and retries all purchase requests rejected with
   expect(screen.queryByText(/Не удалось подтвердить вход/)).toBeNull()
 })
 
+it('shows available purchases without waiting for an unrelated slow endpoint', async () => {
+  const course = { code: 'quick', course_id: 'quick-course', name: 'Быстрый курс', amount: '49.00', currency: 'RUB' }
+  const fetch = vi.fn(async (url: string) => {
+    if (url === '/api/agent/courses') return Response.json([course])
+    if (url === '/api/agent/v1/reminders') return new Promise<Response>(() => {})
+    return Response.json([])
+  })
+  vi.stubGlobal('fetch', fetch)
+
+  render(<OffersPage />)
+
+  expect(await screen.findByRole('heading', { name: 'Быстрый курс' })).toBeTruthy()
+  expect(screen.queryByText('Загружаем данные…')).toBeNull()
+})
+
 it('asks the buyer to confirm the server price before creating an order', async () => {
   const course = { code: 'lab-week', course_id: 'asm-basics', name: 'Практикум', amount: '99.00', currency: 'RUB' }
   const checkout = 'https://yoomoney.ru/checkout/test'

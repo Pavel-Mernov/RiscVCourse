@@ -38,6 +38,7 @@ type Reminder = { key: string; created_at: string; data: { order_id?: string } }
 type LearningSource = { id: string; title: string; is_active: boolean; paid_access?: boolean }
 
 type Data = { courses: CourseProduct[]; offers: Offer[]; orders: Order[]; licenses: License[]; payments: Payment[]; reminders: Reminder[] }
+const emptyData: Data = { courses: [], offers: [], orders: [], licenses: [], payments: [], reminders: [] }
 
 const date = (value: string) => new Date(value).toLocaleString('ru-RU')
 const price = (value: Price) => new Intl.NumberFormat('ru-RU', {
@@ -103,8 +104,11 @@ function Offers({ token }: { token: string }) {
   const [revision, reload] = useState(0)
 
   const api = useCallback(async <T,>(path: string, body?: object, signal?: AbortSignal): Promise<T> => {
+    const requestSignal = signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000)
     const request = (accessToken: string) => fetch(`/api/agent/${path}`, {
-      method: body ? 'POST' : 'GET', signal,
+      method: body ? 'POST' : 'GET', signal: requestSignal,
       headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body && JSON.stringify(body),
     })
@@ -125,12 +129,19 @@ function Offers({ token }: { token: string }) {
   useEffect(() => {
     const controller = new AbortController()
     const request = <T,>(path: string) => api<T>(path, undefined, controller.signal)
-    Promise.all([
-      request<CourseProduct[]>('courses'), request<Offer[]>('offers'), request<Order[]>('orders'),
-      request<License[]>('licenses'), request<Payment[]>('payments'), request<Reminder[]>('v1/reminders'),
-    ]).then(([courses, offers, orders, licenses, payments, reminders]) => {
-      if (!controller.signal.aborted) setData({ courses, offers, orders, licenses, payments, reminders })
-    }).catch(cause => { if (!controller.signal.aborted) setError(message(cause)) })
+    const load = <K extends keyof Data>(key: K, path: string) => {
+      void request<Data[K]>(path).then(value => {
+        if (!controller.signal.aborted) setData(current => ({ ...emptyData, ...current, [key]: value }))
+      }).catch(() => {
+        if (!controller.signal.aborted) setError(current => current || 'Часть данных загружается слишком долго. Обновите страницу.')
+      })
+    }
+    load('courses', 'courses')
+    load('offers', 'offers')
+    load('orders', 'orders')
+    load('licenses', 'licenses')
+    load('payments', 'payments')
+    load('reminders', 'v1/reminders')
     return () => controller.abort()
   }, [api, revision])
 
