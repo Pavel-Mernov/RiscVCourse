@@ -4,10 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import AgentOperatorPage from '../../app/account/agent-operator/page'
 
 const refreshAccessToken = vi.fn()
+let accessToken = 'old-token'
 
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
-    ready: true, accessToken: 'old-token', isTokenValid: () => true,
+    ready: true, accessToken, getLogin: () => 'operator', isTokenValid: () => true,
     isUserValidTeacher: () => true, refreshAccessToken,
   }),
 }))
@@ -22,6 +23,22 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   refreshAccessToken.mockReset()
+  accessToken = 'old-token'
+})
+
+it('stops after the refreshed token is rejected even when the auth context updates', async () => {
+  const fetch = vi.fn(async () => Response.json({ detail: 'Токен отклонён.' }, { status: 401 }))
+  vi.stubGlobal('fetch', fetch)
+  const page = render(<AgentOperatorPage />)
+  refreshAccessToken.mockImplementation(async () => {
+    accessToken = 'fresh-token'
+    page.rerender(<AgentOperatorPage />)
+    return accessToken
+  })
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Токен отклонён.')
+  expect(refreshAccessToken).toHaveBeenCalledOnce()
+  expect(fetch).toHaveBeenCalledTimes(2)
 })
 
 it('refreshes the shared session when Agent Service rejects the operator token', async () => {

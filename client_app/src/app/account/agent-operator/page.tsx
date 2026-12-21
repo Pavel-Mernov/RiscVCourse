@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useState, type FormEvent } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { useServerConnection } from '../../../context/ServerConnectionContext'
 import { useGetContestsQuery } from '../../../store/contestApi'
@@ -85,7 +85,10 @@ async function api(token: string, path: string, method = 'GET', body?: object, s
 }
 
 function Operator({ token }: { token: string }) {
-  const { refreshAccessToken } = useAuth()
+  const { refreshAccessToken, getLogin } = useAuth()
+  const login = getLogin()
+  const loadSection = useEffectEvent((path: string, signal: AbortSignal) =>
+    api(token, path, 'GET', undefined, signal, refreshAccessToken))
   const [view, setView] = useState<View>('agents/goals')
   const [data, setData] = useState<unknown>()
   const [preview, setPreview] = useState<PricingPreview>()
@@ -107,9 +110,9 @@ function Operator({ token }: { token: string }) {
   useEffect(() => {
     if ((needsPeriod && !reportQuery) || (viewingOrder && !orderId)) return
     const controller = new AbortController()
-    api(token, needsPeriod ? `${view}?${reportQuery}` : editingCatalog ? `${view}?courses=1` :
+    loadSection(needsPeriod ? `${view}?${reportQuery}` : editingCatalog ? `${view}?courses=1` :
       viewingOperations && operationQuery ? `${view}?${operationQuery}` :
-      viewingOrder ? `agents/orders/${orderId}/evidence` : view, 'GET', undefined, controller.signal, refreshAccessToken)
+      viewingOrder ? `agents/orders/${orderId}/evidence` : view, controller.signal)
       .then(result => { if (!controller.signal.aborted) setData(result) })
       .catch(cause => { if (!controller.signal.aborted) setError(
         cause instanceof DOMException && cause.name === 'TimeoutError'
@@ -117,7 +120,7 @@ function Operator({ token }: { token: string }) {
           : cause instanceof Error ? cause.message : 'Не удалось загрузить данные.',
       ) })
     return () => controller.abort()
-  }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery, viewingOrder, orderId, refreshAccessToken])
+  }, [login, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery, viewingOrder, orderId])
 
   async function change(path: string, method: string, body: object) {
     setBusy(true)
