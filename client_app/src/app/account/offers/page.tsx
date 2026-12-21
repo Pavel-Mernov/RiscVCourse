@@ -82,6 +82,8 @@ export default function OffersPage() {
 
 function Offers({ token }: { token: string }) {
   const { contestApiUrl } = useServerConnection()
+  const { refreshAccessToken } = useAuth()
+  const refreshPromise = useRef<Promise<string | undefined> | null>(null)
   const [learningCatalog, setLearningCatalog] = useState<LearningSource[]>([])
   const [data, setData] = useState<Data>()
   const [selection, setSelection] = useState<Selection>()
@@ -101,16 +103,24 @@ function Offers({ token }: { token: string }) {
   const [revision, reload] = useState(0)
 
   const api = useCallback(async <T,>(path: string, body?: object, signal?: AbortSignal): Promise<T> => {
-    const response = await fetch(`/api/agent/${path}`, {
+    const request = (accessToken: string) => fetch(`/api/agent/${path}`, {
       method: body ? 'POST' : 'GET', signal,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body && JSON.stringify(body),
     })
+    let response = await request(token)
+    if (response.status === 401 && !signal?.aborted) {
+      if (!refreshPromise.current) {
+        refreshPromise.current = refreshAccessToken().finally(() => { refreshPromise.current = null })
+      }
+      const refreshedToken = await refreshPromise.current
+      if (refreshedToken && !signal?.aborted) response = await request(refreshedToken)
+    }
     if (response.status === 204) return undefined as T
     const payload = await response.json()
     if (!response.ok) throw new Error(typeof payload.detail === 'string' ? payload.detail : `Ошибка агента (${response.status}).`)
     return payload
-  }, [token])
+  }, [refreshAccessToken, token])
 
   useEffect(() => {
     const controller = new AbortController()

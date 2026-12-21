@@ -3,9 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import OffersPage from '../../app/account/offers/page'
 
+const refreshAccessToken = vi.fn()
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
     ready: true, accessToken: 'fixture-token', isTokenValid: () => true, isUserValidTeacher: () => false,
+    refreshAccessToken,
   }),
 }))
 vi.mock('../../context/ServerConnectionContext', () => ({
@@ -15,6 +17,25 @@ vi.mock('../../context/ServerConnectionContext', () => ({
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  refreshAccessToken.mockReset()
+})
+
+it('refreshes one shared session and retries all purchase requests rejected with 401', async () => {
+  refreshAccessToken.mockResolvedValue('fresh-token')
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/fixture-contests/contests') return Response.json([])
+    if (new Headers(init?.headers).get('Authorization') === 'Bearer fresh-token') return Response.json([])
+    return Response.json({ detail: 'Не удалось подтвердить вход.' }, { status: 401 })
+  })
+  vi.stubGlobal('fetch', fetch)
+
+  render(<OffersPage />)
+
+  expect(await screen.findByText('Платных курсов в продаже пока нет.')).toBeTruthy()
+  expect(refreshAccessToken).toHaveBeenCalledOnce()
+  expect(fetch.mock.calls.filter(([, init]) =>
+    new Headers(init?.headers).get('Authorization') === 'Bearer fresh-token')).toHaveLength(6)
+  expect(screen.queryByText(/Не удалось подтвердить вход/)).toBeNull()
 })
 
 it('asks the buyer to confirm the server price before creating an order', async () => {

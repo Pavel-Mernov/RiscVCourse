@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerConnection } from "./ServerConnectionContext";
 import { decodeToken, getLogin, hasRealmRole } from "./decode";
 
@@ -35,7 +35,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     return validToken(accessToken);
   }
 
-  async function refreshAccessToken(): Promise<string | undefined> {
+  const refreshAccessToken = useCallback(async (): Promise<string | undefined> => {
     try {
       const response = await fetch(`${authApiUrl}/refresh`, {
         method: 'POST',
@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     } catch {
       return undefined
     }
-  }
+  }, [authApiUrl])
 
   useEffect(() => {
     if (!ready) return;
