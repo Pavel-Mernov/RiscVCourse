@@ -53,4 +53,13 @@ fi
   -s protocolMapper=oidc-audience-mapper \
   -s 'config={"included.custom.audience":"riscvcourse-agent","access.token.claim":"true","id.token.claim":"false"}'
 
-echo "RiscVCourse confirmation, redirect URIs and Agent Service audience configured."
+# Keycloak supplies sub through the built-in basic client scope.
+scopes="$("$KCADM" get client-scopes -r riscvcourse --fields id,name --format csv --noquotes)"
+basic_scope_id="$(printf '%s\n' "$scopes" | sed -n 's/^\([a-zA-Z0-9_-][a-zA-Z0-9_-]*\),basic$/\1/p')"
+if [ -z "$basic_scope_id" ]; then
+  echo "Could not find the built-in Keycloak basic client scope" >&2
+  exit 1
+fi
+"$KCADM" update "clients/$client_id/default-client-scopes/$basic_scope_id" -r riscvcourse -n
+
+echo "RiscVCourse confirmation, redirect URIs, Agent Service audience and basic scope configured."
