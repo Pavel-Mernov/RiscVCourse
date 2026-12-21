@@ -62,12 +62,21 @@ export default function AgentOperatorPage() {
   return <Operator token={auth.accessToken} />
 }
 
-async function api(token: string, path: string, method = 'GET', body?: object, signal?: AbortSignal) {
-  const response = await fetch(`/api/agent/${path}`, {
-    method, signal,
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+async function api(token: string, path: string, method = 'GET', body?: object, signal?: AbortSignal,
+  refreshAccessToken?: () => Promise<string | undefined>) {
+  const requestSignal = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+    : AbortSignal.timeout(15000)
+  const request = (accessToken: string) => fetch(`/api/agent/${path}`, {
+    method, signal: requestSignal,
+    headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body && JSON.stringify(body),
   })
+  let response = await request(token)
+  if (response.status === 401 && refreshAccessToken && !requestSignal.aborted) {
+    const refreshedToken = await refreshAccessToken()
+    if (refreshedToken && !requestSignal.aborted) response = await request(refreshedToken)
+  }
   const result = await response.json()
   if (response.status === 403) throw new Error('Кабинет доступен только оператору Agent Service.')
   if (path === 'agents/pricing/preview' && response.status === 422 && result.allowed === false) return result
@@ -76,6 +85,7 @@ async function api(token: string, path: string, method = 'GET', body?: object, s
 }
 
 function Operator({ token }: { token: string }) {
+  const { refreshAccessToken } = useAuth()
   const [view, setView] = useState<View>('agents/goals')
   const [data, setData] = useState<unknown>()
   const [preview, setPreview] = useState<PricingPreview>()
@@ -99,18 +109,18 @@ function Operator({ token }: { token: string }) {
     const controller = new AbortController()
     api(token, needsPeriod ? `${view}?${reportQuery}` : editingCatalog ? `${view}?courses=1` :
       viewingOperations && operationQuery ? `${view}?${operationQuery}` :
-      viewingOrder ? `agents/orders/${orderId}/evidence` : view, 'GET', undefined, controller.signal)
+      viewingOrder ? `agents/orders/${orderId}/evidence` : view, 'GET', undefined, controller.signal, refreshAccessToken)
       .then(result => { if (!controller.signal.aborted) setData(result) })
       .catch(cause => { if (!controller.signal.aborted) setError(cause.message) })
     return () => controller.abort()
-  }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery, viewingOrder, orderId])
+  }, [token, view, revision, needsPeriod, reportQuery, editingCatalog, viewingOperations, operationQuery, viewingOrder, orderId, refreshAccessToken])
 
   async function change(path: string, method: string, body: object) {
     setBusy(true)
     setError('')
     if (method === 'POST') setPreview(undefined)
     try {
-      const result = await api(token, path, method, body)
+      const result = await api(token, path, method, body, undefined, refreshAccessToken)
       if (method === 'POST') setPreview(result)
       else reload(value => value + 1)
     } catch (cause) {

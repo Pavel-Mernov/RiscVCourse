@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import AgentOperatorPage from '../../app/account/agent-operator/page'
+
+const refreshAccessToken = vi.fn()
+
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({
+    ready: true, accessToken: 'old-token', isTokenValid: () => true,
+    isUserValidTeacher: () => true, refreshAccessToken,
+  }),
+}))
+vi.mock('../../context/ServerConnectionContext', () => ({
+  useServerConnection: () => ({ contestApiUrl: '/fixture-contests' }),
+}))
+vi.mock('../../store/contestApi', () => ({
+  useGetContestsQuery: () => ({ currentData: [] }),
+}))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  refreshAccessToken.mockReset()
+})
+
+it('refreshes the shared session when Agent Service rejects the operator token', async () => {
+  refreshAccessToken.mockResolvedValue('fresh-token')
+  const fetch = vi.fn(async (_url: string, init?: RequestInit) =>
+    new Headers(init?.headers).get('Authorization') === 'Bearer fresh-token'
+      ? Response.json({ items: [] })
+      : Response.json({ detail: 'Не удалось подтвердить вход.' }, { status: 401 }))
+  vi.stubGlobal('fetch', fetch)
+
+  render(<AgentOperatorPage />)
+
+  expect(await screen.findByText('Целей пока нет.')).toBeTruthy()
+  expect(refreshAccessToken).toHaveBeenCalledOnce()
+  expect(fetch).toHaveBeenLastCalledWith('/api/agent/agents/goals', expect.objectContaining({
+    headers: expect.objectContaining({ Authorization: 'Bearer fresh-token' }),
+  }))
+  expect(screen.queryByText(/Не удалось подтвердить вход/)).toBeNull()
+})
