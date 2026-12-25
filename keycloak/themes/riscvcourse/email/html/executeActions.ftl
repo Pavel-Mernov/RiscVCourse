@@ -3,7 +3,7 @@
   <#if requiredActions?seq_contains("UPDATE_PASSWORD")>
     <p>Для восстановления доступа к RiscVCourse задайте новый пароль.</p>
     <p style="margin: 24px 0;">
-      <a href="https://confirm.riscvcourse.ru/set-password?action=${link?url('UTF-8')}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#136b5a;color:#ffffff;text-decoration:none;font-weight:700;">
+      <a href="https://confirm.riscvcourse.ru/set-password?action=${link?url('UTF-8')}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#0969db;color:#ffffff;text-decoration:none;font-weight:700;">
         Задать новый пароль
       </a>
     </p>
