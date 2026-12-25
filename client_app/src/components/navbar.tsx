@@ -14,7 +14,7 @@ export default function Navbar() {
     { href: '/contests', label: 'Курсы' },
     { href: 'https://students.riscvcourse.ru', label: 'Студенты' },
     { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },
-    { href: '/offers', label: 'Покупки' },
+    { href: 'https://offers.riscvcourse.ru/', label: 'Покупки' },
     { href: 'https://delta.riscvcourse.ru/delta', label: 'Delta' },
   ]
 
@@ -26,8 +26,8 @@ export default function Navbar() {
           {links.map(({ href, label }) => {
             const active = pathname === href || pathname.startsWith(href + '/') ||
               (href === '/contests' && pathname.startsWith('/tasks/')) ||
-              (label === 'Delta' && pathname === '/delta')
-            if (href === '/offers') {
+              (label === 'Delta' && pathname === '/delta') || (label === 'Покупки' && pathname === '/offers')
+            if (label === 'Покупки') {
               return <a key={href} href={href} data-active={active} aria-current={active ? 'page' : undefined}>{label}</a>
             }
             return <Link key={href} href={href} data-active={active} aria-current={active ? 'page' : undefined}>{label}</Link>

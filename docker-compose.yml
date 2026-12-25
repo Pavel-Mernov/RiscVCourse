@@ -154,6 +154,10 @@ services:
         - "traefik.http.routers.frontend-www.entrypoints=websecure"
         - "traefik.http.routers.frontend-www.tls.certresolver=myresolver"
         - "traefik.http.routers.frontend-www.service=frontend"
+        - "traefik.http.routers.offers-platform.rule=(Host(`offers.riscvcourse.ru`) || Host(`operator.offers.riscvcourse.ru`)) && (PathPrefix(`/api/agent/`) || PathPrefix(`/contest-api/`) || Path(`/riscvcourse-logo.png`))"
+        - "traefik.http.routers.offers-platform.entrypoints=websecure"
+        - "traefik.http.routers.offers-platform.tls.certresolver=myresolver"
+        - "traefik.http.routers.offers-platform.service=frontend"
         - "traefik.http.services.frontend.loadbalancer.server.port=3000"
       expose:
         - "3000"
@@ -200,7 +204,26 @@ services:
       - "traefik.http.routers.offers.tls=true"
       - "traefik.http.routers.offers.tls.certresolver=myresolver"
       - "traefik.http.routers.offers.priority=100"
+      - "traefik.http.routers.offers.service=offers"
+      - "traefik.http.routers.offers-domain.rule=Host(`offers.riscvcourse.ru`) && (Path(`/`) || PathPrefix(`/offers-app/assets/`))"
+      - "traefik.http.routers.offers-domain.entrypoints=websecure"
+      - "traefik.http.routers.offers-domain.tls.certresolver=myresolver"
+      - "traefik.http.routers.offers-domain.service=offers"
       - "traefik.http.services.offers.loadbalancer.server.port=80"
+
+  operator-offers-frontend:
+    build:
+      context: .
+      dockerfile: offers_app/Dockerfile
+      args:
+        APP: operator_offers_app
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.operator-offers.rule=Host(`operator.offers.riscvcourse.ru`) && (Path(`/`) || PathPrefix(`/offers-app/assets/`))"
+      - "traefik.http.routers.operator-offers.entrypoints=websecure"
+      - "traefik.http.routers.operator-offers.tls.certresolver=myresolver"
+      - "traefik.http.services.operator-offers.loadbalancer.server.port=80"
 
   login-frontend:
     build: ./login_app

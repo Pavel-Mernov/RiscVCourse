@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
+import Link from './link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAuth } from '../context/AuthContext'
-import { Navigate } from '../navigation'
-import { useServerConnection } from '../context/ServerConnectionContext'
+import { useAuth } from '../../client_app/src/context/AuthContext'
+import { Navigate } from '../../client_app/src/navigation'
+import { useServerConnection } from '../../client_app/src/context/ServerConnectionContext'
 
 type Price = { amount: string; currency: string }
 type Product = {
@@ -267,7 +267,7 @@ function Offers({ token }: { token: string }) {
       <button className="quiet-button" onClick={() => {
         setError(''); reload(value => value + 1); reloadOrder(value => value + 1); reloadGoal(value => value + 1)
       }}>Обновить</button>
-      <Link className="quiet-button" href="/account/agent-operator">Кабинет оператора</Link>
+      <Link className="quiet-button" href="https://operator.offers.riscvcourse.ru/">Кабинет оператора</Link>
     </div>
     {!data && !error && <p role="status">Загружаем данные…</p>}
     {data && <div className="agent-sections" ref={impressionRoot}>

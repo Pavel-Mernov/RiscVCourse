@@ -4,4 +4,4 @@ const router = {
 }
 
 export const useRouter = () => router
-export const usePathname = () => window.location.pathname
+export const usePathname = () => window.location.pathname === '/' ? '/offers' : window.location.pathname

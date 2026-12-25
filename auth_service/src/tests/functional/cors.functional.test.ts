@@ -10,7 +10,7 @@ describe('auth CORS (functional)', () => {
     mockedAxios.post.mockReset();
   });
 
-  it.each(['http://localhost:5173', 'https://login.riscvcourse.ru', 'https://delta.riscvcourse.ru'])('allows login preflight from %s', async (origin) => {
+  it.each(['http://localhost:5173', 'https://login.riscvcourse.ru', 'https://delta.riscvcourse.ru', 'https://offers.riscvcourse.ru', 'https://operator.offers.riscvcourse.ru'])('allows login preflight from %s', async (origin) => {
     const res = await request(app)
       .options('/api/login')
       .set('Origin', origin)

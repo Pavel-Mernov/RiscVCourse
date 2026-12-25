@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../../offers_app/src/link'
 
 const stageLabels: Record<string, string> = {
   displayed: 'Предложение показано',

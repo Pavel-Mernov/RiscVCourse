@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useEffectEvent, useState, type FormEvent } from 'react'
-import { useAuth } from '../../../context/AuthContext'
-import { useServerConnection } from '../../../context/ServerConnectionContext'
-import { useGetContestsQuery } from '../../../store/contestApi'
-import { Navigate } from '../../../navigation'
+import { useAuth } from '../../client_app/src/context/AuthContext'
+import { useServerConnection } from '../../client_app/src/context/ServerConnectionContext'
+import { useGetContestsQuery } from '../../client_app/src/store/contestApi'
+import { Navigate } from '../../client_app/src/navigation'
 import { OperationEvidence, SalesEvidence, OrderEvidence, type AuditRow, type OrderProof, type Overview } from './evidence'
 
 const views = [
@@ -215,7 +215,7 @@ function Operator({ token }: { token: string }) {
   const course = courses.find(item => item.code === selectedCourse)
   const goals = view === 'agents/goals' && data ? (data as { items: Goal[] }).items : []
   return <section className="frame content">
-    <a href="/offers">← Покупки курсов</a>
+    <a href="https://offers.riscvcourse.ru/">← Покупки курсов</a>
     <div className="page-heading"><h1>Кабинет оператора</h1></div>
     <div className="actions operator-section-picker" role="group" aria-label="Раздел кабинета">
       {views.map(([path, label]) => <button key={path} type="button"

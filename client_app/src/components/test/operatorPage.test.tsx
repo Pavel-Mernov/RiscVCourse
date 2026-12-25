@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import AgentOperatorPage from '../../app/account/agent-operator/page'
+import AgentOperatorPage from '../../../../operator_offers_app/src/OperatorPage'
 
 const refreshAccessToken = vi.fn()
 
