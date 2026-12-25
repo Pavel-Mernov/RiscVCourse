@@ -1,10 +1,17 @@
 # Offers
 
 Отдельный микрофронтенд RiscVCourse на `https://offers.riscvcourse.ru/`.
-Juno React запускает приложение, Juno MUI оформляет оболочку, Juno Error Boundary
+Juno React запускает приложение и определяет экран покупок. Juno MUI используется
+для оболочки, панелей, кнопок, полей и списков выбора. Juno Error Boundary
 обрабатывает ошибки рендера. Экран покупок находится в `offers_app/src`,
 общая верхняя панель и восстановление сессии используют код платформы из `client_app/src`.
 Кабинет оператора собирается отдельно из `operator_offers_app`.
+
+Точка входа `src/main.jn`, оболочка `src/OffersShell.jn` и форма подбора курса
+`src/RecommendationForm.jn` написаны на JunoScript. Vite компилирует их через
+`@junoscript/juno-dom/compiler`. Остальные части интерфейса также находятся в
+`src/*.jn`, включая страницу, навигацию и общие элементы управления.
+Запросы и типы данных находятся в `src/api.ts` и `src/types.ts`.
 
 В production Traefik направляет страницу и её ресурсы в `offers-frontend`.
 Запросы к `/api/agent` и `/contest-api` остаются на основном фронтенде.

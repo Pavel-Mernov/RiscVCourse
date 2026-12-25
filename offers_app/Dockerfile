@@ -4,6 +4,7 @@ WORKDIR /app/${APP}
 COPY ${APP}/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY ${APP}/ ./
+COPY offers_app/junoscript-vite.mjs /app/offers_app/junoscript-vite.mjs
 COPY offers_app/src/ /app/offers_app/src/
 COPY client_app/src/ /app/client_app/src/
 RUN npm run build

@@ -1,0 +1,39 @@
+import { createElement, defineComponent } from 'juno-react'
+import { Box } from 'juno-mui'
+import { Button, Input, Select } from './controls.jn'
+
+function option(value, label) {
+  return createElement('option', { key: value, value }, label)
+}
+
+export default defineComponent(function RecommendationForm({ courses, busy, recommend }) {
+  function submit(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    recommend(
+      String(fields.get('source') ?? ''),
+      String(fields.get('budget') ?? '').replace(',', '.'),
+      String(fields.get('topic') ?? ''),
+    )
+  }
+
+  return createElement(Box, { component: 'form', className: 'actions', onSubmit: submit },
+    createElement('label', null, 'Курс для проверки прогресса ',
+      createElement(Select, { name: 'source', required: true, defaultValue: '' },
+        option('', 'Выберите курс'),
+        courses.map(({ id, title }) => option(id, title)),
+      ),
+    ),
+    createElement('label', null, 'Бюджет, ₽ ',
+      createElement(Input, { name: 'budget', required: true, type: 'number', min: 0, max: 99999999.99, step: 0.01 }),
+    ),
+    createElement('label', null, 'Что хотите изучить ',
+      createElement(Select, { name: 'topic', defaultValue: '' },
+        option('', 'Любая тема'),
+        option('memory', 'Память и массивы'),
+        option('stack', 'Стек и подпрограммы'),
+      ),
+    ),
+    createElement(Button, { type: 'submit', className: 'action', disabled: busy }, 'Подобрать курс'),
+  )
+})

@@ -28,6 +28,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install microfrontend dependencies
+        run: |
+          npm ci --prefix ../offers_app
+          npm ci --prefix ../operator_offers_app
+
       - name: Run Vitest
         run: npm test
 

@@ -1,0 +1,19 @@
+import { createElement, defineComponent } from 'juno-react'
+import { Box } from 'juno-mui'
+import { Button } from '../../offers_app/src/controls.jn'
+
+export default defineComponent(function OperatorNavigation({ sections, active, onSelect }) {
+  return createElement(Box, {
+    className: 'actions operator-section-picker',
+    role: 'group',
+    'aria-label': 'Раздел кабинета',
+  }, sections.map(([path, label]) => {
+    const selected = active === path
+    return createElement(Button, {
+      key: path,
+      className: selected ? 'action' : 'quiet-button',
+      'aria-pressed': selected,
+      onClick: () => onSelect(path),
+    }, label)
+  }))
+})

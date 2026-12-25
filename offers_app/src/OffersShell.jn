@@ -1,0 +1,38 @@
+import { window } from 'juno:browser'
+import { createElement, defineComponent } from 'juno-react'
+import { ErrorBoundary } from 'juno-error-boundary'
+import { Box, Button, Link, ThemeProvider, createTheme } from 'juno-mui'
+import { PlatformNavigation } from './PlatformNavigation.jn'
+import { AuthProvider } from '../../client_app/src/context/AuthContext'
+import '../../client_app/src/app/styles.css'
+import './styles.css'
+
+const theme = createTheme({
+  palette: {
+    primary: { main: '#136b5a' },
+    text: { primary: '#18283b', secondary: '#4d6072' },
+    background: { default: '#f4f6f2' },
+  },
+  typography: { fontFamily: '"Segoe UI", system-ui, sans-serif' },
+})
+
+function Unavailable() {
+  return createElement(Box, { component: 'section', className: 'frame content' },
+    createElement('p', { role: 'alert' }, 'Не удалось открыть страницу.'),
+    createElement(Button, { onClick: () => window.location.reload() }, 'Обновить страницу'),
+  )
+}
+
+export default defineComponent(function OffersShell({ children }) {
+  return createElement(ThemeProvider, { theme },
+    createElement(AuthProvider, null,
+      createElement(Link, { className: 'skip-link', href: '#main' }, 'Перейти к содержимому'),
+      createElement(PlatformNavigation),
+      createElement(Box, {
+        component: 'main',
+        id: 'main',
+        sx: { bgcolor: 'background.default', color: 'text.primary' },
+      }, createElement(ErrorBoundary, { fallback: createElement(Unavailable) }, children)),
+    ),
+  )
+})

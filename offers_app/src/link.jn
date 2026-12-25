@@ -1,0 +1,5 @@
+import { createElement } from 'juno-react'
+export default function BrowserLink({ href, ...props }) {
+  const mainSite = href?.startsWith('/') && !href.startsWith('//')
+  return createElement('a', { ...props, href: mainSite ? `https://riscvcourse.ru${href}` : href })
+}

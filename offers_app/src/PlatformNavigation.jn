@@ -1,0 +1,54 @@
+import { createElement, defineComponent } from 'juno-react'
+import { useEffect } from 'react'
+import { useAuth } from '../../client_app/src/context/AuthContext'
+import { useSignOut } from '../../client_app/src/context/useSignOut'
+import { redirectToLogin } from '../../client_app/src/loginUrl'
+import { Button } from './controls.jn'
+
+const site = 'https://riscvcourse.ru'
+const links = [
+  ['Курсы', site + '/contests'],
+  ['Студенты', 'https://students.riscvcourse.ru'],
+  ['Песочница', 'https://playground.riscvcourse.ru'],
+  ['Покупки', 'https://offers.riscvcourse.ru/'],
+  ['Delta', 'https://delta.riscvcourse.ru/delta'],
+]
+
+function accountLink(label, path) {
+  return createElement('a', { href: site + path, className: 'quiet-button' }, label)
+}
+
+export const PlatformNavigation = defineComponent(function PlatformNavigation() {
+  const auth = useAuth()
+  const signOut = useSignOut()
+  const account = auth.isTokenValid()
+    ? [
+        !auth.isUserValidTeacher() && accountLink('Моё обучение', '/report'),
+        accountLink('Личный кабинет', '/account'),
+        createElement(Button, { key: 'logout', className: 'quiet-button', onClick: signOut }, 'Выйти'),
+      ]
+    : [accountLink('Войти', '/login'), accountLink('Регистрация', '/login?mode=register')]
+
+  return createElement('header', { className: 'site-header' },
+    createElement('div', { className: 'frame header-inner' },
+      createElement('a', { className: 'wordmark', href: site },
+        createElement('img', { src: '/riscvcourse-logo.png', width: 32, height: 32, alt: '' }),
+        createElement('span', { className: 'wordmark-text' }, 'RiscV', createElement('span', null, 'Course')),
+      ),
+      createElement('nav', { 'aria-label': 'Главная навигация' },
+        links.map(([label, href]) => createElement('a', {
+          key: href,
+          href,
+          'data-active': label === 'Покупки',
+          'aria-current': label === 'Покупки' ? 'page' : undefined,
+        }, label)),
+      ),
+      createElement('div', { className: 'actions' }, ...account),
+    ),
+  )
+})
+
+export const LoginRedirect = defineComponent(function LoginRedirect() {
+  useEffect(() => { redirectToLogin() }, [])
+  return null
+})

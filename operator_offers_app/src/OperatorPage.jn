@@ -1,0 +1,915 @@
+import { createElement, defineComponent, Fragment, InitHooks, StateHook } from 'juno-react'
+import { api } from './api'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { useAuth } from '../../client_app/src/context/AuthContext'
+import { useServerConnection } from '../../client_app/src/context/ServerConnectionContext'
+import { useGetContestsQuery } from '../../client_app/src/store/contestApi'
+import { Button, Input, Section, Select, TextArea } from '../../offers_app/src/controls.jn'
+import OperatorNavigation from './OperatorNavigation.jn'
+import { LoginRedirect } from '../../offers_app/src/PlatformNavigation.jn'
+import { OperationEvidence, SalesEvidence, OrderEvidence } from './evidence.jn'
+const views = [
+  ['agents/goals', 'Очередь целей'],
+  ['agents/tasks', 'Задачи'],
+  ['agents/actions', 'Журнал операций'],
+  ['agents/order-evidence', 'Разбор заказа'],
+  ['agents/pricing/catalog', 'Курсы и цены'],
+  ['agents/pricing/policy', 'Правила продажи курсов'],
+  ['analytics/overview', 'Метрики'],
+  ['analytics/cohorts', 'Когорты'],
+  ['analytics/recovery', 'Напоминания'],
+]
+const taskStatuses = {
+  PENDING: 'В очереди',
+  PLANNING: 'Планируется',
+  EXECUTING: 'В работе',
+  WAITING_APPROVAL: 'Ждёт подтверждения',
+  WAITING_EXTERNAL_EVENT: 'Ждёт события',
+  RETRYING: 'Повторная попытка',
+  COMPLETED: 'Завершена',
+  FAILED: 'Ошибка',
+  CANCELLED: 'Отменена',
+  NEEDS_REVIEW: 'Требует проверки',
+}
+const taskPhases = {
+  observe: 'Наблюдение',
+  plan: 'Планирование',
+  validate: 'Проверка плана',
+  execute: 'Выполнение',
+  verify: 'Проверка результата',
+  reflect: 'Анализ',
+  persist: 'Сохранение',
+  checkout: 'Оформление',
+  recovery: 'Восстановление',
+}
+const taskDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
+function TaskList({ tasks }) {
+  return createElement(
+    'div',
+    { className: 'operator-task-list' },
+    createElement('h2', null, '\u0417\u0430\u0434\u0430\u0447\u0438 \u0430\u0433\u0435\u043D\u0442\u0430'),
+    tasks.length === 0
+      ? createElement(
+          'p',
+          { className: 'muted' },
+          '\u0417\u0430\u0434\u0430\u0447 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442.',
+        )
+      : createElement(
+          'ul',
+          { className: 'operator-task-grid' },
+          tasks.map((task) =>
+            createElement(
+              'li',
+              { key: task.id, className: 'operator-task' },
+              createElement(
+                'div',
+                { className: 'operator-task-heading' },
+                createElement('h3', null, '\u0417\u0430\u0434\u0430\u0447\u0430 \u2116', task.id),
+                createElement(
+                  'span',
+                  { className: 'operator-task-status', 'data-status': task.status },
+                  taskStatuses[task.status] ?? task.status,
+                ),
+              ),
+              createElement(
+                'dl',
+                null,
+                createElement(
+                  'div',
+                  null,
+                  createElement('dt', null, '\u0426\u0435\u043B\u044C'),
+                  createElement('dd', null, '\u2116', task.goal_id),
+                ),
+                createElement(
+                  'div',
+                  null,
+                  createElement('dt', null, '\u042D\u0442\u0430\u043F'),
+                  createElement('dd', null, taskPhases[task.phase] ?? task.phase),
+                ),
+                createElement(
+                  'div',
+                  null,
+                  createElement('dt', null, '\u0428\u0430\u0433\u0438'),
+                  createElement('dd', null, task.steps),
+                ),
+                createElement(
+                  'div',
+                  null,
+                  createElement('dt', null, '\u0421\u0431\u043E\u0438'),
+                  createElement('dd', null, task.failures),
+                ),
+                createElement(
+                  'div',
+                  null,
+                  createElement(
+                    'dt',
+                    null,
+                    '\u0417\u0430\u043F\u043B\u0430\u043D\u0438\u0440\u043E\u0432\u0430\u043D\u043E \u043D\u0430',
+                  ),
+                  createElement(
+                    'dd',
+                    null,
+                    createElement('time', { dateTime: task.due_at }, taskDate.format(new Date(task.due_at))),
+                  ),
+                ),
+                createElement(
+                  'div',
+                  null,
+                  createElement(
+                    'dt',
+                    null,
+                    '\u0420\u0430\u0441\u0445\u043E\u0434\u044B \u043D\u0430 \u043C\u043E\u0434\u0435\u043B\u044C',
+                  ),
+                  createElement('dd', null, task.llm_cost_usd, ' USD'),
+                ),
+              ),
+            ),
+          ),
+        ),
+  )
+}
+function PricingResult({ result }) {
+  if (!result.allowed)
+    return createElement(
+      'p',
+      { role: 'status' },
+      '\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D\u043E. ',
+      result.reason,
+    )
+  const money = (value) =>
+    value === null
+      ? 'Нет данных'
+      : new Intl.NumberFormat('ru-RU', { style: 'currency', currency: result.currency }).format(Number(value))
+  return createElement(
+    'div',
+    { role: 'status', className: 'agent-item' },
+    createElement(
+      'p',
+      null,
+      result.active ? 'Курс в продаже.' : 'Черновик цены курса.',
+      !result.entitlements_enabled && ' Для активации требуется поддержка платформы.',
+    ),
+    createElement(
+      'dl',
+      null,
+      createElement('dt', null, '\u0411\u0430\u0437\u043E\u0432\u0430\u044F \u0446\u0435\u043D\u0430'),
+      createElement('dd', null, money(result.base_amount)),
+      createElement(
+        'dt',
+        null,
+        '\u0426\u0435\u043D\u0430 \u043F\u043E\u043A\u0443\u043F\u0430\u0442\u0435\u043B\u044F',
+      ),
+      createElement('dd', null, money(result.amount)),
+      createElement(
+        'dt',
+        null,
+        '\u0421\u0435\u0431\u0435\u0441\u0442\u043E\u0438\u043C\u043E\u0441\u0442\u044C',
+      ),
+      createElement('dd', null, money(result.unit_cost)),
+      createElement('dt', null, '\u041A\u043E\u043C\u0438\u0441\u0441\u0438\u044F'),
+      createElement('dd', null, money(result.commission)),
+      createElement(
+        'dt',
+        null,
+        '\u0420\u0430\u0441\u0447\u0451\u0442\u043D\u044B\u0439 \u043C\u0438\u043D\u0438\u043C\u0443\u043C \u0446\u0435\u043D\u044B',
+      ),
+      createElement('dd', null, money(result.minimum_price)),
+      createElement(
+        'dt',
+        null,
+        '\u041C\u0430\u0440\u0436\u0438\u043D\u0430\u043B\u044C\u043D\u0430\u044F \u043F\u0440\u0438\u0431\u044B\u043B\u044C',
+      ),
+      createElement('dd', null, money(result.margin_amount)),
+      createElement('dt', null, '\u041C\u0430\u0440\u0436\u0430'),
+      createElement('dd', null, result.margin_percent === null ? 'Нет данных' : result.margin_percent + '%'),
+      result.expected_profit_simulation !== null &&
+        createElement(
+          Fragment,
+          null,
+          createElement(
+            'dt',
+            null,
+            '\u041E\u0436\u0438\u0434\u0430\u0435\u043C\u0430\u044F \u043F\u0440\u0438\u0431\u044B\u043B\u044C \u043F\u043E \u0437\u0430\u0434\u0430\u043D\u043D\u043E\u0439 \u0432\u0435\u0440\u043E\u044F\u0442\u043D\u043E\u0441\u0442\u0438',
+          ),
+          createElement('dd', null, money(result.expected_profit_simulation)),
+        ),
+    ),
+  )
+}
+export default defineComponent(function AgentOperatorPage() {
+  const auth = useAuth()
+  if (!auth.ready)
+    return createElement(
+      'p',
+      { className: 'frame content', role: 'status' },
+      '\u041F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u043C \u0441\u0435\u0441\u0441\u0438\u044E\u2026',
+    )
+  if (!auth.accessToken || !auth.isTokenValid()) return createElement(LoginRedirect)
+  return createElement(Operator, { token: auth.accessToken })
+})
+function Operator({ token }) {
+  const { refreshAccessToken, getLogin } = useAuth()
+  const login = getLogin()
+  const loadSection = useEffectEvent((path, signal) =>
+    api(token, path, 'GET', undefined, signal, refreshAccessToken),
+  )
+  const { activeView } = InitHooks({ activeView: StateHook('agents/goals') })
+  const view = activeView()
+  const [data, setData] = useState()
+  const [preview, setPreview] = useState()
+  const [selectedCourse, setSelectedCourse] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [revision, reload] = useState(0)
+  const [reportQuery, setReportQuery] = useState('')
+  const [operationQuery, setOperationQuery] = useState('')
+  const [orderId, setOrderId] = useState('')
+  const viewingOrder = view === 'agents/order-evidence'
+  const viewingOperations = view === 'agents/actions'
+  const editingCatalog = view === 'agents/pricing/catalog'
+  const { contestApiUrl } = useServerConnection()
+  const { currentData: platformCourses, isError: platformCoursesUnavailable } = useGetContestsQuery(
+    contestApiUrl,
+    { skip: !editingCatalog },
+  )
+  const needsPeriod = view === 'analytics/cohorts' || view === 'analytics/recovery'
+  useEffect(() => {
+    if ((needsPeriod && !reportQuery) || (viewingOrder && !orderId)) return
+    const controller = new AbortController()
+    loadSection(
+      needsPeriod
+        ? `${view}?${reportQuery}`
+        : editingCatalog
+          ? `${view}?courses=1`
+          : viewingOperations && operationQuery
+            ? `${view}?${operationQuery}`
+            : viewingOrder
+              ? `agents/orders/${orderId}/evidence`
+              : view,
+      controller.signal,
+    )
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result)
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof DOMException && cause.name === 'TimeoutError'
+              ? 'Agent Service отвечает слишком долго. Попробуйте ещё раз.'
+              : cause instanceof Error
+                ? cause.message
+                : 'Не удалось загрузить данные.',
+          )
+      })
+    return () => controller.abort()
+  }, [
+    login,
+    view,
+    revision,
+    needsPeriod,
+    reportQuery,
+    editingCatalog,
+    viewingOperations,
+    operationQuery,
+    viewingOrder,
+    orderId,
+  ])
+  async function change(path, method, body) {
+    setBusy(true)
+    setError('')
+    if (method === 'POST') setPreview(undefined)
+    try {
+      const result = await api(token, path, method, body, undefined, refreshAccessToken)
+      if (method === 'POST') setPreview(result)
+      else reload((value) => value + 1)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Не удалось выполнить действие.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  function savePricing(event) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    try {
+      if (!editingCatalog) {
+        const body = JSON.parse(String(values.get('json')))
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error()
+        void change(view, 'PATCH', body)
+        return
+      }
+      const code = String(values.get('code') ?? '').trim()
+      if (!/^[a-z0-9_-]{1,40}$/i.test(code)) {
+        setError('Укажите код позиции каталога.')
+        return
+      }
+      const read = (key) => String(values.get(key) ?? '').trim()
+      const hours = read('duration_hours')
+      void change(`${view}/${encodeURIComponent(code)}`, 'PUT', {
+        course_id: read('course_id'),
+        prerequisite_course_id: read('prerequisite_course_id'),
+        name: read('name'),
+        description: read('description'),
+        amount: read('amount'),
+        unit_cost: read('unit_cost') || null,
+        duration_hours: hours ? Number(hours) : null,
+        days: 0,
+        commission_rate: read('commission_rate'),
+        max_discount_percent: read('max_discount_percent'),
+        minimum_margin: read('minimum_margin'),
+        active: values.has('active'),
+        currency: 'RUB',
+        segment: 'student',
+        product_type: 'access',
+        seat_capacity: 1,
+      })
+    } catch {
+      setError('Введите JSON-объект с настройками.')
+    }
+  }
+  const courses = editingCatalog && Array.isArray(data) ? data : []
+  const coursesWithoutPrice = platformCourses?.filter(
+    (item) => item.is_active && item.paid_access && !courses.some((entry) => entry.course_id === item.id),
+  )
+  const course = courses.find((item) => item.code === selectedCourse)
+  const goals = view === 'agents/goals' && data ? data.items : []
+  return createElement(
+    Section,
+    { className: 'frame content' },
+    createElement(
+      'a',
+      { href: 'https://offers.riscvcourse.ru/' },
+      '\u2190 \u041F\u043E\u043A\u0443\u043F\u043A\u0438 \u043A\u0443\u0440\u0441\u043E\u0432',
+    ),
+    createElement(
+      'div',
+      { className: 'page-heading' },
+      createElement(
+        'h1',
+        null,
+        '\u041A\u0430\u0431\u0438\u043D\u0435\u0442 \u043E\u043F\u0435\u0440\u0430\u0442\u043E\u0440\u0430',
+      ),
+    ),
+    createElement(OperatorNavigation, {
+      sections: views,
+      active: view,
+      onSelect: (path) => {
+        if (view === path) return
+        setData(undefined)
+        setError('')
+        setPreview(undefined)
+        setSelectedCourse('')
+        setReportQuery('')
+        setOperationQuery('')
+        setOrderId('')
+        activeView.set(path)
+      },
+    }),
+    viewingOrder &&
+      createElement(
+        'form',
+        {
+          className: 'actions agent-item',
+          onSubmit: (event) => {
+            event.preventDefault()
+            const id = String(new FormData(event.currentTarget).get('orderId') ?? '').trim()
+            if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+              setError('Скопируйте UUID из раздела «Заказы и платежи».')
+              return
+            }
+            setError('')
+            setData(undefined)
+            setOrderId(id)
+            reload((count) => count + 1)
+          },
+        },
+        createElement(
+          'label',
+          null,
+          'UUID \u0437\u0430\u043A\u0430\u0437\u0430 ',
+          createElement(Input, { name: 'orderId', maxLength: 36, required: true }),
+        ),
+        createElement(
+          Button,
+          { type: 'submit', className: 'quiet-button' },
+          '\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0437\u0430\u043A\u0430\u0437',
+        ),
+      ),
+    viewingOperations &&
+      createElement(
+        'form',
+        {
+          className: 'actions agent-item',
+          onSubmit: (event) => {
+            event.preventDefault()
+            const value = String(new FormData(event.currentTarget).get('trace') ?? '').trim()
+            const param = /^[0-9]{1,19}$/.test(value)
+              ? 'goal_id'
+              : /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+                ? 'order_id'
+                : ''
+            if (value && !param) {
+              setError('Введите номер цели или UUID заказа.')
+              return
+            }
+            setError('')
+            setData(undefined)
+            setOperationQuery(value ? new URLSearchParams({ [param]: value }).toString() : '')
+            reload((count) => count + 1)
+          },
+        },
+        createElement(
+          'label',
+          null,
+          '\u041D\u043E\u043C\u0435\u0440 \u0446\u0435\u043B\u0438 \u0438\u043B\u0438 ID \u0437\u0430\u043A\u0430\u0437\u0430 ',
+          createElement(Input, { name: 'trace', maxLength: 36 }),
+        ),
+        createElement(
+          Button,
+          { type: 'submit', className: 'quiet-button' },
+          '\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0438',
+        ),
+      ),
+    needsPeriod &&
+      createElement(
+        'form',
+        {
+          className: 'actions agent-item',
+          key: view,
+          onSubmit: (event) => {
+            event.preventDefault()
+            const values = new FormData(event.currentTarget)
+            const start = new Date(String(values.get('start')))
+            const end = new Date(String(values.get('end')))
+            if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start || +end > Date.now()) {
+              setError('Укажите прошедший период с датой окончания после начала.')
+              return
+            }
+            const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() })
+            if (view === 'analytics/recovery')
+              params.set('experiment', String(values.get('experiment')).trim())
+            setData(undefined)
+            setError('')
+            setReportQuery(params.toString())
+            reload((value) => value + 1)
+          },
+        },
+        createElement(
+          'label',
+          null,
+          '\u041D\u0430\u0447\u0430\u043B\u043E ',
+          createElement(Input, { name: 'start', type: 'datetime-local', required: true }),
+        ),
+        createElement(
+          'label',
+          null,
+          '\u041A\u043E\u043D\u0435\u0446 ',
+          createElement(Input, { name: 'end', type: 'datetime-local', required: true }),
+        ),
+        view === 'analytics/recovery' &&
+          createElement(
+            'label',
+            null,
+            '\u042D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442 ',
+            createElement(Input, {
+              name: 'experiment',
+              required: true,
+              maxLength: 48,
+              pattern: '[A-Za-z0-9_\\\\-]+',
+            }),
+          ),
+        createElement(
+          Button,
+          { type: 'submit', className: 'quiet-button' },
+          '\u041F\u043E\u0441\u0442\u0440\u043E\u0438\u0442\u044C \u043E\u0442\u0447\u0451\u0442',
+        ),
+      ),
+    error &&
+      createElement(
+        'div',
+        { role: 'alert' },
+        createElement('p', null, error),
+        createElement(
+          Button,
+          {
+            className: 'quiet-button',
+            onClick: () => {
+              setError('')
+              setData(undefined)
+              reload((value) => value + 1)
+            },
+          },
+          '\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C',
+        ),
+      ),
+    data === undefined &&
+      !error &&
+      (!needsPeriod || reportQuery) &&
+      (!viewingOrder || orderId) &&
+      createElement(
+        'p',
+        { role: 'status' },
+        '\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043C \u0434\u0430\u043D\u043D\u044B\u0435\u2026',
+      ),
+    data !== undefined &&
+      createElement(
+        Section,
+        { className: 'surface agent-item' },
+        view === 'agents/goals'
+          ? createElement(
+              Fragment,
+              null,
+              !goals.length &&
+                createElement(
+                  'p',
+                  null,
+                  '\u0426\u0435\u043B\u0435\u0439 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442.',
+                ),
+              goals.map((goal) =>
+                createElement(
+                  'article',
+                  { className: 'agent-item', key: goal.goal_id },
+                  createElement(
+                    'p',
+                    null,
+                    '\u0426\u0435\u043B\u044C \u2116',
+                    goal.goal_id,
+                    ' \u00B7 ',
+                    goal.mode,
+                    ' \u00B7 ',
+                    goal.status,
+                  ),
+                  createElement(
+                    'form',
+                    {
+                      className: 'actions',
+                      onSubmit: (event) => {
+                        event.preventDefault()
+                        const priority = Number(new FormData(event.currentTarget).get('priority'))
+                        void change(`agents/goals/${goal.goal_id}`, 'PATCH', { priority })
+                      },
+                    },
+                    createElement(
+                      'label',
+                      null,
+                      '\u041F\u0440\u0438\u043E\u0440\u0438\u0442\u0435\u0442 ',
+                      createElement(Input, {
+                        name: 'priority',
+                        type: 'number',
+                        min: 0,
+                        max: 100,
+                        defaultValue: goal.priority,
+                        required: true,
+                      }),
+                    ),
+                    createElement(
+                      Button,
+                      { type: 'submit', className: 'quiet-button', disabled: busy },
+                      '\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u0440\u0438\u043E\u0440\u0438\u0442\u0435\u0442',
+                    ),
+                    createElement(
+                      Button,
+                      {
+                        type: 'button',
+                        className: 'quiet-button',
+                        disabled: busy,
+                        onClick: () =>
+                          void change(`agents/goals/${goal.goal_id}`, 'PATCH', {
+                            action: goal.paused ? 'resume' : 'pause',
+                          }),
+                      },
+                      goal.paused ? 'Возобновить' : 'Приостановить',
+                    ),
+                    createElement(
+                      Button,
+                      {
+                        type: 'button',
+                        className: 'quiet-button',
+                        disabled: busy,
+                        onClick: () => {
+                          if (window.confirm('Отменить эту цель?'))
+                            void change(`agents/goals/${goal.goal_id}`, 'PATCH', { action: 'cancel' })
+                        },
+                      },
+                      '\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0446\u0435\u043B\u044C',
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : view === 'agents/tasks'
+            ? createElement(TaskList, { tasks: data })
+            : view === 'analytics/overview'
+              ? createElement(SalesEvidence, { data: data })
+              : viewingOrder
+                ? createElement(OrderEvidence, { data: data })
+                : viewingOperations
+                  ? createElement(OperationEvidence, { rows: data })
+                  : !editingCatalog &&
+                    view !== 'agents/pricing/policy' &&
+                    createElement('pre', { className: 'agent-json' }, JSON.stringify(data, null, 2)),
+        (view === 'agents/pricing/catalog' || view === 'agents/pricing/policy') &&
+          createElement(
+            Fragment,
+            null,
+            editingCatalog &&
+              createElement(
+                'label',
+                null,
+                '\u041F\u043E\u0437\u0438\u0446\u0438\u044F \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0430 ',
+                createElement(
+                  Select,
+                  { value: selectedCourse, onChange: (event) => setSelectedCourse(event.target.value) },
+                  createElement(
+                    'option',
+                    { value: '' },
+                    '\u041D\u043E\u0432\u044B\u0439 \u043A\u0443\u0440\u0441',
+                  ),
+                  courses.map((item) =>
+                    createElement(
+                      'option',
+                      { key: item.code, value: item.code },
+                      item.name,
+                      !item.active && ' · черновик',
+                    ),
+                  ),
+                ),
+              ),
+            createElement(
+              'form',
+              { className: 'agent-sections', key: course?.code ?? view, onSubmit: savePricing },
+              editingCatalog
+                ? createElement(
+                    Fragment,
+                    null,
+                    createElement(
+                      'label',
+                      null,
+                      '\u041A\u043E\u0434 \u043F\u043E\u0437\u0438\u0446\u0438\u0438 ',
+                      createElement(Input, {
+                        name: 'code',
+                        required: true,
+                        pattern: '[A-Za-z0-9_\\\\-]{1,40}',
+                        defaultValue: course?.code,
+                        readOnly: !!course,
+                      }),
+                    ),
+                    course
+                      ? createElement(
+                          'label',
+                          null,
+                          '\u041A\u0443\u0440\u0441 \u043D\u0430 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0435 ',
+                          createElement(Input, {
+                            name: 'course_id',
+                            value: course.course_id,
+                            readOnly: true,
+                          }),
+                        )
+                      : createElement(
+                          'label',
+                          null,
+                          '\u041A\u0443\u0440\u0441 \u043D\u0430 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0435 ',
+                          createElement(
+                            Select,
+                            { name: 'course_id', required: true, defaultValue: '' },
+                            createElement(
+                              'option',
+                              { value: '' },
+                              '\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043E\u043F\u0443\u0431\u043B\u0438\u043A\u043E\u0432\u0430\u043D\u043D\u044B\u0439 \u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u043A\u0443\u0440\u0441',
+                            ),
+                            coursesWithoutPrice?.map((item) =>
+                              createElement('option', { key: item.id, value: item.id }, item.title),
+                            ),
+                          ),
+                        ),
+                    !course &&
+                      platformCoursesUnavailable &&
+                      createElement(
+                        'p',
+                        { role: 'alert' },
+                        '\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0443\u0447\u0435\u0431\u043D\u044B\u0435 \u043A\u0443\u0440\u0441\u044B.',
+                      ),
+                    !course &&
+                      coursesWithoutPrice?.length === 0 &&
+                      createElement(
+                        'p',
+                        null,
+                        '\u041E\u043F\u0443\u0431\u043B\u0438\u043A\u0443\u0439\u0442\u0435 \u0443\u0447\u0435\u0431\u043D\u044B\u0439 \u043A\u0443\u0440\u0441 \u0441 \u043F\u043B\u0430\u0442\u043D\u044B\u043C \u0434\u043E\u0441\u0442\u0443\u043F\u043E\u043C, \u0437\u0430\u0442\u0435\u043C \u0437\u0430\u0434\u0430\u0439\u0442\u0435 \u0446\u0435\u043D\u0443 \u0437\u0434\u0435\u0441\u044C.',
+                      ),
+                    createElement(
+                      'label',
+                      null,
+                      'ID \u043A\u0443\u0440\u0441\u0430-\u043F\u0440\u0435\u0434\u043F\u043E\u0441\u044B\u043B\u043A\u0438 ',
+                      createElement(Input, {
+                        name: 'prerequisite_course_id',
+                        maxLength: 96,
+                        list: 'course-prerequisites',
+                        defaultValue: course?.prerequisite_course_id,
+                      }),
+                    ),
+                    createElement(
+                      'datalist',
+                      { id: 'course-prerequisites' },
+                      platformCourses
+                        ?.filter((item) => item.is_active && item.id !== course?.course_id)
+                        .map((item) => createElement('option', { key: item.id, value: item.id }, item.title)),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043A\u0443\u0440\u0441\u0430 ',
+                      createElement(Input, {
+                        name: 'name',
+                        required: true,
+                        maxLength: 100,
+                        defaultValue: course?.name,
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u041E\u043F\u0438\u0441\u0430\u043D\u0438\u0435 ',
+                      createElement(TextArea, {
+                        name: 'description',
+                        maxLength: 240,
+                        defaultValue: course?.description,
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u0426\u0435\u043D\u0430, \u20BD ',
+                      createElement(Input, {
+                        name: 'amount',
+                        type: 'number',
+                        required: true,
+                        min: '0.01',
+                        step: '0.01',
+                        defaultValue: course?.amount,
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u0421\u0435\u0431\u0435\u0441\u0442\u043E\u0438\u043C\u043E\u0441\u0442\u044C, \u20BD ',
+                      createElement(Input, {
+                        name: 'unit_cost',
+                        type: 'number',
+                        min: '0',
+                        step: '0.01',
+                        defaultValue: course?.unit_cost ?? '',
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u0421\u0440\u043E\u043A \u0434\u043E\u0441\u0442\u0443\u043F\u0430, \u0447\u0430\u0441\u044B ',
+                      createElement(Input, {
+                        name: 'duration_hours',
+                        type: 'number',
+                        min: '1',
+                        max: '87600',
+                        placeholder: '\u0411\u0435\u0437 \u0441\u0440\u043E\u043A\u0430',
+                        defaultValue: course?.duration_hours ?? (course?.days ? course.days * 24 : ''),
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u041A\u043E\u043C\u0438\u0441\u0441\u0438\u044F, % ',
+                      createElement(Input, {
+                        name: 'commission_rate',
+                        type: 'number',
+                        min: '0',
+                        max: '99.99',
+                        step: '0.01',
+                        defaultValue: course?.commission_rate ?? '0',
+                        required: true,
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u0441\u043A\u0438\u0434\u043A\u0430, % ',
+                      createElement(Input, {
+                        name: 'max_discount_percent',
+                        type: 'number',
+                        min: '0',
+                        max: '99.99',
+                        step: '0.01',
+                        defaultValue: course?.max_discount_percent ?? '0',
+                        required: true,
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      '\u041C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u043C\u0430\u0440\u0436\u0430, % ',
+                      createElement(Input, {
+                        name: 'minimum_margin',
+                        type: 'number',
+                        min: '0',
+                        max: '100',
+                        step: '0.01',
+                        defaultValue: course?.minimum_margin ?? '0',
+                        required: true,
+                      }),
+                    ),
+                    createElement(
+                      'label',
+                      null,
+                      createElement(Input, {
+                        name: 'active',
+                        type: 'checkbox',
+                        defaultChecked: course?.active,
+                      }),
+                      ' \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043F\u0440\u043E\u0434\u0430\u0436\u0438',
+                    ),
+                  )
+                : createElement(
+                    'label',
+                    null,
+                    '\u041F\u0440\u0430\u0432\u0438\u043B\u0430 (JSON)',
+                    createElement(TextArea, {
+                      name: 'json',
+                      rows: 6,
+                      required: true,
+                      defaultValue: JSON.stringify(data, null, 2),
+                    }),
+                  ),
+              createElement(
+                Button,
+                { type: 'submit', className: 'action', disabled: busy },
+                '\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C',
+              ),
+            ),
+            createElement(
+              'form',
+              {
+                className: 'actions agent-item',
+                onSubmit: (event) => {
+                  event.preventDefault()
+                  const values = new FormData(event.currentTarget)
+                  const probability = String(values.get('probability') ?? '')
+                  const cost = String(values.get('operation_cost') ?? '')
+                  void change('agents/pricing/preview', 'POST', {
+                    tariff: values.get('tariff'),
+                    discount_percent: values.get('discount'),
+                    ...(probability ? { purchase_probability: (Number(probability) / 100).toFixed(6) } : {}),
+                    ...(cost ? { operation_cost: cost } : {}),
+                  })
+                },
+              },
+              createElement(
+                'label',
+                null,
+                '\u041A\u043E\u0434 \u043F\u043E\u0437\u0438\u0446\u0438\u0438 \u043A\u0443\u0440\u0441\u0430 ',
+                createElement(Input, {
+                  key: selectedCourse,
+                  name: 'tariff',
+                  defaultValue: selectedCourse,
+                  required: true,
+                }),
+              ),
+              createElement(
+                'label',
+                null,
+                '\u0421\u043A\u0438\u0434\u043A\u0430, % ',
+                createElement(Input, {
+                  name: 'discount',
+                  type: 'number',
+                  min: '0',
+                  max: '99.99',
+                  step: '.01',
+                  required: true,
+                }),
+              ),
+              createElement(
+                'label',
+                null,
+                '\u0412\u0435\u0440\u043E\u044F\u0442\u043D\u043E\u0441\u0442\u044C \u043F\u043E\u043A\u0443\u043F\u043A\u0438, % ',
+                createElement(Input, {
+                  name: 'probability',
+                  type: 'number',
+                  min: '0',
+                  max: '100',
+                  step: '.01',
+                }),
+              ),
+              createElement(
+                'label',
+                null,
+                '\u0421\u0442\u043E\u0438\u043C\u043E\u0441\u0442\u044C \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0438, \u20BD ',
+                createElement(Input, { name: 'operation_cost', type: 'number', min: '0', step: '.01' }),
+              ),
+              createElement(
+                Button,
+                { type: 'submit', className: 'quiet-button', disabled: busy },
+                '\u0420\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u0442\u044C \u0446\u0435\u043D\u0443',
+              ),
+            ),
+            preview && createElement(PricingResult, { result: preview }),
+          ),
+      ),
+  )
+}

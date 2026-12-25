@@ -1,0 +1,763 @@
+import { createElement, defineComponent, Fragment } from 'juno-react'
+import { requestOffer, fetchLearningCatalog } from './api'
+import { Button, Section } from './controls.jn'
+import RecommendationForm from './RecommendationForm.jn'
+import Link from './link.jn'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useAuth } from '../../client_app/src/context/AuthContext'
+import { LoginRedirect } from './PlatformNavigation.jn'
+import { useServerConnection } from '../../client_app/src/context/ServerConnectionContext'
+const emptyData = { courses: [], offers: [], orders: [], licenses: [], payments: [], reminders: [] }
+const date = (value) => new Date(value).toLocaleString('ru-RU')
+const price = (value) =>
+  new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: value.currency,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  }).format(Number(value.amount))
+const benefitLabels = {
+  open_tasks: 'Открытые задачи',
+  basic_compiler: 'Базовый компилятор',
+  solution_history: 'История решений',
+  extended_tasks: 'Расширенная библиотека задач',
+  exam_materials: 'Материалы к экзаменам',
+  recommendations: 'Рекомендации по учёбе',
+  personal_analytics: 'Личная аналитика',
+  extended_playground: 'Расширенный Playground',
+  private_contests: 'Закрытые курсы',
+  groups: 'Управление группами',
+  student_analytics: 'Аналитика студентов',
+  report_export: 'Экспорт отчётов',
+  corporate_licenses: 'Корпоративное управление лицензиями',
+  advanced_analytics: 'Расширенная аналитика',
+}
+function accessLabel(product, days) {
+  const hours = product?.duration_hours
+  if (product?.product_type === 'consumable') return 'Расходуемый пакет'
+  if (product?.product_type === 'free' || (!hours && !days)) return 'Бессрочный доступ'
+  if (hours === 24 || (hours && hours % 24 !== 0)) return `Доступ на ${hours} ч.`
+  return `Доступ на ${hours ? hours / 24 : days} дн.`
+}
+function Benefits({ product }) {
+  const benefits = (product.features ?? []).flatMap((key) => (benefitLabels[key] ? [benefitLabels[key]] : []))
+  if (product.usage_limits?.ai_hints) {
+    benefits.push(
+      `${product.usage_limits.ai_hints} ИИ‑подсказок${product.product_type === 'free' ? ' в месяц' : ''}`,
+    )
+  }
+  return benefits.length
+    ? createElement(
+        'ul',
+        { className: 'subscription-benefits' },
+        benefits.map((item) => createElement('li', { key: item }, item)),
+      )
+    : null
+}
+const message = (cause) => (cause instanceof Error ? cause.message : 'Ошибка Agent Service.')
+const statuses = {
+  open: 'Готовим предложение',
+  no_offer: 'Подходящий платный курс не найден',
+  failed: 'Предложение не сформировано',
+  awaiting_consent: 'Ожидает подтверждения',
+  pending: 'Ожидает оплаты',
+  paid: 'Оплачен',
+  canceled: 'Отменён',
+  review: 'На ручной проверке',
+  declined: 'Отклонено',
+  accepted: 'Принято',
+  consented: 'Заказ принят',
+  confirming: 'Создаём платёж',
+  checkout: 'Оформляется',
+  expired: 'Истекло',
+}
+export default defineComponent(function OffersPage() {
+  const auth = useAuth()
+  if (!auth.ready)
+    return createElement(
+      'p',
+      { className: 'frame content', role: 'status' },
+      '\u041F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u043C \u0441\u0435\u0441\u0441\u0438\u044E\u2026',
+    )
+  if (!auth.accessToken || !auth.isTokenValid()) return createElement(LoginRedirect)
+  return createElement(Offers, { token: auth.accessToken })
+})
+function Offers({ token }) {
+  const { contestApiUrl } = useServerConnection()
+  const { refreshAccessToken } = useAuth()
+  const refreshPromise = useRef(null)
+  const [learningCatalog, setLearningCatalog] = useState([])
+  const [data, setData] = useState()
+  const [selection, setSelection] = useState()
+  const reviewHeading = useRef(null)
+  const orderHeading = useRef(null)
+  const impressionRoot = useRef(null)
+  const recordedImpressions = useRef(new Set())
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [order, setOrder] = useState()
+  const [orderId, setOrderId] = useState('')
+  const [orderRevision, reloadOrder] = useState(0)
+  const [notice, setNotice] = useState('')
+  const [explanations, setExplanations] = useState({})
+  const [goal, setGoal] = useState()
+  const [goalRevision, reloadGoal] = useState(0)
+  const [revision, reload] = useState(0)
+  const api = useCallback(
+    (path, body, signal) => requestOffer(token, refreshAccessToken, refreshPromise, path, body, signal),
+    [refreshAccessToken, token],
+  )
+  useEffect(() => {
+    const controller = new AbortController()
+    const request = (path) => api(path, undefined, controller.signal)
+    const load = (key, path) => {
+      void request(path)
+        .then((value) => {
+          if (!controller.signal.aborted) setData((current) => ({ ...emptyData, ...current, [key]: value }))
+        })
+        .catch(() => {
+          if (!controller.signal.aborted)
+            setError((current) => current || 'Часть данных загружается слишком долго. Обновите страницу.')
+        })
+    }
+    load('courses', 'courses')
+    load('offers', 'offers')
+    load('orders', 'orders')
+    load('licenses', 'licenses')
+    load('payments', 'payments')
+    load('reminders', 'v1/reminders')
+    return () => controller.abort()
+  }, [api, revision])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchLearningCatalog(contestApiUrl, controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setLearningCatalog(value)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [contestApiUrl])
+  useEffect(() => {
+    if (!orderId) return
+    const controller = new AbortController()
+    let timer
+    async function poll() {
+      try {
+        const result = await api(`orders/${orderId}`, undefined, controller.signal)
+        if (controller.signal.aborted) return
+        setOrder(result)
+        if (['paid', 'canceled', 'review'].includes(result.status)) reload((value) => value + 1)
+        else timer = setTimeout(poll, 5000)
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(message(cause))
+      }
+    }
+    void poll()
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [api, orderId, orderRevision])
+  useEffect(() => {
+    if (!data || !impressionRoot.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || entry.intersectionRatio < 0.4) continue
+          const { impressionKind, impressionTarget } = entry.target.dataset
+          if (!impressionKind || !impressionTarget) continue
+          const key = `${impressionKind}:${impressionTarget}`
+          if (recordedImpressions.current.has(key)) continue
+          recordedImpressions.current.add(key)
+          void api('commerce/impressions', { kind: impressionKind, target: impressionTarget }).catch(() =>
+            recordedImpressions.current.delete(key),
+          )
+        }
+      },
+      { threshold: 0.4 },
+    )
+    for (const element of impressionRoot.current.querySelectorAll('[data-impression-kind]'))
+      observer.observe(element)
+    return () => observer.disconnect()
+  }, [api, data, selection])
+  const goalId = goal?.id
+  useEffect(() => {
+    if (!goalId) return
+    const controller = new AbortController()
+    let timer
+    async function poll() {
+      try {
+        const result = await api(`goals/${goalId}`, undefined, controller.signal)
+        if (controller.signal.aborted) return
+        setGoal({ id: goalId, status: result.status })
+        if (result.offer) reload((value) => value + 1)
+        else if (result.status === 'open' && !result.paused) timer = setTimeout(poll, 10000)
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(message(cause))
+      }
+    }
+    void poll()
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [api, goalId, goalRevision])
+  async function run(action) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (cause) {
+      setError(message(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+  function recommend(contestId, budgetRub, preferredTopic) {
+    void run(async () => {
+      const response = await api('progress', {
+        contestId,
+        budgetRub,
+        ...(preferredTopic ? { preferredTopic } : {}),
+      })
+      setGoal({ id: response.goal_id })
+      reloadGoal((value) => value + 1)
+      setNotice('Проверяем ваш прогресс и доступные курсы.')
+    })
+  }
+  async function accept(offer) {
+    const result = await api(`offers/${offer.id}/accept`, {
+      accepted: true,
+      amount: offer.amount,
+      currency: offer.currency,
+    })
+    setOrder(undefined)
+    setOrderId(result.order_id)
+    setSelection(undefined)
+    reload((value) => value + 1)
+  }
+  useEffect(() => {
+    if (selection) reviewHeading.current?.focus()
+  }, [selection])
+  useEffect(() => {
+    if (orderId) orderHeading.current?.focus()
+  }, [orderId])
+  const personalOffers =
+    data?.offers.filter(
+      (offer) => offer.goal__event__kind !== 'catalog_selection' && offer.catalog_snapshot?.course_id,
+    ) ?? []
+  const prerequisites = new Set(data?.courses.map((course) => course.prerequisite_course_id))
+  const sources = learningCatalog.filter(
+    (source) =>
+      source.is_active &&
+      prerequisites.has(source.id) &&
+      (!source.paid_access ||
+        data?.licenses.some((license) => license.order__offer__catalog_snapshot?.course_id === source.id)),
+  )
+  const courseTitle = (courseId) => data?.courses.find((course) => course.course_id === courseId)?.name
+  useEffect(() => {
+    if (!data?.courses.length) return
+    const id = new URLSearchParams(window.location.search).get('course')
+    if (id) document.getElementById(`paid-course-${id}`)?.focus()
+  }, [data?.courses])
+  const paymentLink = checkoutLink(order?.checkout_url)
+  return createElement(
+    Section,
+    { className: 'frame content' },
+    createElement(
+      Link,
+      { href: '/account' },
+      '\u2190 \u041B\u0438\u0447\u043D\u044B\u0439 \u043A\u0430\u0431\u0438\u043D\u0435\u0442',
+    ),
+    createElement(
+      'div',
+      { className: 'page-heading' },
+      createElement(
+        'h1',
+        null,
+        '\u041F\u043E\u043A\u0443\u043F\u043A\u0438 \u043A\u0443\u0440\u0441\u043E\u0432',
+      ),
+    ),
+    error && createElement('p', { role: 'alert' }, error),
+    notice && createElement('p', { role: 'status' }, notice),
+    createElement(
+      'div',
+      { className: 'actions' },
+      createElement(
+        Button,
+        {
+          className: 'quiet-button',
+          onClick: () => {
+            setError('')
+            reload((value) => value + 1)
+            reloadOrder((value) => value + 1)
+            reloadGoal((value) => value + 1)
+          },
+        },
+        '\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C',
+      ),
+      createElement(
+        Link,
+        { className: 'quiet-button', href: 'https://operator.offers.riscvcourse.ru/' },
+        '\u041A\u0430\u0431\u0438\u043D\u0435\u0442 \u043E\u043F\u0435\u0440\u0430\u0442\u043E\u0440\u0430',
+      ),
+    ),
+    !data &&
+      !error &&
+      createElement(
+        'p',
+        { role: 'status' },
+        '\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043C \u0434\u0430\u043D\u043D\u044B\u0435\u2026',
+      ),
+    data &&
+      createElement(
+        'div',
+        { className: 'agent-sections', ref: impressionRoot },
+        createElement(
+          Section,
+          { className: 'surface', 'aria-labelledby': 'recommendation-heading' },
+          createElement(
+            'h2',
+            { id: 'recommendation-heading' },
+            '\u041F\u043E\u0434\u043E\u0431\u0440\u0430\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u043A\u0443\u0440\u0441',
+          ),
+          sources.length > 0 &&
+            createElement(RecommendationForm, { courses: sources, busy: busy, recommend: recommend }),
+          !sources.length &&
+            createElement(
+              'p',
+              null,
+              '\u0414\u043B\u044F \u043F\u043E\u0434\u0431\u043E\u0440\u0430 \u043D\u0443\u0436\u0435\u043D \u043A\u0443\u0440\u0441 \u0441 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u043C \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0435\u043D\u0438\u0435\u043C. ',
+              createElement(
+                Link,
+                { href: '/contests' },
+                '\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0443\u0447\u0435\u0431\u043D\u044B\u0439 \u043A\u0430\u0442\u0430\u043B\u043E\u0433',
+              ),
+            ),
+          goal?.status &&
+            createElement(
+              'p',
+              { role: 'status' },
+              '\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u044F: ',
+              statuses[goal.status] ?? goal.status,
+            ),
+          goal?.status === 'no_offer' &&
+            createElement(
+              Link,
+              { href: '/contests' },
+              '\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u043E\u0431\u0443\u0447\u0435\u043D\u0438\u0435 \u0432 \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0435',
+            ),
+        ),
+        createElement(
+          Section,
+          { 'aria-labelledby': 'catalog-heading' },
+          createElement(
+            'div',
+            { className: 'subscription-heading' },
+            createElement(
+              'h2',
+              { id: 'catalog-heading' },
+              '\u041F\u043B\u0430\u0442\u043D\u044B\u0435 \u043A\u0443\u0440\u0441\u044B',
+            ),
+            createElement(
+              'p',
+              { className: 'muted' },
+              '\u041A\u0430\u0436\u0434\u044B\u0439 \u043A\u0443\u0440\u0441 \u043E\u043F\u043B\u0430\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u043E\u0434\u0438\u043D \u0440\u0430\u0437.',
+            ),
+          ),
+          !data.courses.length &&
+            createElement(
+              'p',
+              null,
+              '\u041F\u043B\u0430\u0442\u043D\u044B\u0445 \u043A\u0443\u0440\u0441\u043E\u0432 \u0432 \u043F\u0440\u043E\u0434\u0430\u0436\u0435 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442. ',
+              createElement(
+                Link,
+                { href: '/contests' },
+                '\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u0430\u0442\u0430\u043B\u043E\u0433 \u043A\u0443\u0440\u0441\u043E\u0432',
+              ),
+            ),
+          createElement(
+            'div',
+            { className: 'card-grid' },
+            data.courses.map((course) => {
+              const owned = data.licenses.some(
+                (license) => license.order__offer__catalog_snapshot?.course_id === course.course_id,
+              )
+              return createElement(
+                'article',
+                {
+                  className: 'surface subscription-plan',
+                  key: course.course_id,
+                  id: `paid-course-${course.course_id}`,
+                  tabIndex: -1,
+                  'data-impression-kind': 'course.viewed',
+                  'data-impression-target': course.course_id,
+                },
+                createElement('h3', null, course.name),
+                createElement('p', { className: 'subscription-price' }, price(course)),
+                createElement('p', { className: 'muted' }, accessLabel(course, 0)),
+                course.description && createElement('p', null, course.description),
+                createElement(Benefits, { product: course }),
+                owned
+                  ? createElement(
+                      Link,
+                      { className: 'action', href: `/contests/${encodeURIComponent(course.course_id)}` },
+                      '\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u043A\u0443\u0440\u0441',
+                    )
+                  : createElement(
+                      'div',
+                      { className: 'actions' },
+                      createElement(
+                        Button,
+                        {
+                          className: 'action',
+                          disabled: busy,
+                          onClick: () =>
+                            void run(async () => {
+                              setSelection(
+                                await api(`courses/${encodeURIComponent(course.course_id)}/select`, {}),
+                              )
+                            }),
+                        },
+                        '\u041A\u0443\u043F\u0438\u0442\u044C \u00AB',
+                        course.name,
+                        '\u00BB',
+                      ),
+                    ),
+              )
+            }),
+          ),
+        ),
+        selection &&
+          createElement(
+            Section,
+            {
+              className: 'surface subscription-review',
+              'aria-labelledby': 'subscription-review-title',
+              'data-impression-kind': 'offer.displayed',
+              'data-impression-target': selection.id,
+            },
+            createElement(
+              'h2',
+              { id: 'subscription-review-title', ref: reviewHeading, tabIndex: -1 },
+              '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u0432\u044B\u0431\u043E\u0440',
+            ),
+            createElement(
+              'p',
+              null,
+              createElement(
+                'strong',
+                null,
+                courseTitle(selection.course_id) ?? selection.product?.name ?? selection.tariff,
+              ),
+              ' · ',
+              accessLabel(selection.product, selection.days),
+              ' \u00B7 ',
+              price(selection),
+            ),
+            selection.product?.description && createElement('p', null, selection.product.description),
+            selection.product && createElement(Benefits, { product: selection.product }),
+            createElement(
+              'p',
+              { className: 'muted' },
+              '\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0434\u043E ',
+              date(selection.expires_at),
+              '.',
+            ),
+            createElement(
+              'div',
+              { className: 'actions' },
+              createElement(
+                Button,
+                {
+                  className: 'action',
+                  disabled: busy || Date.parse(selection.expires_at) <= Date.now(),
+                  onClick: () => void run(() => accept(selection)),
+                },
+                '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C ',
+                price(selection),
+              ),
+              createElement(
+                Button,
+                { className: 'quiet-button', disabled: busy, onClick: () => setSelection(undefined) },
+                '\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0434\u0440\u0443\u0433\u043E\u0439 \u043A\u0443\u0440\u0441',
+              ),
+            ),
+          ),
+        createElement(
+          'div',
+          { className: 'card-grid' },
+          createElement(
+            Section,
+            { className: 'surface' },
+            createElement(
+              'h2',
+              null,
+              '\u041F\u0435\u0440\u0441\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u044F',
+            ),
+            !personalOffers.length &&
+              createElement(
+                'p',
+                null,
+                '\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0439 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442.',
+              ),
+            personalOffers.map((offer) => {
+              const available =
+                offer.goal__status === 'awaiting_consent' &&
+                !offer.goal__agenttask__paused &&
+                Date.parse(offer.expires_at) > Date.now()
+              return createElement(
+                'article',
+                {
+                  className: 'agent-item',
+                  key: offer.id,
+                  'data-impression-kind': 'offer.displayed',
+                  'data-impression-target': offer.id,
+                },
+                createElement(
+                  'strong',
+                  null,
+                  courseTitle(offer.catalog_snapshot?.course_id) ??
+                    offer.catalog_snapshot?.name ??
+                    offer.tariff__code,
+                ),
+                createElement(
+                  'p',
+                  null,
+                  createElement('strong', null, price(offer)),
+                  Number(offer.discount_percent) > 0 &&
+                    createElement(
+                      Fragment,
+                      null,
+                      ' ',
+                      createElement(
+                        's',
+                        null,
+                        price({ amount: offer.base_amount, currency: offer.currency }),
+                      ),
+                      ' \u00B7 \u0441\u043A\u0438\u0434\u043A\u0430 ',
+                      offer.discount_percent,
+                      '%',
+                    ),
+                ),
+                createElement(
+                  'p',
+                  null,
+                  accessLabel(offer.catalog_snapshot, offer.days),
+                  offer.seat_capacity > 1 && ` · ${offer.seat_capacity} мест`,
+                ),
+                offer.catalog_snapshot?.description &&
+                  createElement('p', null, offer.catalog_snapshot.description),
+                offer.catalog_snapshot && createElement(Benefits, { product: offer.catalog_snapshot }),
+                createElement(
+                  'p',
+                  null,
+                  '\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0434\u043E ',
+                  date(offer.expires_at),
+                  '. ',
+                  statuses[offer.goal__status] ?? offer.goal__status,
+                ),
+                explanations[offer.goal_id] && createElement('p', null, explanations[offer.goal_id]),
+                createElement(
+                  'div',
+                  { className: 'actions' },
+                  createElement(
+                    Button,
+                    {
+                      className: 'quiet-button',
+                      disabled: busy,
+                      onClick: () =>
+                        void run(async () => {
+                          const result = await api(`goals/${offer.goal_id}/explanation`)
+                          setExplanations((previous) => ({
+                            ...previous,
+                            [offer.goal_id]:
+                              result.explanation ?? result.reason ?? 'Объяснение пока недоступно.',
+                          }))
+                        }),
+                    },
+                    '\u041F\u043E\u0447\u0435\u043C\u0443 \u0442\u0430\u043A\u0430\u044F \u0446\u0435\u043D\u0430',
+                  ),
+                  available &&
+                    createElement(
+                      Fragment,
+                      null,
+                      createElement(
+                        Button,
+                        { className: 'action', disabled: busy, onClick: () => void run(() => accept(offer)) },
+                        '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C ',
+                        price(offer),
+                      ),
+                      createElement(
+                        Button,
+                        {
+                          className: 'quiet-button',
+                          disabled: busy,
+                          onClick: () =>
+                            void run(async () => {
+                              await api(`offers/${offer.id}/decline`, {})
+                              reload((value) => value + 1)
+                            }),
+                        },
+                        '\u041E\u0442\u043A\u0430\u0437\u0430\u0442\u044C\u0441\u044F',
+                      ),
+                    ),
+                ),
+              )
+            }),
+          ),
+          createElement(
+            Section,
+            { className: 'surface' },
+            createElement(
+              'h2',
+              { ref: orderHeading, tabIndex: -1 },
+              '\u0417\u0430\u043A\u0430\u0437\u044B \u0438 \u043F\u043B\u0430\u0442\u0435\u0436\u0438',
+            ),
+            !data.orders.length &&
+              createElement(
+                'p',
+                null,
+                '\u0417\u0430\u043A\u0430\u0437\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442.',
+              ),
+            data.orders.map((item) =>
+              createElement(
+                'div',
+                { className: 'agent-item', key: item.id },
+                item.offer__catalog_snapshot?.name &&
+                  createElement('strong', null, item.offer__catalog_snapshot.name),
+                createElement('p', null, price(item), ' \u00B7 ', statuses[item.status] ?? item.status),
+                data.payments
+                  .filter((payment) => payment.order_id === item.id)
+                  .map((payment) =>
+                    createElement(
+                      'p',
+                      { key: payment.status },
+                      statuses[payment.status] ?? payment.status,
+                      payment.checked_at && ` · ${date(payment.checked_at)}`,
+                    ),
+                  ),
+                createElement(
+                  Button,
+                  {
+                    className: 'quiet-button',
+                    onClick: () => {
+                      setOrder(undefined)
+                      setOrderId(item.id)
+                      reloadOrder((value) => value + 1)
+                    },
+                  },
+                  '\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0437\u0430\u043A\u0430\u0437',
+                ),
+              ),
+            ),
+            orderId &&
+              createElement(
+                'p',
+                { role: 'status' },
+                order ? (statuses[order.status] ?? order.status) : 'Проверяем заказ…',
+                ' \u00B7 ',
+                createElement('code', null, orderId),
+              ),
+            paymentLink &&
+              createElement(
+                'a',
+                {
+                  className: 'action',
+                  href: paymentLink,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  onClick: () => {
+                    void api('commerce/impressions', { kind: 'checkout.opened', target: orderId }).catch(
+                      () => {},
+                    )
+                  },
+                },
+                '\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u043E\u043F\u043B\u0430\u0442\u0435',
+              ),
+          ),
+          createElement(
+            Section,
+            { className: 'surface' },
+            createElement(
+              'h2',
+              null,
+              '\u0414\u043E\u0441\u0442\u0443\u043F \u043A \u043A\u0443\u0440\u0441\u0430\u043C',
+            ),
+            !data.licenses.length &&
+              createElement(
+                'p',
+                null,
+                '\u041A\u0443\u043F\u043B\u0435\u043D\u043D\u044B\u0445 \u043A\u0443\u0440\u0441\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442.',
+              ),
+            data.licenses.map((license) => {
+              const product = license.order__offer__catalog_snapshot
+              return createElement(
+                'p',
+                { className: 'agent-item', key: license.order_id },
+                product?.course_id
+                  ? createElement(
+                      Link,
+                      { href: `/contests/${encodeURIComponent(product.course_id)}` },
+                      courseTitle(product.course_id) ?? product.name ?? 'Открыть курс',
+                    )
+                  : 'Ранее оформленный доступ',
+                license.expires_at ? ` · до ${date(license.expires_at)}` : ' · без срока',
+              )
+            }),
+            data.reminders.length > 0 &&
+              createElement(
+                Fragment,
+                null,
+                createElement(
+                  'h2',
+                  { className: 'agent-item' },
+                  '\u041D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F',
+                ),
+                data.reminders.map((reminder) =>
+                  createElement(
+                    'div',
+                    {
+                      key: reminder.key,
+                      'data-impression-kind': 'recovery.reminder_displayed',
+                      'data-impression-target': reminder.key,
+                    },
+                    createElement(
+                      'p',
+                      null,
+                      '\u041D\u0435\u043E\u043F\u043B\u0430\u0447\u0435\u043D\u043D\u044B\u0439 \u0437\u0430\u043A\u0430\u0437 \u00B7 ',
+                      date(reminder.created_at),
+                    ),
+                    reminder.data.order_id &&
+                      createElement(
+                        Button,
+                        {
+                          className: 'quiet-button',
+                          onClick: () => {
+                            setOrder(undefined)
+                            setOrderId(reminder.data.order_id)
+                            reloadOrder((value) => value + 1)
+                          },
+                        },
+                        '\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u043A\u0430\u0437',
+                      ),
+                  ),
+                ),
+              ),
+          ),
+        ),
+      ),
+  )
+}
+function checkoutLink(value) {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    const allowed = ['yookassa.ru', 'yoomoney.ru'].some(
+      (domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`),
+    )
+    return url.protocol === 'https:' && allowed && !url.username && !url.password ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}

@@ -2,18 +2,16 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import manifest from './package.json'
+import { compileForBrowser } from '@junoscript/juno-dom/compiler'
+import { junoScript } from '../offers_app/junoscript-vite.mjs'
 
-const local = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const local = path => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/offers-app/' : '/',
   publicDir: command === 'serve' ? local('../client_app/public') : false,
-  plugins: [react({ jsxImportSource: 'juno-react' })],
+  plugins: [junoScript(compileForBrowser), react({ jsxImportSource: 'juno-react' })],
   resolve: {
-    alias: {
-      'next/link': local('../offers_app/src/link.tsx'),
-      'next/navigation': local('../offers_app/src/browser-navigation.ts'),
-    },
     dedupe: Object.keys(manifest.dependencies),
   },
   server: {

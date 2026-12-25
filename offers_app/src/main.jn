@@ -1,0 +1,10 @@
+import { document } from 'juno:browser'
+import { createElement, defineComponent, mount } from 'juno-react'
+import OffersShell from './OffersShell.jn'
+import OffersPage from './OffersPage.jn'
+
+const OffersApp = defineComponent(function OffersApp() {
+  return createElement(OffersShell, null, createElement(OffersPage))
+})
+
+mount(OffersApp, document.getElementById('app'))

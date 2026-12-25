@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import OffersPage from '../../../../offers_app/src/OffersPage'
+import OffersPage from '../../../../offers_app/src/OffersPage.jn'
 
 const refreshAccessToken = vi.fn()
 vi.mock('../../context/AuthContext', () => ({
@@ -77,5 +77,34 @@ it('asks the buyer to confirm the server price before creating an order', async 
   expect(link.getAttribute('href')).toBe(checkout)
   expect(fetch).toHaveBeenCalledWith('/api/agent/offers/quote/accept', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ accepted: true, amount: '89.00', currency: 'RUB' }),
+  }))
+})
+
+it('submits the selected course, budget and topic from the recommendation form', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url === '/fixture-contests/contests') {
+      return Response.json([{ id: 'intro', title: 'Введение', is_active: true }])
+    }
+    if (url === '/api/agent/courses') {
+      return Response.json([{
+        code: 'memory', course_id: 'memory', prerequisite_course_id: 'intro',
+        name: 'Память', amount: '100', currency: 'RUB',
+      }])
+    }
+    if (url === '/api/agent/progress') return Response.json({ goal_id: 1 })
+    return Response.json([])
+  })
+  vi.stubGlobal('fetch', fetch)
+
+  render(<OffersPage />)
+  fireEvent.change(await screen.findByLabelText('Курс для проверки прогресса'), { target: { value: 'intro' } })
+  fireEvent.change(screen.getByLabelText('Бюджет, ₽'), { target: { value: '120' } })
+  fireEvent.change(screen.getByLabelText('Что хотите изучить'), { target: { value: 'memory' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Подобрать курс' }))
+
+  expect(await screen.findByText('Проверяем ваш прогресс и доступные курсы.')).toBeTruthy()
+  expect(fetch).toHaveBeenCalledWith('/api/agent/progress', expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({ contestId: 'intro', budgetRub: '120', preferredTopic: 'memory' }),
   }))
 })

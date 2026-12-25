@@ -1,0 +1,16 @@
+import { document } from 'juno:browser'
+import { createElement, defineComponent, mount } from 'juno-react'
+import { Provider } from 'react-redux'
+import { makeStore } from '../../client_app/src/store/store'
+import OffersShell from '../../offers_app/src/OffersShell.jn'
+import OperatorPage from './OperatorPage.jn'
+
+const store = makeStore()
+
+const OperatorApp = defineComponent(function OperatorApp() {
+  return createElement(OffersShell, null,
+    createElement(Provider, { store }, createElement(OperatorPage)),
+  )
+})
+
+mount(OperatorApp, document.getElementById('app'))
