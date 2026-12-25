@@ -52,7 +52,7 @@ describe('Navbar', () => {
   })
 
   it('marks the purchases link active on the offers page', () => {
-    path.mockReturnValue('/account/offers')
+    path.mockReturnValue('/offers')
     auth.isTokenValid.mockReturnValue(true)
     render(<Navbar />)
     expect(screen.getByRole('link', { name: 'Покупки' }).getAttribute('aria-current')).toBe('page')

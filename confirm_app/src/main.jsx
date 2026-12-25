@@ -46,7 +46,7 @@ function Header() {
         <a href="https://riscvcourse.ru/contests">Курсы</a>
         <a href="https://students.riscvcourse.ru">Студенты</a>
         <a href="https://playground.riscvcourse.ru">Песочница</a>
-        <a href="https://riscvcourse.ru/account/offers">Покупки</a>
+        <a href="https://riscvcourse.ru/offers">Покупки</a>
         <a href="https://delta.riscvcourse.ru/delta">Delta</a>
       </nav>
       {signedIn && <div className="account-actions">

@@ -1,0 +1,10 @@
+@font-face {
+  font-family: Unbounded;
+  src: url('../../client_app/src/app/fonts/Unbounded.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  --font-unbounded: Unbounded;
+}

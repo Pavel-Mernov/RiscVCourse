@@ -1,0 +1,14 @@
+**
+!offers_app/
+offers_app/*
+!offers_app/package.json
+!offers_app/package-lock.json
+!offers_app/index.html
+!offers_app/vite.config.ts
+!offers_app/nginx.conf
+!offers_app/src/
+!offers_app/src/**
+!client_app/
+client_app/*
+!client_app/src/
+!client_app/src/**

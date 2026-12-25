@@ -93,7 +93,7 @@ function App() {
           <a className={navLink} href={`${site}/contests`}>Курсы</a>
           <a className={navLink} href="/" aria-current="page">Студенты</a>
           <a className={navLink} href="https://playground.riscvcourse.ru">Песочница</a>
-          <a className={navLink} href={`${site}/account/offers`}>Покупки</a>
+          <a className={navLink} href={`${site}/offers`}>Покупки</a>
           <a className={navLink} href="https://delta.riscvcourse.ru/delta">Delta</a>
         </nav>
         {signedIn ? <div className={actions}>

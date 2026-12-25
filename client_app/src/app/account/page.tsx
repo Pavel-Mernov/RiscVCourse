@@ -56,7 +56,7 @@ export default function AccountPage() {
         <section className="surface course-card">
           <h2>Обучение</h2>
           <Link className="quiet-button" href="/report?view=personal">Учебный прогресс</Link>
-          <Link className="quiet-button" href="/account/offers">Мои покупки</Link>
+          <a className="quiet-button" href="/offers">Мои покупки</a>
           {teacher && <a className="quiet-button" href="https://students.riscvcourse.ru">Студенты</a>}
         </section>
       </div>

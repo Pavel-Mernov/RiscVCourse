@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useEffectEvent, useState, type FormEvent } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { useServerConnection } from '../../../context/ServerConnectionContext'
@@ -216,7 +215,7 @@ function Operator({ token }: { token: string }) {
   const course = courses.find(item => item.code === selectedCourse)
   const goals = view === 'agents/goals' && data ? (data as { items: Goal[] }).items : []
   return <section className="frame content">
-    <Link href="/account/offers">← Покупки курсов</Link>
+    <a href="/offers">← Покупки курсов</a>
     <div className="page-heading"><h1>Кабинет оператора</h1></div>
     <div className="actions operator-section-picker" role="group" aria-label="Раздел кабинета">
       {views.map(([path, label]) => <button key={path} type="button"

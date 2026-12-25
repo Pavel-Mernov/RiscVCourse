@@ -101,7 +101,7 @@ export default function ContestPage() {
         {product ? <>
           <strong className="course-price paid">{formatCoursePrice(product)}</strong>
           <p>Разовая покупка курса открывает доступ к занятиям.</p>
-          <Link className="action" href={`/account/offers?course=${encodeURIComponent(id)}`}>Перейти к покупке</Link>
+          <a className="action" href={`/offers?course=${encodeURIComponent(id)}`}>Перейти к покупке</a>
         </> : <p role="status">{unavailable ? 'Цена временно недоступна.'
           : prices ? 'Продажи курса ещё не открыты.' : 'Загружаем цену…'}</p>}
       </div>

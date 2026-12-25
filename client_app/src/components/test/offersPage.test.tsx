@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import OffersPage from '../../app/account/offers/page'
+import OffersPage from '../../screens/OffersPage'
 
 const refreshAccessToken = vi.fn()
 vi.mock('../../context/AuthContext', () => ({

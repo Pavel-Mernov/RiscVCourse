@@ -78,7 +78,7 @@ it.each([401, 403])('shows purchase options to a signed-in student when paid acc
   }))
   render(<ContestPage />)
   expect((await screen.findByRole('link', { name: 'Перейти к покупке' })).getAttribute('href'))
-    .toBe('/account/offers?course=intro')
+    .toBe('/offers?course=intro')
   expect(screen.queryByRole('link', { name: 'Перенаправление' })).toBeNull()
 })
 

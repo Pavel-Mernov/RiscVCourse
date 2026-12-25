@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAuth } from '../../../context/AuthContext'
-import { Navigate } from '../../../navigation'
-import { useServerConnection } from '../../../context/ServerConnectionContext'
+import { useAuth } from '../context/AuthContext'
+import { Navigate } from '../navigation'
+import { useServerConnection } from '../context/ServerConnectionContext'
 
 type Price = { amount: string; currency: string }
 type Product = {

@@ -188,6 +188,20 @@ services:
     init: true
     restart: unless-stopped
 
+  offers-frontend:
+    build:
+      context: .
+      dockerfile: offers_app/Dockerfile
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.offers.rule=(Host(`riscvcourse.ru`) || Host(`www.riscvcourse.ru`) || Host(`delta.riscvcourse.ru`)) && (Path(`/offers`) || PathPrefix(`/offers-app/assets/`))"
+      - "traefik.http.routers.offers.entrypoints=websecure"
+      - "traefik.http.routers.offers.tls=true"
+      - "traefik.http.routers.offers.tls.certresolver=myresolver"
+      - "traefik.http.routers.offers.priority=100"
+      - "traefik.http.services.offers.loadbalancer.server.port=80"
+
   login-frontend:
     build: ./login_app
     restart: unless-stopped
