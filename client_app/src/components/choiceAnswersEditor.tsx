@@ -101,7 +101,7 @@ export default function ChoiceAnswersEditor({ choiceAnswers, enableSetPointsAndA
             paddingRight : '25px',
             borderRadius : '10px',
             backgroundColor: 'var(--teal)',
-             '&:hover': { backgroundColor: '#0f5346' },
+             '&:hover': { backgroundColor: 'var(--teal-hover)' },
             fontSize : '18px',
             color: '#fff'
         }}>

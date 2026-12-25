@@ -209,7 +209,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     return <Stack alignItems="center" spacing={0.5}>
         <Typography color="text.secondary">Или</Typography>
         <Button variant="text" aria-haspopup="dialog" onClick={() => setOpen(true)} style={{ fontWeight: 600 }} sx={{
-            '&&': { color: '#0f5346', textTransform: 'none' },
+            '&&': { color: 'var(--teal-hover)', textTransform: 'none' },
         }}>
             {label}
         </Button>

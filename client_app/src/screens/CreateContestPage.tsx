@@ -449,7 +449,7 @@ function CreateContestForm({ token }: { token: string }) {
                         fontSize: '1rem',
                         fontFamily: 'var(--font-display)',
                         '&&': { fontWeight: 600 },
-                        '&:hover': { backgroundColor: '#0f5346' },
+                        '&:hover': { backgroundColor: 'var(--teal-hover)' },
                     }}
                     variant="contained"
                     onClick={fetchAddContest}

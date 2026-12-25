@@ -1,0 +1,43 @@
+import type { CSSProperties } from 'react'
+
+export const palette = {
+  canvas: '#f5f7fb',
+  paper: '#ffffff',
+  ink: '#16191f',
+  muted: '#536177',
+  border: '#e2e7ef',
+  fieldBorder: '#99a9c1',
+  primary: '#0969db',
+  primaryHover: '#0056bd',
+  selected: '#e8f2ff',
+  console: '#10264a',
+  consoleRaised: '#18355f',
+  consoleBorder: '#34517d',
+  consoleText: '#f7fbff',
+  consoleMuted: '#c1d7f6',
+  accent: '#84d9ff',
+  accentHover: '#b3e6ff',
+  warning: '#fff0d5',
+  warningText: '#71421b',
+} as const
+
+export const layoutTokens = {
+  '--ink': palette.ink,
+  '--muted': palette.muted,
+  '--bg': palette.canvas,
+  '--paper': palette.paper,
+  '--line': palette.border,
+  '--control-line': palette.fieldBorder,
+  '--teal': palette.primary,
+  '--teal-hover': palette.primaryHover,
+  '--mint': palette.selected,
+  '--navy': palette.console,
+  '--console-raised': palette.consoleRaised,
+  '--console-line': palette.consoleBorder,
+  '--console-text': palette.consoleText,
+  '--console-muted': palette.consoleMuted,
+  '--accent': palette.accent,
+  '--accent-hover': palette.accentHover,
+  '--warning-bg': palette.warning,
+  '--warning-ink': palette.warningText,
+} as CSSProperties

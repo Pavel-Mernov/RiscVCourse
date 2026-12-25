@@ -1,3 +1,4 @@
+import { layoutTokens, palette } from '../../client_app/src/app/designTokens'
 import { window } from 'juno:browser'
 import { createElement, defineComponent } from 'juno-react'
 import { ErrorBoundary } from 'juno-error-boundary'
@@ -7,11 +8,15 @@ import { AuthProvider } from '../../client_app/src/context/AuthContext'
 import '../../client_app/src/app/styles.css'
 import './styles.css'
 
+for (const [name, value] of Object.entries(layoutTokens)) {
+  document.documentElement.style.setProperty(name, value)
+}
+
 const theme = createTheme({
   palette: {
-    primary: { main: '#136b5a' },
-    text: { primary: '#18283b', secondary: '#4d6072' },
-    background: { default: '#f4f6f2' },
+    primary: { main: palette.primary },
+    text: { primary: palette.ink, secondary: palette.muted },
+    background: { default: palette.canvas },
   },
   typography: { fontFamily: '"Segoe UI", system-ui, sans-serif' },
 })

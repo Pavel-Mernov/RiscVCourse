@@ -1,5 +1,5 @@
 import { createElement, defineComponent } from 'juno-react'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../client_app/src/context/AuthContext'
 import { useSignOut } from '../../client_app/src/context/useSignOut'
 import { redirectToLogin } from '../../client_app/src/loginUrl'
@@ -19,6 +19,8 @@ function accountLink(label, path) {
 }
 
 export const PlatformNavigation = defineComponent(function PlatformNavigation() {
+  const [expanded, setExpanded] = useState(false)
+  const toggle = useRef(null)
   const auth = useAuth()
   const signOut = useSignOut()
   const account = auth.isTokenValid()
@@ -35,15 +37,33 @@ export const PlatformNavigation = defineComponent(function PlatformNavigation() 
         createElement('img', { src: '/riscvcourse-logo.png', width: 32, height: 32, alt: '' }),
         createElement('span', { className: 'wordmark-text' }, 'RiscV', createElement('span', null, 'Course')),
       ),
-      createElement('nav', { 'aria-label': 'Главная навигация' },
-        links.map(([label, href]) => createElement('a', {
-          key: href,
-          href,
-          'data-active': label === 'Покупки',
-          'aria-current': label === 'Покупки' ? 'page' : undefined,
-        }, label)),
+      createElement('button', {
+        type: 'button', className: 'menu-toggle quiet-button', ref: toggle,
+        'aria-expanded': expanded, 'aria-controls': 'platform-links',
+        onClick: () => setExpanded(!expanded),
+      }, expanded ? 'Закрыть' : 'Меню'),
+      createElement('div', {
+        id: 'platform-links', className: 'platform-links', 'data-open': expanded,
+        onKeyDown: event => {
+          if (event.key === 'Escape') {
+            setExpanded(false)
+            toggle.current.focus()
+          }
+        },
+        onClick: event => {
+          if (event.target.closest('a,button')) setExpanded(false)
+        },
+      },
+        createElement('nav', { 'aria-label': 'Главная навигация' },
+          links.map(([label, href]) => createElement('a', {
+            key: href,
+            href,
+            'data-active': label === 'Покупки',
+            'aria-current': label === 'Покупки' ? 'page' : undefined,
+          }, label)),
+        ),
+        createElement('div', { className: 'actions' }, ...account),
       ),
-      createElement('div', { className: 'actions' }, ...account),
     ),
   )
 })

@@ -1,3 +1,4 @@
+import ArrowUpward from '@mui/icons-material/ArrowUpward'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { formatCoursePrice, type CoursePrice } from '../screens/courseCatalogPrices'
@@ -51,10 +52,12 @@ export default function CourseAdvisor({ token }: { token?: string }) {
     }
   }
 
-  return <aside className="surface course-advisor" aria-labelledby="advisor-title">
-    <h2 id="advisor-title">Какой курс выбрать?</h2>
-    <p>Расскажите ИИ-помощнику, что уже умеете и чему хотите научиться.</p>
-    {!token ? <Link className="quiet-button" href="/login">Войти и спросить</Link> : <>
+  return <aside className="surface ai-panel course-advisor" aria-labelledby="advisor-title">
+    <header className="ai-panel-heading">
+      <h2 id="advisor-title">Какой курс выбрать?</h2>
+      <p>Расскажите ИИ-помощнику, что уже умеете и чему хотите научиться.</p>
+    </header>
+    {!token ? <Link className="action ai-panel-cta" href="/login">Войти и спросить</Link> : <>
       {turns.length > 0 && <div className="advisor-conversation" role="log" aria-label="Разговор с помощником">
         {turns.map(({ question, reply }, index) => <div className="advisor-turn" key={index}>
           <p className="advisor-question">{question}</p>
@@ -68,17 +71,23 @@ export default function CourseAdvisor({ token }: { token?: string }) {
           </div>}
         </div>)}
       </div>}
-      <form onSubmit={submit}>
+      <form className="ai-composer" onSubmit={submit} aria-busy={busy}>
         <label htmlFor="advisor-question">Учебная цель</label>
         <textarea id="advisor-question" placeholder="Знаю регистры. Хочу разобраться со стеком." value={question}
           onChange={event => setQuestion(event.target.value)} required maxLength={320} rows={2} />
-        <label htmlFor="advisor-budget">Бюджет, ₽ <span className="muted">(необязательно)</span></label>
-        <input id="advisor-budget" type="number" value={budget} onChange={event => setBudget(event.target.value)}
-          min="0" max="9999999.99" step="0.01" />
-        <button className="action" disabled={busy || !question.trim()}>{busy ? 'Подбираем…' : 'Спросить ИИ'}</button>
+        <div className="ai-composer-actions">
+          <div className="ai-budget">
+            <label htmlFor="advisor-budget">Бюджет, ₽ <span className="muted">(необязательно)</span></label>
+            <input id="advisor-budget" type="number" value={budget} onChange={event => setBudget(event.target.value)}
+              min="0" max="9999999.99" step="0.01" />
+          </div>
+          <button className="action ai-submit" type="submit" disabled={busy || !question.trim()}>
+            {busy ? 'Подбираем…' : 'Спросить ИИ'}<ArrowUpward aria-hidden="true" />
+          </button>
+        </div>
       </form>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <a href="https://offers.riscvcourse.ru/#recommendation-heading">Подобрать продолжение по прогрессу</a>
+      <a className="ai-panel-link" href="https://offers.riscvcourse.ru/#recommendation-heading">Подобрать продолжение по прогрессу</a>
     </>}
   </aside>
 }

@@ -179,7 +179,7 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
                     paddingRight : '25px',
                     borderRadius : '10px',
                     backgroundColor: 'var(--teal)',
-                    '&:hover': { backgroundColor: '#0f5346' },
+                    '&:hover': { backgroundColor: 'var(--teal-hover)' },
                     fontSize : '18px',
                     color: '#fff'
                 }}

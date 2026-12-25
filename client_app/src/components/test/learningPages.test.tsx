@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import ContestPage from '../../screens/ContestPage'
 import ContestsPage from '../../screens/ContestsPage'
@@ -55,7 +55,9 @@ it('filters the public catalog, sorts it and submits a trimmed search', () => {
     { ...course, id: 'inactive', title: 'Черновик', is_active: false },
   ] })
   render(<ContestsPage />)
-  expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual(['Какой курс выбрать?', 'Основы', 'Введение'])
+  const titles = screen.getAllByRole('article').map(card => within(card).getByRole('heading').textContent)
+  expect(titles).toEqual(['Основы', 'Введение'])
+  expect(screen.getByRole('complementary', { name: 'Какой курс выбрать?' })).toBeTruthy()
   fireEvent.change(screen.getByRole('searchbox', { name: 'Название курса' }), { target: { value: ' RISC V ' } })
   fireEvent.submit(screen.getByRole('search'))
   expect(state.push).toHaveBeenCalledWith('/contests?q=RISC+V')

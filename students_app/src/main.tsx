@@ -11,8 +11,8 @@ const frame = 'mx-auto w-[calc(100%_-_2rem)] max-w-6xl'
 const actions = 'flex flex-wrap items-center gap-2.5'
 const button = 'inline-flex min-h-[2.65rem] cursor-pointer items-center rounded-lg px-3.5 py-2 font-bold disabled:cursor-default disabled:opacity-65'
 const quietButton = `${button} bg-accent-soft text-accent hover:bg-accent-hover`
-const headerButton = `${quietButton} font-brand text-[.72rem] uppercase`
-const navLink = 'rounded-lg px-3 py-2 font-brand text-[.72rem] font-bold uppercase text-muted hover:bg-accent-hover hover:text-accent aria-[current=page]:bg-accent-hover aria-[current=page]:text-accent'
+const headerButton = `${quietButton} text-sm`
+const navLink = 'rounded-lg px-3 py-2 text-[.9375rem] font-medium text-muted hover:bg-accent-hover hover:text-accent aria-[current=page]:bg-accent-hover aria-[current=page]:text-accent'
 const link = 'text-accent underline underline-offset-4'
 const heading = 'mb-3 text-xl font-bold uppercase'
 const field = 'w-full min-w-0 rounded-lg border border-field px-2.5 py-2'
@@ -85,7 +85,7 @@ function App() {
   return <>
     <header className="border-b border-edge bg-white">
       <div className={`${frame} flex min-h-18 flex-wrap items-center gap-x-[clamp(.65rem,3vw,2.5rem)] gap-y-2 py-2.5`}>
-        <a className="inline-flex shrink-0 items-center gap-2 font-brand text-xl font-black uppercase" href={site}>
+        <a className="inline-flex shrink-0 items-center gap-2 text-xl font-bold" href={site}>
           <img className="shrink-0 rounded-full" src="/riscvcourse-logo.png" width="32" height="32" alt="" />
           <span>RiscV<span className="text-accent">Course</span></span>
         </a>
@@ -98,7 +98,7 @@ function App() {
         </nav>
         {signedIn ? <div className={actions}>
           {access === 'forbidden' && <a className={headerButton} href={`${site}/report`}>Моё обучение</a>}
-          <a className={`${button} font-brand text-[.72rem] uppercase text-accent-dark hover:underline`} href={`${site}/account`}>Личный кабинет</a>
+          <a className={`${button} text-sm text-accent-dark hover:underline`} href={`${site}/account`}>Личный кабинет</a>
           <button className={headerButton} onClick={() => void logout()}>Выйти</button>
         </div>
           : access !== 'loading' && <div className={actions}>

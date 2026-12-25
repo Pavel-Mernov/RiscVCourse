@@ -10,15 +10,16 @@ export function Button({ className, type = 'button', ...props }) {
     disableElevation: true,
     sx: {
       fontFamily: 'var(--font-display)',
-      fontSize: '.72rem',
-      fontWeight: 750,
+      fontSize: '.9375rem',
+      textTransform: 'none',
+      fontWeight: 600,
       lineHeight: 1.25,
       minHeight: '2.65rem',
       padding: '.55rem .9rem',
       borderRadius: '.55rem',
       color: primary ? 'primary.contrastText' : 'primary.main',
-      backgroundColor: primary ? 'primary.main' : '#edf4ef',
-      '&:hover': { backgroundColor: primary ? '#0d5648' : 'var(--mint)' },
+      backgroundColor: primary ? 'primary.main' : 'var(--bg)',
+      '&:hover': { backgroundColor: primary ? 'var(--teal-hover)' : 'var(--mint)' },
       '&[aria-pressed="true"]': { backgroundColor: 'var(--mint)' },
     },
   })
@@ -30,14 +31,14 @@ export function Section(props) {
 }
 const fieldStyle = {
   bgcolor: 'background.paper',
-  border: '1px solid #8fa29b',
+  border: '1px solid var(--control-line)',
   borderRadius: '.55rem',
   color: 'text.primary',
   font: 'inherit',
   minHeight: '2.4rem',
   maxWidth: '100%',
   paddingInline: '.65rem',
-  '&.Mui-focused': { outline: '2px solid #267e69', outlineOffset: '1px' },
+  '&.Mui-focused': { outline: '2px solid var(--teal)', outlineOffset: '1px' },
 }
 export function Input({
   type,

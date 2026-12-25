@@ -10,16 +10,16 @@
 @theme {
   --font-sans: "Segoe UI", system-ui, sans-serif;
   --font-brand: "Unbounded", "Segoe UI", system-ui, sans-serif;
-  --color-ink: #18283b;
-  --color-page: #f4f6f2;
-  --color-accent: #136b5a;
-  --color-accent-dark: #0f5346;
-  --color-accent-soft: #edf4ef;
-  --color-accent-hover: #ddf4e8;
-  --color-edge: #dce4e0;
-  --color-muted: #4d6072;
-  --color-field: #8fa29b;
-  --color-focus: #267e69;
+  --color-ink: #16191f;
+  --color-page: #f5f7fb;
+  --color-accent: #0969db;
+  --color-accent-dark: #0056bd;
+  --color-accent-soft: #f0f6ff;
+  --color-accent-hover: #e8f2ff;
+  --color-edge: #e2e7ef;
+  --color-muted: #536177;
+  --color-field: #99a9c1;
+  --color-focus: #0969db;
 }
 
 @layer base {

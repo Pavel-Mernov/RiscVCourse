@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import type { ReactNode } from 'react'
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter'
 import Providers from './providers'
+import { layoutTokens } from './designTokens'
 import Navbar from '../components/navbar'
 import './styles.css'
 
@@ -21,13 +22,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru" className={unbounded.variable}>
+    <html lang="ru" className={unbounded.variable} style={layoutTokens}>
       <body>
         <AppRouterCacheProvider options={{ enableCssLayer: true }}>
           <a className="skip-link" href="#main">Перейти к содержимому</a>
           <Providers>
-            <Navbar />
-            <main id="main">{children}</main>
+            <div className="app-shell">
+              <Navbar />
+              <main id="main" className="app-workspace">{children}</main>
+            </div>
           </Providers>
         </AppRouterCacheProvider>
       </body>

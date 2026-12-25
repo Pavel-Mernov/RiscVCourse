@@ -413,7 +413,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                         backgroundColor: 'var(--teal)',
                         color: '#fff',
                         minHeight: '3rem',
-                        '&:hover': { backgroundColor: '#0f5346' },
+                        '&:hover': { backgroundColor: 'var(--teal-hover)' },
                     }}
                     variant="contained"
                     onClick={fetchAddTask}

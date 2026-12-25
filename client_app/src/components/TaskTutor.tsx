@@ -1,3 +1,4 @@
+import ArrowUpward from '@mui/icons-material/ArrowUpward'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 
@@ -45,8 +46,8 @@ export default function TaskTutor({ taskId, token, draft, initialQuestion = '' }
     }
   }
 
-  return <section className="surface task-tutor" aria-labelledby="task-tutor-title">
-    <h2 id="task-tutor-title">ИИ-наставник</h2>
+  return <section className="surface ai-panel task-tutor" aria-labelledby="task-tutor-title">
+    <header className="ai-panel-heading"><h2 id="task-tutor-title">ИИ-наставник</h2></header>
     {token ? <>
       {turns.length > 0 && <div role="log" className="task-tutor-conversation" aria-label="Диалог по задаче">
         {turns.map((turn, index) => <div key={index} className="advisor-turn">
@@ -63,15 +64,17 @@ export default function TaskTutor({ taskId, token, draft, initialQuestion = '' }
           </div>
         </div>)}
       </div>}
-      <form onSubmit={ask}>
+      <form className="ai-composer" onSubmit={ask} aria-busy={busy}>
         <label htmlFor="task-tutor-question">Вопрос по заданию</label>
         <textarea id="task-tutor-question" rows={3} maxLength={600} required value={question}
           placeholder="На каком шаге проверить логику?"
           onChange={event => setQuestion(event.target.value)} />
         <p className="muted">К вопросу прикладываются условие и доступный контекст редактора.</p>
-        <button className="action" disabled={busy || !question.trim()}>{busy ? 'Подбираем подсказку…' : 'Спросить наставника'}</button>
+        <button className="action ai-submit" type="submit" disabled={busy || !question.trim()}>
+          {busy ? 'Подбираем подсказку…' : 'Спросить наставника'}<ArrowUpward aria-hidden="true" />
+        </button>
       </form>
       {error && <p role="alert">{error}</p>}
-    </> : <Link className="quiet-button" href="/login">Войти и задать вопрос</Link>}
+    </> : <Link className="action ai-panel-cta" href="/login">Войти и задать вопрос</Link>}
   </section>
 }

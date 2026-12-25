@@ -1,3 +1,4 @@
+import ArrowForward from '@mui/icons-material/ArrowForward'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
@@ -44,8 +45,7 @@ export default function ContestsPage() {
         {teacher && <Link className="action" href="/create-contest">Создать курс</Link>}
       </div>
       <div className="course-storefront">
-        <CourseAdvisor key={signedIn ? accessToken : 'guest'} token={signedIn ? accessToken : undefined} />
-        <div className="course-list">
+        <div className="surface course-list">
           <form className="catalog-search" key={query} onSubmit={search} role="search">
             <label htmlFor="course-query" className="sr-only">Название курса</label>
             <div className="actions">
@@ -54,7 +54,7 @@ export default function ContestsPage() {
               {query && <Link className="quiet-button" href="/contests">Сбросить</Link>}
             </div>
           </form>
-          <div className="actions" aria-label="Фильтр курсов" role="group">
+          <div className="actions course-filters" aria-label="Фильтр курсов" role="group">
             {filters.map(([id, label]) => <button key={id} type="button"
               className={filter === id ? 'action' : 'quiet-button'} aria-pressed={filter === id}
               onClick={() => setFilter(id)}>{label}</button>)}
@@ -76,16 +76,21 @@ export default function ContestsPage() {
                   : offer ? formatCoursePrice(offer) : unavailable ? 'Цена недоступна'
                     : prices ? 'Продажи ещё не открыты' : 'Загружаем цену…'
                 const description = course.description || offer?.description
-                return <article className="surface course-card storefront-card" key={course.id}>
+                return <article className="storefront-card" key={course.id}>
+                  <div className="course-card-title">
+                    <h2><Link href={`/contests/${course.id}`}>{course.title}</Link></h2>
+                    {description && <p>{description}</p>}
+                  </div>
                   <span className={course.paid_access ? 'course-price paid' : 'course-price'}>{label}</span>
-                  <h2><Link href={`/contests/${course.id}`}>{course.title}</Link></h2>
-                  {description && <p>{description}</p>}
-                  <Link className="quiet-button" href={`/contests/${course.id}`}>Подробнее<span className="sr-only"> о курсе {course.title}</span></Link>
+                  <Link className="quiet-button" href={`/contests/${course.id}`}>
+                    Подробнее<span className="sr-only"> о курсе {course.title}</span><ArrowForward aria-hidden="true" />
+                  </Link>
                 </article>
               })}
             </div>
           </>}
         </div>
+        <CourseAdvisor key={signedIn ? accessToken : 'guest'} token={signedIn ? accessToken : undefined} />
       </div>
     </section>
   )
