@@ -11,6 +11,7 @@ header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center
 .section-nav a:hover, .section-nav a[aria-current="page"] { color: #136b5a; background: #ddf4e8; }
 .section-nav a:focus-visible, .account-actions :is(a, button):focus-visible { outline: 2px solid #136b5a; outline-offset: 2px; }
 @media (max-width: 760px) { .section-nav { order: 1; flex-basis: 100%; } }
+.account-actions[hidden], .account-actions [hidden] { display: none; }
 .account-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-inline-start: auto; }
 .account-actions a { color: #0f5346; font-weight: 650; text-decoration: none; }
 .account-actions a:hover { text-decoration: underline; }

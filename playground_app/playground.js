@@ -5,10 +5,23 @@ const accountActions = document.querySelector('#account-actions')
 const signOut = document.querySelector('#sign-out')
 const signOutError = document.querySelector('#sign-out-error')
 const guestActions = document.querySelector('#guest-actions')
+const learningLink = document.querySelector('#learning-link')
 
-function showAccount(signedIn) {
+function showAccount(signedIn, teacher = false) {
   accountActions.hidden = !signedIn
   guestActions.hidden = signedIn
+  learningLink.hidden = !signedIn || teacher
+}
+
+function isTeacher(accessToken) {
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload), char => char.charCodeAt(0))))
+    const roles = claims.realm_access?.roles
+    return Array.isArray(roles) && roles.includes('teacher')
+  } catch {
+    return false
+  }
 }
 
 function sessionRequest(action) {
@@ -17,7 +30,11 @@ function sessionRequest(action) {
   })
 }
 
-sessionRequest('refresh').then(response => showAccount(response.ok)).catch(() => {})
+sessionRequest('refresh').then(async response => {
+  if (!response.ok) return showAccount(false)
+  const { accessToken } = await response.json()
+  showAccount(typeof accessToken === 'string' && accessToken.length > 0, isTeacher(accessToken))
+}).catch(() => showAccount(false))
 signOut.addEventListener('click', async () => {
   signOut.disabled = true
   signOutError.textContent = ''
