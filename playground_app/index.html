@@ -6,6 +6,7 @@
 <title>Песочница | RiscVCourse</title>
 <link rel="stylesheet" href="./styles.css">
 <script type="module" src="./playground.js"></script>
+<a class="skip-link" href="#main">Перейти к содержимому</a>
 <header>
   <a class="wordmark" href="https://riscvcourse.ru"><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span class="wordmark-text">RiscV<span>Course</span></span></a>
   <nav class="section-nav" aria-label="Главная навигация">
@@ -16,19 +17,19 @@
     <a href="https://delta.riscvcourse.ru/delta">Delta</a>
   </nav>
   <div class="header-actions">
-    <a class="account-link" href="https://riscvcourse.ru/account">Личный кабинет</a>
     <div class="account-actions" id="guest-actions" hidden>
-      <a href="https://riscvcourse.ru/login">Войти</a>
-      <a href="https://riscvcourse.ru/login?mode=register">Регистрация</a>
+      <a class="header-button" href="https://riscvcourse.ru/login">Войти</a>
+      <a class="header-button header-button-primary" href="https://riscvcourse.ru/login?mode=register">Регистрация</a>
     </div>
     <div id="account-actions" class="account-actions" hidden>
       <a id="learning-link" href="https://riscvcourse.ru/report" hidden>Моё обучение</a>
-      <button type="button" id="sign-out">Выйти</button>
+      <a class="account-link" href="https://riscvcourse.ru/account">Личный кабинет</a>
+      <button class="header-button" type="button" id="sign-out">Выйти</button>
       <p id="sign-out-error" role="alert"></p>
     </div>
   </div>
 </header>
-<main>
+<main id="main">
   <div class="page-heading">
     <h1>Песочница</h1>
     <p>Напишите программу или загрузите файл, затем запустите код.</p>
@@ -36,11 +37,18 @@
   <div class="workspace">
     <form class="panel editor-panel" id="playground" aria-labelledby="editor-title">
       <h2 id="editor-title">Редактор кода</h2>
-      <label for="language">Язык программирования</label>
-      <select id="language" name="language"></select>
-      <label for="source-file">Загрузить исходный файл (UTF-8, до 10 КиБ)</label>
-      <input id="source-file" type="file">
-      <p id="file-status" role="status"></p>
+      <div class="editor-options">
+        <div class="field">
+          <label for="language">Язык программирования</label>
+          <select id="language" name="language"></select>
+        </div>
+        <div class="field">
+          <label for="source-file">Исходный файл</label>
+          <input id="source-file" type="file" aria-describedby="file-hint">
+          <p id="file-hint" class="field-hint">UTF-8, до 10 КиБ</p>
+          <p id="file-status" role="status"></p>
+        </div>
+      </div>
       <label for="code">Код</label>
       <textarea id="code" rows="14" spellcheck="false" required></textarea>
       <label for="input">Стандартный ввод</label>
@@ -52,7 +60,7 @@
     </form>
     <section class="panel result-panel" aria-labelledby="result-title">
       <h2 id="result-title">Результат</h2>
-      <p id="result-placeholder">Здесь появится вывод программы.</p>
+      <p id="result-placeholder" class="console-empty">Здесь появится вывод программы.</p>
       <pre id="output"></pre>
       <pre id="error" hidden></pre>
       <section id="registers" hidden><h3>Регистры</h3><pre id="register-values"></pre></section>

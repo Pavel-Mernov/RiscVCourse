@@ -18,33 +18,45 @@ header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center
 .account-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-inline-start: auto; }
 .account-actions a { color: #0056bd; font-weight: 650; text-decoration: none; }
 .account-actions a:hover { text-decoration: underline; }
-main { width: min(100% - 2rem, 72rem); margin: clamp(1.5rem, 4vw, 3.5rem) auto; }
+.account-actions .header-button { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .5rem .85rem; border: 1px solid #e2e7ef; border-radius: .5rem; background: #fff; color: #16191f; font-size: .9375rem; font-weight: 600; line-height: 1.25; text-decoration: none; }
+.account-actions .header-button:not(:disabled):hover { background: #e8f2ff; border-color: #99a9c1; text-decoration: none; }
+.account-actions .header-button-primary { background: #0969db; border-color: transparent; color: #fff; }
+.account-actions .header-button-primary:hover { background: #0056bd; border-color: transparent; }
+.skip-link { position: absolute; top: .75rem; left: .75rem; z-index: 1; padding: .75rem; background: #fff; color: #0056bd; }
+.skip-link:not(:focus) { clip-path: inset(50%); }
+main { width: min(100% - 2rem, 76rem); margin: clamp(1.5rem, 4vw, 3.5rem) auto; }
 h1, h2 { margin-top: 0; }
 h1 { margin-bottom: .4rem; font-size: clamp(1.65rem, 5vw, 2.7rem); letter-spacing: -.025em; }
-.page-heading { margin-bottom: 1.5rem; }
+.page-heading { margin-bottom: 1.75rem; }
+.page-heading p { line-height: 1.6; }
 .workspace { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
 .panel { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); background: white; border: 1px solid #e2e7ef; border-radius: .9rem; }
 .panel h2 { margin-bottom: .75rem; font-size: 1.25rem; }
 .result-panel { min-height: 9rem; }
 form { display: grid; gap: .75rem; }
 .editor-panel h2 { margin-bottom: 0; }
+.editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; padding-block: .4rem 1rem; border-bottom: 1px solid #e2e7ef; }
+.field { display: grid; align-content: start; gap: .4rem; min-width: 0; }
+.field-hint { font-size: .875rem; }
+.field select { width: 100%; background: #fff; color: #16191f; }
+.field input[type="file"] { width: 100%; color: #536177; }
 .run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 label { font-weight: 650; }
 select, textarea, button, input { font: inherit; min-width: 0; }
-#source-file::file-selector-button { margin-inline-end: .6rem; padding: .4rem 0; border: 0; background: transparent; color: #0056bd; font: inherit; font-weight: 600; cursor: pointer; }
+#source-file::file-selector-button { margin-inline-end: .6rem; padding: .55rem .65rem; border: 1px solid #e2e7ef; border-radius: .5rem; background: #fff; color: #0056bd; font: inherit; font-weight: 600; cursor: pointer; }
 #source-file:not(:disabled)::file-selector-button:hover { text-decoration: underline; }
 #source-file:disabled::file-selector-button { opacity: .65; cursor: default; }
 select, textarea { border: 1px solid #99a9c1; border-radius: .55rem; padding: .65rem; }
-textarea, pre { font-family: Consolas, monospace; background: #10264a; color: #f7fbff; }
+textarea, pre, .console-empty { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; background: #10264a; color: #f7fbff; }
 textarea { resize: vertical; border-color: #34517d; line-height: 1.5; tab-size: 4; }
 #input { background: #18355f; }
 pre { padding: .75rem; border-radius: .55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #error { color: #ffd5ce; }
 button { justify-self: start; padding: .65rem 1rem; border: 0; border-radius: .55rem; color: #fff; background: #0969db; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .65; cursor: default; }
-#sign-out { color: #0969db; background: #f0f6ff; }
-#sign-out:hover { background: #e8f2ff; }
 [hidden], pre:empty, p:empty { display: none; }
 p { margin: 0; color: #536177; overflow-wrap: anywhere; }
+.console-empty { min-height: 5rem; padding: 1rem; border-radius: .55rem; color: #c1d7f6; line-height: 1.5; }
 :focus-visible { outline: 3px solid #0969db; outline-offset: 3px; }
 @media (max-width: 760px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .editor-options { grid-template-columns: minmax(0, 1fr); } }
