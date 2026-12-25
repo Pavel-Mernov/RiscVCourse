@@ -7,7 +7,7 @@ header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center
 .wordmark-text > span { color: #0969db; }
 .section-nav { display: flex; flex: 1; flex-wrap: wrap; gap: .125rem; }
 .section-nav a { padding: .625rem .75rem; color: #16191f; font-size: .9375rem; font-weight: 500; text-decoration: none; border-radius: .5rem; white-space: nowrap; }
-.section-nav a:hover, .section-nav a[aria-current="page"] { color: #0969db; background: #e8f2ff; }
+.section-nav a:hover { color: #0969db; background: #e8f2ff; }
 .section-nav a:focus-visible, .header-actions :is(a, button):focus-visible { outline: 2px solid #0969db; outline-offset: 2px; }
 @media (max-width: 760px) { .section-nav { order: 1; flex-basis: 100%; } }
 .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-inline-start: auto; }
@@ -21,8 +21,6 @@ header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center
 .account-actions .header-button:not(:disabled):hover { background: #e8f2ff; border-color: #99a9c1; text-decoration: none; }
 .account-actions .header-button-primary { background: #0969db; border-color: transparent; color: #fff; }
 .account-actions .header-button-primary:hover { background: #0056bd; border-color: transparent; }
-.skip-link { position: absolute; top: .75rem; left: .75rem; z-index: 1; padding: .75rem; background: #fff; color: #0056bd; }
-.skip-link:not(:focus) { clip-path: inset(50%); }
 main { width: min(100% - 3rem, 76rem); margin: clamp(1.5rem, 4vw, 3.5rem) auto; }
 h1, h2 { margin-top: 0; }
 h1 { margin-bottom: .4rem; font-size: clamp(1.65rem, 5vw, 2.7rem); letter-spacing: -.025em; }
@@ -52,8 +50,8 @@ textarea { resize: vertical; border-color: #34517d; line-height: 1.5; tab-size: 
 pre { padding: .75rem; border-radius: .55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #error { color: #ffd5ce; }
 button { justify-self: start; padding: .65rem 1rem; border: 0; border-radius: .5rem; color: #fff; background: #0969db; font-weight: 600; cursor: pointer; }
-.run-actions button { min-height: 2.75rem; font-size: .9375rem; }
-.run-actions button:not(:disabled):hover { background: #0056bd; }
+.run-actions .run-button { min-height: 2.75rem; font-size: .9375rem; background: #0969db; }
+.run-actions .run-button:not(:disabled):hover { background: #0056bd; }
 button:disabled { opacity: .65; cursor: default; }
 [hidden], pre:empty, p:empty { display: none; }
 p { margin: 0; color: #536177; overflow-wrap: anywhere; }

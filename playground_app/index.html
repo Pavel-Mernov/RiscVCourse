@@ -4,9 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="/riscvcourse-logo.png" />
 <title>Песочница | RiscVCourse</title>
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=3">
 <script type="module" src="./playground.js"></script>
-<a class="skip-link" href="#main">Перейти к содержимому</a>
 <header>
   <a class="wordmark" href="https://riscvcourse.ru"><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span class="wordmark-text">RiscV<span>Course</span></span></a>
   <nav class="section-nav" aria-label="Главная навигация">
@@ -54,7 +53,7 @@
       <label for="input">Стандартный ввод</label>
       <textarea id="input" rows="4" spellcheck="false"></textarea>
       <div class="run-actions">
-        <button type="submit">Запустить</button>
+        <button class="run-button" type="submit">Запустить</button>
         <p id="run-status" role="status"></p>
       </div>
     </form>
