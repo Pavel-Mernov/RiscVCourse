@@ -12,13 +12,10 @@ export default function Navbar() {
   const signOut = useSignOut()
   const links = [
     { href: '/contests', label: 'Курсы' },
-    ...(signedIn ? [{
-      href: isUserValidTeacher() ? 'https://students.riscvcourse.ru' : '/report',
-      label: isUserValidTeacher() ? 'Студенты' : 'Моё обучение',
-    }] : []),
+    { href: 'https://students.riscvcourse.ru', label: 'Студенты' },
     { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },
-    ...(signedIn ? [{ href: '/account/offers', label: 'Покупки' }] : []),
-    ...(signedIn && isUserValidTeacher() ? [{ href: 'https://delta.riscvcourse.ru/delta', label: 'Delta' }] : []),
+    { href: '/account/offers', label: 'Покупки' },
+    { href: 'https://delta.riscvcourse.ru/delta', label: 'Delta' },
   ]
 
   return (
@@ -28,12 +25,14 @@ export default function Navbar() {
         <nav aria-label="Главная навигация">
           {links.map(({ href, label }) => {
             const active = pathname === href || pathname.startsWith(href + '/') ||
-              (href === '/contests' && pathname.startsWith('/tasks/'))
+              (href === '/contests' && pathname.startsWith('/tasks/')) ||
+              (label === 'Delta' && pathname === '/delta')
             return <Link key={href} href={href} data-active={active} aria-current={active ? 'page' : undefined}>{label}</Link>
           })}
         </nav>
         {signedIn
           ? <div className="actions">
+              {!isUserValidTeacher() && <Link className="quiet-button" href="/report">Моё обучение</Link>}
               <Link className="quiet-button account-link" href="/account">Личный кабинет</Link>
               <button className="quiet-button" onClick={signOut}>Выйти</button>
             </div>

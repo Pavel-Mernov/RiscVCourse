@@ -8,7 +8,8 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem;
 .wordmark-text > span { color: #136b5a; }
 header nav { display: flex; flex-wrap: wrap; gap: .25rem; }
 header nav a { padding: .5rem .65rem; color: #4d6072; font-weight: 650; text-decoration: none; border-radius: .55rem; }
-header nav a:hover { color: #0f5346; background: #ddf4e8; }
+header nav a { font-size: .75rem; font-weight: 800; text-transform: uppercase; }
+header nav a:hover, header nav a[aria-current="page"] { color: #0f5346; background: #ddf4e8; }
 .account-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-inline-start: auto; }
 .account-actions a { color: #0f5346; font-weight: 650; text-decoration: none; }
 .account-actions a:hover { text-decoration: underline; }

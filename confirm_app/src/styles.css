@@ -49,6 +49,10 @@ a:focus-visible { outline: 3px solid #267e69; outline-offset: 4px; }
 .wordmark { display: inline-flex; align-items: center; gap: .5rem; }
 .wordmark img { flex: none; border-radius: 50%; }
 .wordmark-text > span { color: #136b5a; }
+.section-nav { display: flex; flex: 1; flex-wrap: wrap; gap: .25rem; }
+.section-nav a { padding: .55rem .8rem; border-radius: .55rem; color: #4d6072; font-size: .75rem; font-weight: 800; text-transform: uppercase; text-decoration: none; }
+.section-nav a:hover, .section-nav a[aria-current="page"] { background: #ddf4e8; color: #136b5a; }
+@media (max-width: 560px) { .section-nav { order: 1; flex-basis: 100%; } }
 .site-header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; padding: .75rem max(1rem, calc((100% - 72rem) / 2)); background: #fff; border-bottom: 1px solid #dce4e0; }
 .account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-inline-start: auto; }
 .account-actions a { color: #0f5346; font-weight: 650; text-decoration: none; }

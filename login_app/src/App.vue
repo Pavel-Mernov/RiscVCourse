@@ -103,7 +103,13 @@ async function forgotPassword(event) {
 <template>
   <header class="header">
     <a class="brand" :href="site"><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span class="brand-text">RiscV<span>Course</span></span></a>
-    <a :href="site + '/contests'">Каталог</a>
+    <nav class="section-nav" aria-label="Главная навигация">
+      <a href="https://riscvcourse.ru/contests">Курсы</a>
+      <a href="https://students.riscvcourse.ru">Студенты</a>
+      <a href="https://playground.riscvcourse.ru">Песочница</a>
+      <a href="https://riscvcourse.ru/account/offers">Покупки</a>
+      <a href="https://delta.riscvcourse.ru/delta">Delta</a>
+    </nav>
   </header>
   <main>
     <section class="card" aria-labelledby="login-title">
