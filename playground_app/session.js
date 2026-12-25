@@ -4,11 +4,15 @@ const signOut = document.querySelector('#sign-out')
 const signOutError = document.querySelector('#sign-out-error')
 const guestActions = document.querySelector('#guest-actions')
 const learningLink = document.querySelector('#learning-link')
+const restrictedLinks = document.querySelectorAll('.section-nav [data-audience]')
 
 function showAccount(signedIn, teacher = false) {
   accountActions.hidden = !signedIn
   guestActions.hidden = signedIn
   learningLink.hidden = !signedIn || teacher
+  for (const link of restrictedLinks) {
+    link.hidden = !signedIn || (link.dataset.audience === 'teacher' && !teacher)
+  }
 }
 
 function isTeacher(accessToken) {

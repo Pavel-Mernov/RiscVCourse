@@ -8,10 +8,10 @@ import { Button } from './controls.jn'
 const site = 'https://riscvcourse.ru'
 const links = [
   ['Курсы', site + '/contests'],
-  ['Студенты', 'https://students.riscvcourse.ru'],
+  ['Студенты', 'https://students.riscvcourse.ru', 'teacher'],
   ['Песочница', 'https://playground.riscvcourse.ru'],
-  ['Покупки', 'https://offers.riscvcourse.ru/'],
-  ['Delta', 'https://delta.riscvcourse.ru/delta'],
+  ['Покупки', 'https://offers.riscvcourse.ru/', 'signed-in'],
+  ['Delta', 'https://delta.riscvcourse.ru/delta', 'teacher'],
 ]
 
 function accountLink(label, path) {
@@ -23,7 +23,10 @@ export const PlatformNavigation = defineComponent(function PlatformNavigation() 
   const toggle = useRef(null)
   const auth = useAuth()
   const signOut = useSignOut()
-  const account = auth.isTokenValid()
+  const signedIn = auth.isTokenValid()
+  const teacher = signedIn && auth.isUserValidTeacher()
+  const visibleLinks = links.filter(([, , audience]) => !audience || (audience === 'teacher' ? teacher : signedIn))
+  const account = signedIn
     ? [
         !auth.isUserValidTeacher() && accountLink('Моё обучение', '/report'),
         accountLink('Личный кабинет', '/account'),
@@ -55,7 +58,7 @@ export const PlatformNavigation = defineComponent(function PlatformNavigation() 
         },
       },
         createElement('nav', { 'aria-label': 'Главная навигация' },
-          links.map(([label, href]) => createElement('a', {
+          visibleLinks.map(([label, href]) => createElement('a', {
             key: href,
             href,
             'data-active': label === 'Покупки',

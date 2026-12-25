@@ -14,13 +14,14 @@ export default function Navbar() {
   const pathname = usePathname()
   const { isTokenValid, isUserValidTeacher } = useAuth()
   const signedIn = isTokenValid()
+  const teacher = signedIn && isUserValidTeacher()
   const signOut = useSignOut()
   const links = [
     { href: '/contests', label: 'Курсы' },
-    { href: 'https://students.riscvcourse.ru', label: 'Студенты' },
+    ...(teacher ? [{ href: 'https://students.riscvcourse.ru', label: 'Студенты' }] : []),
     { href: 'https://playground.riscvcourse.ru', label: 'Песочница' },
-    { href: 'https://offers.riscvcourse.ru/', label: 'Покупки' },
-    { href: 'https://delta.riscvcourse.ru/delta', label: 'Delta' },
+    ...(signedIn ? [{ href: 'https://offers.riscvcourse.ru/', label: 'Покупки' }] : []),
+    ...(teacher ? [{ href: 'https://delta.riscvcourse.ru/delta', label: 'Delta' }] : []),
   ]
 
   return (

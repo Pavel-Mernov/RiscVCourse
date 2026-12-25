@@ -31,9 +31,8 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Войти' }).getAttribute('href')).toBe('/login')
     expect(screen.getByRole('link', { name: 'Регистрация' }).getAttribute('href')).toBe('/login?mode=register')
     expect(screen.queryByRole('link', { name: 'Личный кабинет' })).toBeNull()
-    expect(screen.getByRole('navigation').querySelectorAll('a')).toHaveLength(5)
     expect(Array.from(screen.getByRole('navigation').querySelectorAll('a'), link => link.textContent))
-      .toEqual(['Курсы', 'Студенты', 'Песочница', 'Покупки', 'Delta'])
+      .toEqual(['Курсы', 'Песочница'])
     expect(screen.getByRole('link', { name: 'Курсы' }).getAttribute('aria-current')).toBe('page')
   })
 
@@ -47,8 +46,10 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href)
     expect(screen.getByRole('link', { name: 'Личный кабинет' }).getAttribute('href')).toBe('/account')
     expect(screen.queryByRole('link', { name: 'Войти' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Delta' })?.getAttribute('href'))
-      .toBe('https://delta.riscvcourse.ru/delta')
+    expect(Array.from(screen.getByRole('navigation').querySelectorAll('a'), link => link.textContent))
+      .toEqual(teacher
+        ? ['Курсы', 'Студенты', 'Песочница', 'Покупки', 'Delta']
+        : ['Курсы', 'Песочница', 'Покупки'])
   })
 
   it('marks the purchases link active on the offers page', () => {

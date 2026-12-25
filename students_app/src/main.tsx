@@ -91,10 +91,10 @@ function App() {
         </a>
         <nav aria-label="Главная навигация" className="flex flex-1 flex-wrap gap-1 max-[560px]:order-1 max-[560px]:basis-full">
           <a className={navLink} href={`${site}/contests`}>Курсы</a>
-          <a className={navLink} href="/" aria-current="page">Студенты</a>
+          {typeof access === 'object' && <a className={navLink} href="/" aria-current="page">Студенты</a>}
           <a className={navLink} href="https://playground.riscvcourse.ru">Песочница</a>
-          <a className={navLink} href="https://offers.riscvcourse.ru/">Покупки</a>
-          <a className={navLink} href="https://delta.riscvcourse.ru/delta">Delta</a>
+          {signedIn && <a className={navLink} href="https://offers.riscvcourse.ru/">Покупки</a>}
+          {typeof access === 'object' && <a className={navLink} href="https://delta.riscvcourse.ru/delta">Delta</a>}
         </nav>
         {signedIn ? <div className={actions}>
           {access === 'forbidden' && <a className={headerButton} href={`${site}/report`}>Моё обучение</a>}

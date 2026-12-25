@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { returnDestination, site } from './returnTo'
 
 const authApi = import.meta.env.VITE_AUTH_API_URL || 'https://auth.riscvcourse.ru/api'
@@ -11,6 +11,32 @@ const passwordVisible = ref(false)
 const pending = ref(false)
 const error = ref('')
 const notice = ref('')
+const signedIn = ref(false)
+const teacher = ref(false)
+
+function hasTeacherRole(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const roles = JSON.parse(atob(payload)).realm_access?.roles
+    return Array.isArray(roles) && roles.includes('teacher')
+  } catch {
+    return false
+  }
+}
+
+onMounted(async () => {
+  try {
+    const response = await fetch(`${authApi}/refresh`, {
+      method: 'POST', credentials: 'include', signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok) return
+    const { accessToken } = await response.json()
+    teacher.value = hasTeacherRole(accessToken)
+    signedIn.value = typeof accessToken === 'string' && accessToken.length > 0
+  } catch {
+    // Keep public navigation available if the session check fails.
+  }
+})
 
 function setMode(next) {
   mode.value = next
@@ -105,10 +131,10 @@ async function forgotPassword(event) {
     <a class="brand" :href="site"><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span class="brand-text">RiscV<span>Course</span></span></a>
     <nav class="section-nav" aria-label="Главная навигация">
       <a href="https://riscvcourse.ru/contests">Курсы</a>
-      <a href="https://students.riscvcourse.ru">Студенты</a>
+      <a v-if="signedIn && teacher" href="https://students.riscvcourse.ru">Студенты</a>
       <a href="https://playground.riscvcourse.ru">Песочница</a>
-      <a href="https://offers.riscvcourse.ru/">Покупки</a>
-      <a href="https://delta.riscvcourse.ru/delta">Delta</a>
+      <a v-if="signedIn" href="https://offers.riscvcourse.ru/">Покупки</a>
+      <a v-if="signedIn && teacher" href="https://delta.riscvcourse.ru/delta">Delta</a>
     </nav>
   </header>
   <main>

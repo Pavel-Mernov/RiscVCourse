@@ -12,14 +12,30 @@ function sessionRequest(action) {
   })
 }
 
+function hasTeacherRole(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const roles = JSON.parse(atob(payload)).realm_access?.roles
+    return Array.isArray(roles) && roles.includes('teacher')
+  } catch {
+    return false
+  }
+}
+
 function Header() {
   const [signedIn, setSignedIn] = useState(false)
+  const [teacher, setTeacher] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      sessionRequest('refresh').then(response => setSignedIn(response.ok)).catch(() => {})
+      sessionRequest('refresh').then(async response => {
+        if (!response.ok) return
+        const { accessToken } = await response.json()
+        setTeacher(hasTeacherRole(accessToken))
+        setSignedIn(typeof accessToken === 'string' && accessToken.length > 0)
+      }).catch(() => {})
     }, 0)
     return () => window.clearTimeout(timer)
   }, [])
@@ -44,10 +60,10 @@ function Header() {
       </a>
       <nav className="section-nav" aria-label="Главная навигация">
         <a href="https://riscvcourse.ru/contests">Курсы</a>
-        <a href="https://students.riscvcourse.ru">Студенты</a>
+        {signedIn && teacher && <a href="https://students.riscvcourse.ru">Студенты</a>}
         <a href="https://playground.riscvcourse.ru">Песочница</a>
-        <a href="https://offers.riscvcourse.ru/">Покупки</a>
-        <a href="https://delta.riscvcourse.ru/delta">Delta</a>
+        {signedIn && <a href="https://offers.riscvcourse.ru/">Покупки</a>}
+        {signedIn && teacher && <a href="https://delta.riscvcourse.ru/delta">Delta</a>}
       </nav>
       {signedIn && <div className="account-actions">
         <a href={`${MAIN_SITE_URL}/account`}>Личный кабинет</a>
