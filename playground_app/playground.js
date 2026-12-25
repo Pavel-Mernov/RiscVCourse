@@ -73,6 +73,7 @@ const file = document.querySelector('#source-file')
 const fileStatus = document.querySelector('#file-status')
 const runStatus = document.querySelector('#run-status')
 const output = document.querySelector('#output')
+const resultPlaceholder = document.querySelector('#result-placeholder')
 const error = document.querySelector('#error')
 const registers = document.querySelector('#registers')
 const button = form.querySelector('button')
@@ -123,6 +124,7 @@ form.addEventListener('submit', async event => {
     return
   }
   for (const field of form.elements) field.disabled = true
+  resultPlaceholder.hidden = true
   output.textContent = ''
   error.hidden = true
   registers.hidden = true
@@ -130,6 +132,10 @@ form.addEventListener('submit', async event => {
   try {
     const result = await compile(endpoints[language.value], code.value, input.value)
     output.textContent = result.output ?? ''
+    if (!result.output && !result.error && !result.registers?.length) {
+      resultPlaceholder.textContent = 'Программа завершилась без вывода.'
+      resultPlaceholder.hidden = false
+    }
     error.textContent = result.error ?? ''
     error.hidden = !result.error
     registers.hidden = !result.registers?.length

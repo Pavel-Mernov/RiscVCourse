@@ -9,18 +9,26 @@ header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center
 .section-nav { display: flex; flex: 1; flex-wrap: wrap; gap: .25rem; }
 .section-nav a { padding: .55rem .8rem; color: #536177; font-size: .9375rem; font-weight: 500; text-transform: none; text-decoration: none; border-radius: .55rem; white-space: nowrap; }
 .section-nav a:hover, .section-nav a[aria-current="page"] { color: #0969db; background: #e8f2ff; }
-.section-nav a:focus-visible, .account-actions :is(a, button):focus-visible { outline: 2px solid #0969db; outline-offset: 2px; }
+.section-nav a:focus-visible, .header-actions :is(a, button):focus-visible { outline: 2px solid #0969db; outline-offset: 2px; }
 @media (max-width: 760px) { .section-nav { order: 1; flex-basis: 100%; } }
+.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-inline-start: auto; }
+.account-link { display: inline-flex; align-items: center; min-height: 2.5rem; padding-inline: .85rem; color: #0969db; font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: .55rem; }
+.account-link:hover { background: #e8f2ff; text-decoration: underline; }
 .account-actions[hidden], .account-actions [hidden] { display: none; }
 .account-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-inline-start: auto; }
 .account-actions a { color: #0056bd; font-weight: 650; text-decoration: none; }
 .account-actions a:hover { text-decoration: underline; }
-main { width: min(100% - 2rem, 72rem); margin: 2rem auto; }
+main { width: min(100% - 2rem, 72rem); margin: clamp(1.5rem, 4vw, 3.5rem) auto; }
 h1, h2 { margin-top: 0; }
-h1 { font-size: clamp(1.65rem, 5vw, 2.7rem); text-transform: none; }
-.workspace { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
-.panel { padding: clamp(1rem, 3vw, 1.5rem); background: white; border: 1px solid #e2e7ef; border-radius: .9rem; }
-form { display: grid; gap: .65rem; }
+h1 { margin-bottom: .4rem; font-size: clamp(1.65rem, 5vw, 2.7rem); letter-spacing: -.025em; }
+.page-heading { margin-bottom: 1.5rem; }
+.workspace { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
+.panel { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); background: white; border: 1px solid #e2e7ef; border-radius: .9rem; }
+.panel h2 { margin-bottom: .75rem; font-size: 1.25rem; }
+.result-panel { min-height: 9rem; }
+form { display: grid; gap: .75rem; }
+.editor-panel h2 { margin-bottom: 0; }
+.run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 label { font-weight: 650; }
 select, textarea, button, input { font: inherit; min-width: 0; }
 #source-file::file-selector-button { margin-inline-end: .6rem; padding: .4rem 0; border: 0; background: transparent; color: #0056bd; font: inherit; font-weight: 600; cursor: pointer; }
@@ -28,14 +36,15 @@ select, textarea, button, input { font: inherit; min-width: 0; }
 #source-file:disabled::file-selector-button { opacity: .65; cursor: default; }
 select, textarea { border: 1px solid #99a9c1; border-radius: .55rem; padding: .65rem; }
 textarea, pre { font-family: Consolas, monospace; background: #10264a; color: #f7fbff; }
-textarea { resize: vertical; }
+textarea { resize: vertical; border-color: #34517d; line-height: 1.5; tab-size: 4; }
+#input { background: #18355f; }
 pre { padding: .75rem; border-radius: .55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #error { color: #ffd5ce; }
 button { justify-self: start; padding: .65rem 1rem; border: 0; border-radius: .55rem; color: #fff; background: #0969db; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .65; cursor: default; }
 #sign-out { color: #0969db; background: #f0f6ff; }
 #sign-out:hover { background: #e8f2ff; }
-button[hidden], pre:empty, p:empty { display: none; }
+[hidden], pre:empty, p:empty { display: none; }
 p { margin: 0; color: #536177; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid #0969db; outline-offset: 3px; }
 @media (max-width: 760px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
