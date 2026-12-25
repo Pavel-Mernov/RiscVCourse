@@ -1,15 +1,16 @@
 :root { font-family: "Segoe UI", system-ui, sans-serif; color: #18283b; background: #f4f6f2; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; background: #fff; border-bottom: 1px solid #dce4e0; padding: 1rem max(1rem, calc((100% - 72rem) / 2)); }
+header { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem clamp(.65rem, 2.5vw, 2.5rem); background: #fff; border-bottom: 1px solid #dce4e0; padding: .75rem max(1rem, calc((100% - 72rem) / 2)); }
 .wordmark { color: inherit; font-size: 1.25rem; font-weight: 900; text-transform: uppercase; text-decoration: none; }
-.wordmark { display: inline-flex; align-items: center; gap: .5rem; }
+.wordmark { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
 .wordmark img { flex: none; border-radius: 50%; }
 .wordmark-text > span { color: #136b5a; }
-header nav { display: flex; flex-wrap: wrap; gap: .25rem; }
-header nav a { padding: .5rem .65rem; color: #4d6072; font-weight: 650; text-decoration: none; border-radius: .55rem; }
-header nav a { font-size: .75rem; font-weight: 800; text-transform: uppercase; }
-header nav a:hover, header nav a[aria-current="page"] { color: #0f5346; background: #ddf4e8; }
+.section-nav { display: flex; flex: 1; flex-wrap: wrap; gap: .25rem; }
+.section-nav a { padding: .55rem .8rem; color: #4d6072; font-size: .75rem; font-weight: 800; text-transform: uppercase; text-decoration: none; border-radius: .55rem; white-space: nowrap; }
+.section-nav a:hover, .section-nav a[aria-current="page"] { color: #136b5a; background: #ddf4e8; }
+.section-nav a:focus-visible, .account-actions :is(a, button):focus-visible { outline: 2px solid #136b5a; outline-offset: 2px; }
+@media (max-width: 760px) { .section-nav { order: 1; flex-basis: 100%; } }
 .account-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-inline-start: auto; }
 .account-actions a { color: #0f5346; font-weight: 650; text-decoration: none; }
 .account-actions a:hover { text-decoration: underline; }

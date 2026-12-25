@@ -4,11 +4,11 @@ const authApi = 'https://auth.riscvcourse.ru/api'
 const accountActions = document.querySelector('#account-actions')
 const signOut = document.querySelector('#sign-out')
 const signOutError = document.querySelector('#sign-out-error')
-const guestLinks = document.querySelectorAll('[data-guest]')
+const guestActions = document.querySelector('#guest-actions')
 
 function showAccount(signedIn) {
   accountActions.hidden = !signedIn
-  for (const link of guestLinks) link.hidden = signedIn
+  guestActions.hidden = signedIn
 }
 
 function sessionRequest(action) {
