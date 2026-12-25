@@ -61,3 +61,4 @@ cert/
 
 output/
 .env.passwords*
+.codex-presentations/
