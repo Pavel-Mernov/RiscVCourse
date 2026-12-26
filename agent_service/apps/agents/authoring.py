@@ -213,7 +213,7 @@ async def generate(schema, payload):
                 }, ensure_ascii=False)},
             ],
             response_format={"type": "json_object"},
-            max_tokens=4096,
+            max_tokens=16384,
             extra_body={"thinking": {"type": "disabled"}},
         )
     if not response.choices:
