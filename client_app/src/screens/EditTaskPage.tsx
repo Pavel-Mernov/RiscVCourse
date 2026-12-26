@@ -461,10 +461,16 @@ export default () => {
                     inputProps={{ inputMode: "numeric" }}
                 />
 
-                <TextField 
-                    sx={{marginTop: '50px', background : 'white'}} 
-                    variant="filled" 
-                    value={name} 
+                <TextField
+                    fullWidth
+                    sx={{ '& .MuiFilledInput-input': {
+                        boxSizing: 'border-box',
+                        height: '56px',
+                        padding: '25px 12px 8px',
+                        lineHeight: '23px',
+                    } }}
+                    variant="filled"
+                    value={name}
                     onChange={(e) => { 
                         setNameError(false)
                         setName(e.target.value) 
