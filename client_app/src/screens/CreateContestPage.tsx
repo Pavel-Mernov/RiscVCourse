@@ -337,6 +337,7 @@ function CreateContestForm({ token }: { token: string }) {
                 </section>}
 
                 <TextField
+                    fullWidth
                     label="Номер курса"
                     value={number ?? ""}
                     onChange={(e) => {
@@ -347,9 +348,9 @@ function CreateContestForm({ token }: { token: string }) {
                     inputProps={{ inputMode: "numeric" }}
                 />
 
-                <TextField 
-                    sx={{marginTop: '50px', background : 'white'}} 
-                    variant="filled" 
+                <TextField
+                    fullWidth
+                    variant="outlined"
                     value={title} 
                     onChange={(e) => { 
                         setTitleError(false)
@@ -399,6 +400,7 @@ function CreateContestForm({ token }: { token: string }) {
                 </label>
 
                 <TextField
+                    fullWidth
                     label="Введите дедлайн"
                     value={deadline}
                     onChange={handleChange}
@@ -446,9 +448,9 @@ function CreateContestForm({ token }: { token: string }) {
                     sx={{
                         backgroundColor: 'var(--teal)',
                         color: '#fff',
+                        fontWeight: 600,
                         fontSize: '1rem',
                         fontFamily: 'var(--font-display)',
-                        '&&': { fontWeight: 600 },
                         '&:hover': { backgroundColor: 'var(--teal-hover)' },
                     }}
                     variant="contained"
