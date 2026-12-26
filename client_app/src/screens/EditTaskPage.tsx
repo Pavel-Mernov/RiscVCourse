@@ -436,7 +436,7 @@ export default () => {
             <Stack
                 spacing={3}
                 alignSelf='center'
-                className="surface author-form edit-task-form"
+                className="surface author-form author-form-tall-inputs"
             >
                 <Button
                     variant="outlined"

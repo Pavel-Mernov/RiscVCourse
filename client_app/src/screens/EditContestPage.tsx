@@ -351,7 +351,7 @@ export default () => {
             <Stack
                 spacing={3}
                 alignSelf='center'
-                className="surface author-form">
+                className="surface author-form author-form-tall-inputs">
 
                 <Button
                     variant="outlined"
@@ -363,6 +363,7 @@ export default () => {
                 </Button>
 
                 <TextField
+                    fullWidth
                     label="Номер курса"
                     value={number ?? ""}
                     onChange={(e) => {
@@ -374,7 +375,7 @@ export default () => {
                 />
 
                 <TextField 
-                    sx={{marginTop: '50px', background : 'white'}} 
+                    fullWidth
                     variant="filled" 
                     value={title} 
                     onChange={(e) => { 
@@ -387,10 +388,11 @@ export default () => {
                 />
 
                 <TextField 
-                    sx={{marginTop: '20px', background : 'white'}} 
+                    fullWidth
                     variant="filled" 
                     value={description ?? ''}
                     multiline
+                    minRows={3}
                     onChange={(e) => { 
                         setDescription(e.target.value) 
                     }} 
@@ -426,6 +428,7 @@ export default () => {
                 </label>
 
                 <TextField
+                    fullWidth
                     label="Введите дедлайн"
                     value={deadline}
                     onChange={handleChange}
