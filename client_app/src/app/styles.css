@@ -200,6 +200,13 @@ p { line-height: 1.6; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.edit-task-form input:is(.MuiOutlinedInput-input, .MuiFilledInput-input) {
+  box-sizing: border-box;
+  height: 56px;
+  line-height: 23px;
+}
+.edit-task-form input.MuiOutlinedInput-input { padding: 16.5px 14px; }
+.edit-task-form input.MuiFilledInput-input { padding: 25px 12px 8px; }
 .create-contest-submit.MuiButton-root:not(.Mui-disabled) {
   color: #fff;
   font-weight: 700;

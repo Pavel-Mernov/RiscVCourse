@@ -436,7 +436,7 @@ export default () => {
             <Stack
                 spacing={3}
                 alignSelf='center'
-                className="surface author-form"
+                className="surface author-form edit-task-form"
             >
                 <Button
                     variant="outlined"
@@ -463,12 +463,6 @@ export default () => {
 
                 <TextField
                     fullWidth
-                    sx={{ '& .MuiFilledInput-input': {
-                        boxSizing: 'border-box',
-                        height: '56px',
-                        padding: '25px 12px 8px',
-                        lineHeight: '23px',
-                    } }}
                     variant="filled"
                     value={name}
                     onChange={(e) => { 
