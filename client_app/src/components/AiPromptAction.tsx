@@ -46,6 +46,8 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const [pending, setPending] = useState(false)
     const [error, setError] = useState('')
     const [failedDraft, setFailedDraft] = useState<FailedDraft>()
+    const [revisionPrompt, setRevisionPrompt] = useState<string>()
+    const [revisionError, setRevisionError] = useState('')
     const [resultOpen, setResultOpen] = useState(false)
     const [undo, setUndo] = useState<(() => void) | null>(null)
     const draftKey = `aiPrompt:${mode}:${entity}`
@@ -172,24 +174,27 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         }
     }
 
-    async function acceptResult() {
-        if (!failedDraft || pending || !accessToken) return
+    async function reviseResult() {
+        if (!failedDraft || pending || !accessToken || !revisionPrompt?.trim() || !failedDraft.rawResult.trim()) return
         setPending(true)
+        setRevisionError('')
         try {
             const response = await fetch('/api/agent/authoring', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-                body: JSON.stringify({ ...failedDraft.request, raw_result: failedDraft.rawResult }),
+                body: JSON.stringify({
+                    ...failedDraft.request, raw_result: failedDraft.rawResult, revision_prompt: revisionPrompt.trim(),
+                }),
                 signal: AbortSignal.timeout(30000),
             })
             const result = await response.json()
             if (!response.ok) {
-                if (typeof result.raw_result === 'string' && result.diagnostic) {
+                if (typeof result.raw_result === 'string' && result.raw_result.trim() && result.diagnostic) {
                     setFailedDraft(current => current && ({
                         ...current, rawResult: result.raw_result, diagnostic: result.diagnostic,
                     }))
                 }
-                throw new Error(result.detail || 'JSON не соответствует схеме.')
+                throw new Error(result.detail || 'Не удалось доработать черновик.')
             }
             const restore = await apply(result)
             setUndo(() => restore)
@@ -198,7 +203,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             setFailedDraft(undefined)
             setError('')
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'JSON не соответствует схеме.')
+            setRevisionError(cause instanceof Error ? cause.message : 'Не удалось доработать черновик.')
         } finally {
             setPending(false)
         }
@@ -237,7 +242,11 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                 </Stack>}
                 {error && <Stack alignItems="flex-start" spacing={0.25}>
                     <Typography role="alert" color="error">{error}</Typography>
-                    {failedDraft && <Button type="button" onClick={() => setResultOpen(true)}
+                    {failedDraft && <Button type="button" onClick={() => {
+                        setRevisionPrompt(undefined)
+                        setRevisionError('')
+                        setResultOpen(true)
+                    }}
                         sx={{ px: 0, minWidth: 0, fontWeight: 600, textTransform: 'none' }}>
                         Просмотреть ответ
                     </Button>}
@@ -259,11 +268,12 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             </form>
         </Dialog>
         <Dialog open={resultOpen} onClose={() => { if (!pending) setResultOpen(false) }} fullWidth maxWidth="md"
+            aria-labelledby={`${titleId}-result`}
             scroll="paper" sx={{
                 '& .MuiDialog-container': { alignItems: 'flex-start' },
                 '& .MuiDialog-paper': { mt: { xs: 1, sm: 4 }, maxHeight: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 64px)' } },
             }}>
-            <DialogTitle>Результат DeepSeek</DialogTitle>
+            <DialogTitle id={`${titleId}-result`}>Результат DeepSeek</DialogTitle>
             <DialogContent>
                 <TextField fullWidth multiline minRows={12} maxRows={22} margin="dense"
                     label="Результат DeepSeek (JSON)" value={failedDraft?.rawResult ?? ''}
@@ -285,16 +295,25 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
                         {failedDraft.rawResult.slice(errorOffset + 1)}
                     </Typography>
                 </Stack>}
+                {revisionPrompt !== undefined && <TextField autoFocus fullWidth multiline minRows={3} margin="dense"
+                    label="Что доработать" value={revisionPrompt} onChange={event => setRevisionPrompt(event.target.value)}
+                    slotProps={{ htmlInput: { maxLength: 4000 } }} disabled={pending} />}
+                {revisionError && <Typography role="alert" color="error">{revisionError}</Typography>}
             </DialogContent>
             <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 2 }}>
                 <Button variant="text" color="error" disabled={pending} onClick={() => setResultOpen(false)}
                     sx={{ fontWeight: 600, textTransform: 'none' }}>
                     Х Отменить
                 </Button>
-                <Button variant="contained" disabled={pending || !failedDraft?.rawResult.trim()} onClick={acceptResult}
+                <Button variant="contained"
+                    disabled={pending || !failedDraft?.rawResult.trim() || (revisionPrompt !== undefined && !revisionPrompt.trim())}
+                    onClick={() => {
+                        if (revisionPrompt === undefined) setRevisionPrompt('')
+                        else void reviseResult()
+                    }}
                     sx={{ bgcolor: '#0f6b5b', color: '#fff', fontWeight: 600, textTransform: 'none',
                         '&:hover': { bgcolor: '#0b5548' } }}>
-                    {pending ? 'Проверяем…' : 'Принять'}
+                    {pending ? 'Дорабатываем…' : revisionPrompt === undefined ? 'Доработать' : 'Отправить'}
                 </Button>
             </DialogActions>
         </Dialog>

@@ -33,6 +33,29 @@ def test_authoring_passes_context_and_selects_output_schema(settings, monkeypatc
     assert result.data == {"draft": "ok"}
 
 
+def test_revision_sends_incomplete_draft_to_deepseek(settings, monkeypatch):
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    settings.DEEPSEEK_API_KEY = "test"
+    draft = '{"title":"Курс","tasks":['
+
+    async def generate(schema, payload):
+        assert schema is authoring.ContestWithTasks
+        assert payload["raw_result"] == draft
+        assert payload["revision_prompt"] == "Заверши JSON"
+        return {"title": "Курс", "is_active": False, "tasks": []}
+
+    monkeypatch.setattr(authoring, "generate", generate)
+    request = APIRequestFactory().post(
+        "/api/internal/authoring/draft/",
+        {"kind": "contest_with_tasks", "mode": "create", "prompt": "Создай курс", "context": {},
+         "raw_result": draft, "revision_prompt": " Заверши JSON "},
+        format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
+    )
+    response = authoring.authoring_draft(request)
+    assert response.status_code == 200
+    assert response.data["tasks"] == []
+
+
 def test_invalid_output_does_not_reach_the_editor(settings, monkeypatch):
     settings.INTERNAL_SERVICE_TOKEN = "x" * 40
     settings.DEEPSEEK_API_KEY = "test"

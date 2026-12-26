@@ -85,7 +85,7 @@ it.each([
     expect(undo).toHaveBeenCalledOnce()
 })
 
-it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
+it('sends the current DeepSeek result and revision prompt together', async () => {
     const rawResult = '{"name":"Сумма","text":"Условие","answer_type":'
     const corrected = '{"name":"Сумма","text":"Условие"}'
     const apply = vi.fn(() => vi.fn())
@@ -109,14 +109,19 @@ it('shows, corrects and revalidates an invalid DeepSeek result', async () => {
     expect(json.value).toBe(rawResult)
     expect(dialog.getByLabelText('Место ошибки')).toBeTruthy()
     expect(dialog.getByRole('button', { name: 'Х Отменить' })).toBeTruthy()
-    expect(dialog.getByRole('button', { name: 'Принять' })).toBeTruthy()
     fireEvent.change(json, { target: { value: corrected } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Принять' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Доработать' }))
+    const send = dialog.getByRole<HTMLButtonElement>('button', { name: 'Отправить' })
+    expect(send.disabled).toBe(true)
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Что доработать' }), { target: { value: 'Уточни условие' } })
+    fireEvent.click(send)
 
     await waitFor(() => expect(apply).toHaveBeenCalledWith({
         name: 'Сумма', text: 'Условие',
     }))
-    expect(JSON.parse(String(request.mock.calls[1][1].body)).raw_result).toBe(corrected)
+    expect(JSON.parse(String(request.mock.calls[1][1].body))).toMatchObject({
+        raw_result: corrected, revision_prompt: 'Уточни условие',
+    })
 })
 
 it('restores the generate-tasks checkbox after a page reload', async () => {
@@ -150,5 +155,5 @@ it('offers response diagnostics for a legacy validation error', async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Просмотреть ответ' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Результат DeepSeek' }))
     expect(dialog.getByText(/Сервер не передал текст ответа/)).toBeTruthy()
-    expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Принять' }).disabled).toBe(true)
+    expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Доработать' }).disabled).toBe(true)
 })
