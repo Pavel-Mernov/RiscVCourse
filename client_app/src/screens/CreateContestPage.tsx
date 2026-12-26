@@ -448,10 +448,9 @@ function CreateContestForm({ token }: { token: string }) {
 
                 {submitError && <p role="alert">{submitError}</p>}
                 <Button
+                    className="create-contest-submit"
                     sx={{
                         backgroundColor: 'var(--teal)',
-                        color: '#fff',
-                        fontWeight: 600,
                         fontSize: '1rem',
                         fontFamily: 'var(--font-display)',
                         '&:hover': { backgroundColor: 'var(--teal-hover)' },

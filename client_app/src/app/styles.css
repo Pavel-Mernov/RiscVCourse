@@ -200,6 +200,10 @@ p { line-height: 1.6; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.create-contest-submit.MuiButton-root:not(.Mui-disabled) {
+  color: #fff;
+  font-weight: 700;
+}
 .create-contest-field .MuiOutlinedInput-input {
   box-sizing: border-box;
   height: 56px;
