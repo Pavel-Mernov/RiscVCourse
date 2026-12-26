@@ -100,8 +100,8 @@ function MembersDialog({ id, token, draft, onChange, list, close }: Props & { li
   })
   return <Dialog open onClose={saving ? undefined : close} fullWidth maxWidth="xs" aria-labelledby="contest-members-title">
     <DialogTitle id="contest-members-title">{labels[list]}</DialogTitle>
-    <DialogContent>
-      <TextField autoFocus fullWidth size="small" margin="dense" label="ФИО или email"
+    <DialogContent className="author-form-tall-inputs">
+      <TextField autoFocus fullWidth margin="dense" label="ФИО или email"
         value={filter} onChange={event => setFilter(event.target.value)} />
       {error && <p role="alert">{error}</p>}
       {!data && !error && <p role="status">Загружаем аккаунты…</p>}
