@@ -56,7 +56,7 @@ export default function CourseSalesControl({ courseId, token }: { courseId: stri
     {error && <span role="alert">{error}</span>}
     <Dialog open={dialog} onClose={() => !busy && setDialog(false)} aria-labelledby="open-sales-title">
       <DialogTitle id="open-sales-title">Открыть продажи курса</DialogTitle>
-      <DialogContent><Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 360 } }}>
+      <DialogContent className="author-form-tall-inputs"><Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 360 } }}>
         <TextField label="Цена, ₽" value={amount} onChange={event => setAmount(event.target.value)}
           inputProps={{ inputMode: 'decimal' }} />
         <TextField label="Срок доступа, дней" value={days} onChange={event => setDays(event.target.value)}
