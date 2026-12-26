@@ -337,6 +337,7 @@ function CreateContestForm({ token }: { token: string }) {
                 </section>}
 
                 <TextField
+                    className="create-contest-field"
                     fullWidth
                     label="Номер курса"
                     value={number ?? ""}
@@ -349,6 +350,7 @@ function CreateContestForm({ token }: { token: string }) {
                 />
 
                 <TextField
+                    className="create-contest-field"
                     fullWidth
                     variant="outlined"
                     value={title} 
@@ -400,6 +402,7 @@ function CreateContestForm({ token }: { token: string }) {
                 </label>
 
                 <TextField
+                    className="create-contest-field"
                     fullWidth
                     label="Введите дедлайн"
                     value={deadline}

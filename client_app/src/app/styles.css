@@ -200,6 +200,12 @@ p { line-height: 1.6; }
 .lesson-switch { display: none; }
 .login { max-width: 31rem; }
 .author-form { width: min(100%, 58rem); }
+.create-contest-field .MuiOutlinedInput-input {
+  box-sizing: border-box;
+  height: 56px;
+  padding: 16px 14px;
+  line-height: 24px;
+}
 .teacher-students-heading { font-size: clamp(1.65rem, 3vw, 2.15rem); }
 .teacher-add-student {
   margin-top: .65rem;
