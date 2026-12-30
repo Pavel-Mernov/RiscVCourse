@@ -32,11 +32,17 @@ class SeatChange(VerifiedSubject):
 
 @api_view(["GET"])
 def course_access(request, course_id):
-    granted = License.objects.active().filter(
+    purchased = License.objects.filter(
         order__offer__goal__event__user=request.user, order__offer__contest_id=course_id,
         order__offer__catalog_snapshot__course_id=course_id,
-    ).exists()
-    return Response({"course_id": course_id, "allowed": granted}, headers={"Cache-Control": "private, no-store"})
+    )
+    data = {"course_id": course_id, "allowed": purchased.active().exists()}
+    if not data["allowed"]:
+        scheduled = purchased.unexpired().filter(starts_at__gt=timezone.now()).order_by("starts_at")
+        terms = scheduled.values_list("order__offer__catalog_snapshot", flat=True).first()
+        if terms and terms.get("access_from") and terms.get("access_until"):
+            data["scheduled"] = {"access_from": terms["access_from"], "access_until": terms["access_until"]}
+    return Response(data, headers={"Cache-Control": "private, no-store"})
 
 
 @api_view(["POST"])

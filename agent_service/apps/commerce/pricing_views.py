@@ -86,8 +86,9 @@ class CatalogTariff(serializers.ModelSerializer):
             "prerequisite_course_id",
             "unit_cost", "max_discount_percent", "active", "product_type", "commission_rate", "minimum_margin",
             "duration_hours", "teacher_capacity", "features", "usage_limits", "revision",
+            "access_months", "access_from", "access_until", "sale_until",
         )
-        read_only_fields = ("code", "revision")
+        read_only_fields = ("code", "revision", "access_months", "access_from", "access_until", "sale_until")
         extra_kwargs = {
             "amount": {"min_value": 0}, "unit_cost": {"min_value": 0},
             "max_discount_percent": {"min_value": 0, "max_value": Decimal("99.99")},
@@ -116,6 +117,8 @@ class CatalogTariff(serializers.ModelSerializer):
         if prerequisite and (not course_id or course_id == prerequisite):
             raise serializers.ValidationError({"prerequisite_course_id": "Link a different platform course"})
         if course_id:
+            if (value("access_months") or value("access_until")) and (value("days") or value("duration_hours")):
+                raise serializers.ValidationError("Измените срок подписки в настройках продаж курса.")
             if segment != Tariff.Segment.STUDENT or kind != Tariff.ProductType.ACCESS:
                 raise serializers.ValidationError({"course_id": "A course uses individual access"})
             if Tariff.objects.filter(course_id=course_id).exclude(pk=self.instance.pk if self.instance else None).exists():

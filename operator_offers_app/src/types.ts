@@ -6,6 +6,7 @@ export type AgentTask = {
 }
 
 export type CoursePricing = {
+  access_months?: number | null; access_from?: string | null; access_until?: string | null; sale_until?: string | null
   code: string; course_id: string; prerequisite_course_id?: string; name: string; description: string; amount: string; days: number
   duration_hours?: number | null; active: boolean; unit_cost: string | null; commission_rate: string
   max_discount_percent: string; minimum_margin: string

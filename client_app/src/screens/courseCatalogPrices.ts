@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import type { CourseAccess } from '../courseAccess'
 
-export type CoursePrice = { course_id: string; amount: string; currency: string; description?: string }
+export type CoursePrice = CourseAccess & { course_id: string; amount: string; currency: string; description?: string }
 
 export const formatCoursePrice = ({ amount, currency }: CoursePrice) =>
   new Intl.NumberFormat('ru-RU', { style: 'currency', currency, maximumFractionDigits: 2 })

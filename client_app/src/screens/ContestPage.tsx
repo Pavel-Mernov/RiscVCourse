@@ -8,8 +8,9 @@ import { Navigate } from '../navigation'
 import { useServerConnection } from '../context/ServerConnectionContext'
 import type { Contest, Task } from '../types/types'
 import { formatCoursePrice, useCoursePrices } from './courseCatalogPrices'
+import { courseAccessLabel, saleDeadline, type CourseAccess } from '../courseAccess'
 
-type CourseState = { course: Contest; steps: Task[]; recent: string | null; locked?: boolean } | 'missing' | 'unauthorized' | 'forbidden' | 'error'
+type CourseState = { course: Contest; steps: Task[]; recent: string | null; locked?: boolean; scheduled?: CourseAccess } | 'missing' | 'unauthorized' | 'forbidden' | 'error'
 
 export default function ContestPage() {
   const { id } = useParams<{ id: string }>()
@@ -19,7 +20,7 @@ export default function ContestPage() {
   const signedIn = isTokenValid()
   const [state, setState] = useState<CourseState | null>(null)
 
-  const { prices, unavailable } = useCoursePrices(typeof state === 'object' && state?.locked === true)
+  const { prices, unavailable } = useCoursePrices(typeof state === 'object' && state?.locked === true && !state.scheduled)
 
   useEffect(() => {
     if (!ready) return
@@ -50,7 +51,8 @@ export default function ContestPage() {
         return 'unauthorized'
       }
       if (stepsResponse.status === 403 && course.paid_access && course.is_active) {
-        return { course, steps: [], recent: null, locked: true }
+        const denial = await stepsResponse.json().catch(() => null)
+        return { course, steps: [], recent: null, locked: true, scheduled: denial?.scheduled }
       }
       if (stepsResponse.status === 403) return 'forbidden'
       if (!stepsResponse.ok) return 'error'
@@ -98,12 +100,13 @@ export default function ContestPage() {
       <div className="surface course-card">
         {(course.description || product?.description) &&
           <p className="course-description">{course.description || product?.description}</p>}
-        {product ? <>
+        {state.scheduled ? <p role="status">Курс оплачен. {courseAccessLabel(state.scheduled)}</p> : product ? <>
           <strong className="course-price paid">{formatCoursePrice(product)}</strong>
-          <p>Разовая покупка курса открывает доступ к занятиям.</p>
+          <p>{courseAccessLabel(product)}</p>
+          {product.sale_until && <p>{saleDeadline(product)}</p>}
           <a className="action" href={`https://offers.riscvcourse.ru/?course=${encodeURIComponent(id)}`}>Перейти к покупке</a>
         </> : <p role="status">{unavailable ? 'Цена временно недоступна.'
-          : prices ? 'Продажи курса ещё не открыты.' : 'Загружаем цену…'}</p>}
+          : prices ? 'Продажи курса закрыты.' : 'Загружаем цену…'}</p>}
       </div>
     </section>
   }

@@ -69,6 +69,10 @@ async function canViewContest(contest: Contest, req: Request, res: Response) {
         const result = await response.json()
         if (result.course_id === contest.id && typeof result.allowed === 'boolean') {
           if (result.allowed) return true
+          if (result.scheduled?.access_from && result.scheduled?.access_until) {
+            res.status(403).json({ error: 'Course has not started', scheduled: result.scheduled })
+            return false
+          }
           res.status(403).json({ error: 'Course purchase required' })
           return false
         }

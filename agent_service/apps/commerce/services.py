@@ -15,6 +15,7 @@ from apps.memory.services import remember_outcome
 
 from .catalog import course_can_be_sold, terms
 from .models import Offer, Order, Tariff
+from .periods import offer_deadline
 from .pricing import discount_budget_left, quote_tariff
 
 OPEN_ORDERS = ("consented", "confirming", "pending", "review")
@@ -31,14 +32,14 @@ def ensure_student_purchase_available(user, product_type, course_id=""):
         offer__contest_id=course_id,
     ).exists():
         raise StudentPurchaseUnavailable("Завершите текущий заказ в разделе «Заказы и платежи».")
-    active = License.objects.active().filter(
+    active = License.objects.unexpired().filter(
         order__offer__goal__event__user=user, order__offer__segment=Tariff.Segment.STUDENT,
         order__offer__contest_id=course_id,
     )
     if not course_id:
         active = active.filter(expires_at__isnull=False)
     if product_type != Tariff.ProductType.CONSUMABLE and active.exists():
-        raise StudentPurchaseUnavailable("Доступ к выбранному продукту уже открыт.")
+        raise StudentPurchaseUnavailable("Доступ к выбранному продукту уже приобретён.")
 
 
 @transaction.atomic
@@ -70,7 +71,7 @@ def select_tariff(code, user, *, course=False):
     goal = AgentGoal.objects.create(event=event, mode="sales", status="awaiting_consent")
     task = AgentTask.objects.create(
         goal=goal, phase="verify", status=TaskStatus.WAITING_APPROVAL,
-        due_at=now + timedelta(minutes=policy.offer_minutes),
+        due_at=offer_deadline(tariff, now + timedelta(minutes=policy.offer_minutes)),
     )
     offer = Offer.objects.create(
         goal=goal, tariff=tariff, amount=quote.amount, base_amount=quote.base_amount,

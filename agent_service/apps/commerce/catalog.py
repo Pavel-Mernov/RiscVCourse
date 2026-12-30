@@ -7,6 +7,17 @@ from django.conf import settings
 
 from integrations.riscvcourse.client import RiscVCourseClient
 
+from .periods import today
+
+
+def calendar_terms(tariff):
+    # Omit unset fields so legacy quotes still match their snapshots.
+    return {
+        **({"access_months": tariff.access_months} if tariff.access_months else {}),
+        **{field: value.isoformat() for field in ("access_from", "access_until", "sale_until")
+           if (value := getattr(tariff, field))},
+    }
+
 
 def terms(tariff):
     return {
@@ -16,6 +27,7 @@ def terms(tariff):
         "product_type": tariff.product_type,
         "description": tariff.description,
         "duration_hours": tariff.duration_hours or (24 * tariff.days if tariff.days else None),
+        **calendar_terms(tariff),
         "teacher_capacity": tariff.teacher_capacity,
         "features": tariff.features,
         "usage_limits": tariff.usage_limits,
@@ -28,6 +40,8 @@ def buyer_budget(data):
 
 
 def supported_for_sale(tariff):
+    if any(end and end < today() for end in (tariff.sale_until, tariff.access_until)):
+        return False
     advertised = set(tariff.features) | set(tariff.usage_limits)
     return advertised <= set(settings.PRICING_ENABLED_FEATURES)
 

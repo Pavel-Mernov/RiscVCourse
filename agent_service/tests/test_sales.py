@@ -703,6 +703,62 @@ def test_buying_a_course_grants_only_its_lessons_and_allows_other_purchases(life
     assert provider.sent == 1
 
 
+def test_course_presale_grants_only_the_purchased_period(lifecycle, monkeypatch):
+    from apps.commerce.periods import midnight, today
+
+    client, provider, _, _ = lifecycle
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": True,
+    })
+    start = today() + timedelta(days=2)
+    end = start + timedelta(days=5)
+    tariff = Tariff.objects.create(code="term", course_id="term", name="Курс", amount=99, days=0,
+                                  access_from=start, access_until=end)
+    selected = client.post("/api/courses/term/select/")
+    assert selected.data["product"]["access_from"] == start.isoformat()
+    offer = Offer.objects.get(pk=selected.data["id"])
+    assert accept(client, offer).status_code == 202
+    advance(offer.goal.agenttask)
+    tariff.access_until = end + timedelta(days=60)
+    tariff.save()
+    provider.status = "succeeded"
+    reconcile(provider)
+    license_ = License.objects.get(order__offer=offer)
+    assert license_.starts_at == midnight(start)
+    assert license_.expires_at == midnight(end + timedelta(days=1))
+    upcoming = client.get("/api/courses/term/access/").data
+    assert not upcoming["allowed"]
+    assert upcoming["scheduled"] == {"access_from": start.isoformat(), "access_until": end.isoformat()}
+    assert client.get("/api/v1/licenses/").data[0]["starts_at"] == midnight(start)
+    assert client.post("/api/courses/term/select/").status_code == 409
+    for instant, allowed in ((license_.starts_at, True), (license_.expires_at - timedelta(seconds=1), True),
+                             (license_.expires_at, False)):
+        monkeypatch.setattr(timezone, "now", lambda: instant)
+        assert client.get("/api/courses/term/access/").data["allowed"] is allowed
+
+
+def test_sales_cutoff_limits_offer_and_blocks_new_orders(lifecycle, monkeypatch):
+    from apps.commerce.periods import midnight, today
+
+    client, _, _, _ = lifecycle
+    monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {
+        "id": identifier, "paid_access": True, "is_active": True,
+    })
+    last = today()
+    deadline = midnight(last + timedelta(days=1))
+    Tariff.objects.create(code="term", course_id="term", name="Курс", amount=99, days=0,
+                          access_months=3, sale_until=last)
+    monkeypatch.setattr(timezone, "now", lambda: deadline - timedelta(seconds=1))
+    offer = Offer.objects.get(pk=client.post("/api/courses/term/select/").data["id"])
+    assert offer.expires_at == deadline
+    assert client.get("/api/courses/").data[0]["access_months"] == 3
+    monkeypatch.setattr(timezone, "now", lambda: deadline)
+    assert client.get("/api/courses/").data == []
+    assert client.post("/api/courses/term/select/").status_code == 409
+    assert accept(client, offer).status_code == 409
+    assert not Order.objects.exists()
+
+
 def test_agent_recommends_only_the_requested_course(lifecycle, monkeypatch):
     client, _, _, _ = lifecycle
     monkeypatch.setattr("integrations.riscvcourse.client.RiscVCourseClient.contest", lambda self, identifier: {

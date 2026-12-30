@@ -2,6 +2,14 @@ import uuid
 
 from django.db import models
 
+from .periods import today
+
+
+class TariffQuerySet(models.QuerySet):
+    def on_sale(self):
+        day = today()
+        return self.filter(active=True).exclude(sale_until__lt=day).exclude(access_until__lt=day)
+
 
 class Tariff(models.Model):
     class Segment(models.TextChoices):
@@ -31,12 +39,17 @@ class Tariff(models.Model):
     commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     minimum_margin = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     duration_hours = models.PositiveIntegerField(null=True, blank=True)
+    access_months = models.PositiveSmallIntegerField(null=True, blank=True)
+    access_from = models.DateField(null=True, blank=True)
+    access_until = models.DateField(null=True, blank=True)
+    sale_until = models.DateField(null=True, blank=True)
     teacher_capacity = models.PositiveSmallIntegerField(default=0)
     features = models.JSONField(default=list)
     usage_limits = models.JSONField(default=dict)
     revision = models.PositiveIntegerField(default=1)
     days = models.PositiveIntegerField()
     active = models.BooleanField(default=True)
+    objects = TariffQuerySet.as_manager()
 
     class Meta:
         constraints = [

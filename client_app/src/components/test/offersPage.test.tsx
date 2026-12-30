@@ -53,6 +53,22 @@ it('shows available purchases without waiting for an unrelated slow endpoint', a
   expect(screen.queryByText('Загружаем данные…')).toBeNull()
 })
 
+it('shows scheduled access without offering to buy or start the same course twice', async () => {
+  const course = { course_id: 'future', name: 'Весна', amount: '100', currency: 'RUB',
+    access_from: '2099-03-01', access_until: '2099-04-30', sale_until: '2099-02-28' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/courses')) return Response.json([course])
+    if (url.endsWith('/licenses')) return Response.json([{
+      order_id: '1', starts_at: '2099-02-28T21:00:00Z', order__offer__catalog_snapshot: course,
+    }])
+    return Response.json([])
+  }))
+  render(<OffersPage />)
+  expect(await screen.findByText(/Оплачено.*01.03.2099.*30.04.2099/)).toBeTruthy()
+  expect(screen.getByText(/Купить можно по 28.02.2099/)).toBeTruthy()
+  expect(screen.queryByText(/Бессрочный доступ|Продолжить курс|Купить «Весна»/)).toBeNull()
+})
+
 it('asks the buyer to confirm the server price before creating an order', async () => {
   const course = { code: 'lab-week', course_id: 'asm-basics', name: 'Практикум', amount: '99.00', currency: 'RUB' }
   const checkout = 'https://yoomoney.ru/checkout/test'

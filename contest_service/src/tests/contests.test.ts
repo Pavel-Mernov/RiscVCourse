@@ -824,6 +824,11 @@ describe('POST contests/:id/tasks', () => {
         expect(agent).not.toHaveBeenCalled()
         agent.mockResolvedValueOnce(Response.json({ course_id: 'assembly', allowed: false }))
         expect((await request(app).get('/tasks/lesson').set('Authorization', 'Bearer student')).status).toBe(403)
+        const scheduled = { access_from: '2099-09-01', access_until: '2099-12-31' }
+        agent.mockResolvedValueOnce(Response.json({ course_id: 'assembly', allowed: false, scheduled }))
+        const upcoming = await request(app).get('/contests/assembly/tasks').set('Authorization', 'Bearer student')
+        expect(upcoming.status).toBe(403)
+        expect(upcoming.body.scheduled).toEqual(scheduled)
         agent.mockResolvedValueOnce(new Response(null, { status: 401 }))
         expect((await request(app).get('/contests/assembly/tasks').set('Authorization', 'Bearer student')).status).toBe(403)
         agent.mockResolvedValueOnce(Response.json({ course_id: 'other', allowed: true }))

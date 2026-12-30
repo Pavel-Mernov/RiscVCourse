@@ -2,6 +2,7 @@ import { createElement, defineComponent, Fragment, InitHooks, StateHook } from '
 import { api } from './api'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useAuth } from '../../client_app/src/context/AuthContext'
+import { courseAccessLabel, saleDeadline } from '../../client_app/src/courseAccess'
 import { useServerConnection } from '../../client_app/src/context/ServerConnectionContext'
 import { useGetContestsQuery } from '../../client_app/src/store/contestApi'
 import { Button, Input, Section, Select, TextArea } from '../../offers_app/src/controls.jn'
@@ -760,7 +761,10 @@ function Operator({ token }) {
                         defaultValue: course?.unit_cost ?? '',
                       }),
                     ),
-                    createElement(
+                    course?.sale_until && createElement('p', null, saleDeadline(course)),
+                    course?.access_months || course?.access_until
+                      ? createElement('p', null, courseAccessLabel(course), '. Срок можно изменить в настройках продаж курса.')
+                      : createElement(
                       'label',
                       null,
                       '\u0421\u0440\u043E\u043A \u0434\u043E\u0441\u0442\u0443\u043F\u0430, \u0447\u0430\u0441\u044B ',

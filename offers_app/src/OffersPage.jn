@@ -5,6 +5,7 @@ import RecommendationForm from './RecommendationForm.jn'
 import Link from './link.jn'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../client_app/src/context/AuthContext'
+import { courseAccessLabel, saleDeadline } from '../../client_app/src/courseAccess'
 import { LoginRedirect } from './PlatformNavigation.jn'
 import { useServerConnection } from '../../client_app/src/context/ServerConnectionContext'
 const emptyData = { courses: [], offers: [], orders: [], licenses: [], payments: [], reminders: [] }
@@ -33,11 +34,11 @@ const benefitLabels = {
   advanced_analytics: 'Расширенная аналитика',
 }
 function accessLabel(product, days) {
-  const hours = product?.duration_hours
   if (product?.product_type === 'consumable') return 'Расходуемый пакет'
-  if (product?.product_type === 'free' || (!hours && !days)) return 'Бессрочный доступ'
-  if (hours === 24 || (hours && hours % 24 !== 0)) return `Доступ на ${hours} ч.`
-  return `Доступ на ${hours ? hours / 24 : days} дн.`
+  return courseAccessLabel({ ...product, days })
+}
+function scheduled(license) {
+  return license.starts_at && Date.parse(license.starts_at) > Date.now()
 }
 function Benefits({ product }) {
   const benefits = (product.features ?? []).flatMap((key) => (benefitLabels[key] ? [benefitLabels[key]] : []))
@@ -252,7 +253,7 @@ function Offers({ token }) {
       source.is_active &&
       prerequisites.has(source.id) &&
       (!source.paid_access ||
-        data?.licenses.some((license) => license.order__offer__catalog_snapshot?.course_id === source.id)),
+        data?.licenses.some((license) => !scheduled(license) && license.order__offer__catalog_snapshot?.course_id === source.id)),
   )
   const courseTitle = (courseId) => data?.courses.find((course) => course.course_id === courseId)?.name
   useEffect(() => {
@@ -380,7 +381,7 @@ function Offers({ token }) {
             'div',
             { className: 'card-grid' },
             data.courses.map((course) => {
-              const owned = data.licenses.some(
+              const owned = data.licenses.find(
                 (license) => license.order__offer__catalog_snapshot?.course_id === course.course_id,
               )
               return createElement(
@@ -396,9 +397,12 @@ function Offers({ token }) {
                 createElement('h3', null, course.name),
                 createElement('p', { className: 'subscription-price' }, price(course)),
                 createElement('p', { className: 'muted' }, accessLabel(course, 0)),
+                course.sale_until && createElement('p', { className: 'muted' }, saleDeadline(course)),
                 course.description && createElement('p', null, course.description),
                 createElement(Benefits, { product: course }),
-                owned
+                owned && scheduled(owned)
+                  ? createElement('p', null, 'Оплачено. ', courseAccessLabel(owned.order__offer__catalog_snapshot))
+                  : owned
                   ? createElement(
                       Link,
                       { className: 'action', href: `/contests/${encodeURIComponent(course.course_id)}` },
@@ -695,14 +699,17 @@ function Offers({ token }) {
               return createElement(
                 'p',
                 { className: 'agent-item', key: license.order_id },
-                product?.course_id
+                scheduled(license)
+                  ? product?.name
+                  : product?.course_id
                   ? createElement(
                       Link,
                       { href: `/contests/${encodeURIComponent(product.course_id)}` },
                       courseTitle(product.course_id) ?? product.name ?? 'Открыть курс',
                     )
                   : 'Ранее оформленный доступ',
-                license.expires_at ? ` · до ${date(license.expires_at)}` : ' · без срока',
+                product?.access_until ? ` · ${courseAccessLabel(product)}` :
+                  license.expires_at ? ` · до ${date(license.expires_at)}` : ' · без срока',
               )
             }),
             data.reminders.length > 0 &&

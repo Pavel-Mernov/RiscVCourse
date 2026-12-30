@@ -14,6 +14,7 @@ from apps.analytics.recovery import enroll
 from apps.analytics.strategy import active_mode
 from apps.commerce.catalog import buyer_budget, course_can_be_sold, terms
 from apps.commerce.models import Offer, Order, Tariff
+from apps.commerce.periods import calendar_label, offer_deadline
 from apps.commerce.pricing import quote_tariff
 from apps.commerce.services import CATALOG_SELECTION
 from apps.events.dispatcher import emit
@@ -82,7 +83,7 @@ def observe(task):
 def suppression_reason(goal, context, policy):
     if goal.mode == "sales" and not context.get("course_interest") and context["learning"]["attempts"] == 0:
         return "no_learning_activity"
-    active = License.objects.active().filter(
+    active = License.objects.unexpired().filter(
         order__offer__goal__event__user_id=goal.event.user_id,
         order__offer__segment=SEGMENTS[goal.mode],
     )
@@ -222,7 +223,7 @@ def act(task):
         raise ValueError("Catalog quote changed since planning")
     duration = terms(tariff)["duration_hours"]
     if tariff.course_id and not duration:
-        rationale = f"Курс «{tariff.name}»: доступ без ограничения по сроку."
+        rationale = f"Курс «{tariff.name}»: доступ {calendar_label(tariff) or 'без ограничения по сроку'}."
     elif tariff.product_type == Tariff.ProductType.CONSUMABLE:
         rationale = f"Тариф «{tariff.name}»: пакет дополнительных возможностей."
     elif duration and duration % 24:
@@ -242,7 +243,7 @@ def act(task):
         "contest_id": goal.event.data["contest_id"] if goal.mode == "team_sales" else tariff.course_id,
         "currency": tariff.currency, "days": tariff.days,
         "rationale": rationale, "catalog_snapshot": terms(tariff), "pricing_snapshot": quote.audit_terms(),
-        "expires_at": timezone.now() + timedelta(minutes=policy.offer_minutes),
+        "expires_at": offer_deadline(tariff, timezone.now() + timedelta(minutes=policy.offer_minutes)),
     })
     if created:
         emit(goal.event.user, "offer.created", str(offer.pk), {"tariff": tariff.code, "source": "agent"})

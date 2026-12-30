@@ -84,6 +84,19 @@ it.each([401, 403])('shows purchase options to a signed-in student when paid acc
   expect(screen.queryByRole('link', { name: 'Перенаправление' })).toBeNull()
 })
 
+it('shows the paid period instead of a second purchase before the course starts', async () => {
+  state.signedIn = true
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/tasks')) return Response.json({
+      scheduled: { access_from: '2099-09-01', access_until: '2099-12-31' },
+    }, { status: 403 })
+    return Response.json({ ...course, paid_access: true })
+  }))
+  render(<ContestPage />)
+  expect(await screen.findByText(/Курс оплачен.*01.09.2099.*31.12.2099/)).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Перейти к покупке' })).toBeNull()
+})
+
 it('shows a catalog error and retries loading', () => {
   const refetch = vi.fn()
   state.catalog.mockReturnValue({ isError: true, refetch })

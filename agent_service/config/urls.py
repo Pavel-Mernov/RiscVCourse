@@ -18,8 +18,8 @@ from apps.agents.policies import CheckoutPolicyRejected
 from apps.agents.tutor.views import task_tutor
 from apps.analytics import views as analytics_views
 from apps.analytics.services import metrics
-from apps.commerce import views as commerce_views
 from apps.commerce import authoring as commerce_authoring
+from apps.commerce import views as commerce_views
 from apps.commerce.course_advisor import course_advisor
 from apps.commerce.models import Offer, Order
 from apps.commerce.pricing_views import catalog, catalog_item, preview, pricing_policy
@@ -142,7 +142,7 @@ def order_detail(request, pk):
 
 @api_view(["GET"])
 def licenses(request):
-    records = License.objects.active().filter(order__offer__goal__event__user=request.user).values("order_id", "issued_at", "expires_at", "order__offer__seat_capacity",
+    records = License.objects.unexpired().filter(order__offer__goal__event__user=request.user).values("order_id", "issued_at", "starts_at", "expires_at", "order__offer__seat_capacity",
              "order__offer__contest_id", "order__offer__segment", "order__offer__catalog_snapshot")
     return Response(list(records[:100]))
 

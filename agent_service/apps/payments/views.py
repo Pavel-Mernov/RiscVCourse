@@ -65,8 +65,10 @@ def order_evidence(request, pk):
         } if payment else None,
         "license": {
             "issued_at": license_.issued_at,
+            "starts_at": license_.starts_at,
             "expires_at": license_.expires_at,
-            "active": order.status == "paid" and (license_.expires_at is None or license_.expires_at > timezone.now()),
+            "active": (order.status == "paid" and (not license_.starts_at or license_.starts_at <= timezone.now())
+                       and (license_.expires_at is None or license_.expires_at > timezone.now())),
         } if license_ else None,
         "reconciliation": list(ReconciliationIssue.objects.filter(order=order).values_list("kind", flat=True).distinct()),
         "trace": [{**row, "cost_usd": str(row["cost_usd"]),

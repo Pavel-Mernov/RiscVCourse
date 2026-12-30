@@ -10,6 +10,7 @@ from apps.agents.models import AgentAction, BusinessPolicy
 from apps.agents.policies import require_finance_tool, validate_checkout
 from apps.commerce.catalog import course_can_be_sold
 from apps.commerce.models import Order, Tariff
+from apps.commerce.periods import license_period
 from apps.events.dispatcher import emit
 from apps.licenses.models import License
 from integrations.yookassa import ProviderUnavailable, VerificationError, YooKassa, payment_id
@@ -95,11 +96,13 @@ def apply_observation(payment, data, independently_verified):
         order.status = "paid" if status == "succeeded" else ("canceled" if status == "canceled" else "pending")
         order.save(update_fields=["status"])
         if status == "succeeded":
-            hours = order.offer.catalog_snapshot.get("duration_hours") or order.offer.days * 24
-            expires_at = timezone.now() + timedelta(hours=hours) if hours else None
-            _, issued = License.objects.get_or_create(order=order, defaults={"expires_at": expires_at})
+            starts_at, expires_at = license_period(order.offer, current.checked_at)
+            if expires_at and expires_at <= starts_at:
+                raise VerificationError("Payment confirmed after course access ended")
+            _, issued = License.objects.get_or_create(order=order, defaults={"starts_at": starts_at, "expires_at": expires_at})
             if issued:
-                emit(order.offer.goal.event.user, "license.activated", str(order.pk), {"order_id": str(order.pk)})
+                event = "license.scheduled" if starts_at > current.checked_at else "license.activated"
+                emit(order.offer.goal.event.user, event, str(order.pk), {"order_id": str(order.pk)})
         if status in PENDING and url:
             emit(order.offer.goal.event.user, "checkout.created", str(order.pk), {"order_id": str(order.pk)})
         if previous != status:

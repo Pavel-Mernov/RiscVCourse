@@ -5,13 +5,17 @@ from django.utils import timezone
 
 
 class LicenseQuerySet(models.QuerySet):
-    def active(self):
+    def unexpired(self):
         return self.filter(order__status="paid").filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
+
+    def active(self):
+        return self.unexpired().exclude(starts_at__gt=timezone.now())
 
 
 class License(models.Model):
     order = models.OneToOneField("commerce.Order", on_delete=models.PROTECT, related_name="license")
     issued_at = models.DateTimeField(auto_now_add=True)
+    starts_at = models.DateTimeField(null=True)
     expires_at = models.DateTimeField(null=True)
 
     objects = LicenseQuerySet.as_manager()

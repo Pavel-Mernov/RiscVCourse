@@ -48,7 +48,7 @@ def tariffs(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def courses(request):
-    products = Tariff.objects.filter(active=True, segment=Tariff.Segment.STUDENT).exclude(course_id="").order_by("name")
+    products = Tariff.objects.on_sale().filter(segment=Tariff.Segment.STUDENT).exclude(course_id="").order_by("name")
     return Response([
         {"course_id": product.course_id, "code": product.code, "name": product.name, "amount": str(product.amount),
          "currency": product.currency, **terms(product)}
@@ -78,7 +78,7 @@ def choose_course(request, course_id):
 
 @api_view(["POST"])
 def recommend_course(request, course_id):
-    if not Tariff.objects.filter(course_id=course_id, active=True, segment=Tariff.Segment.STUDENT).exists():
+    if not Tariff.objects.on_sale().filter(course_id=course_id, segment=Tariff.Segment.STUDENT).exists():
         raise NotFound
     if not agent_enabled() or not BusinessPolicy.objects.filter(pk="default").exists():
         return Response({"detail": "Персональные предложения пока недоступны."}, status=503)

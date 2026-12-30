@@ -5,6 +5,10 @@ export type Product = {
   prerequisite_course_id?: string
   product_type?: 'access' | 'group' | 'free' | 'consumable'
   duration_hours?: number | null
+  access_months?: number
+  access_from?: string
+  access_until?: string
+  sale_until?: string
   teacher_capacity?: number
   features?: string[]
   usage_limits?: Record<string, number>
@@ -29,7 +33,7 @@ export type Offer = Price & {
 export type Order = Price & { id: string; status: string; checkout_url?: string; offer__catalog_snapshot?: Product }
 
 export type License = {
-  order_id: string; expires_at: string | null; order__offer__segment: Segment
+  order_id: string; starts_at?: string | null; expires_at: string | null; order__offer__segment: Segment
   order__offer__seat_capacity: number; order__offer__catalog_snapshot?: Product
 }
 
