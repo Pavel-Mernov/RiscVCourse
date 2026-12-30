@@ -40,7 +40,7 @@ type Attachment = { name: string; text: string }
 type Diagnostic = { message: string; line: number; column: number; offset: number }
 type FailedDraft = {
     rawResult: string
-    diagnostic: Diagnostic
+    diagnostic?: Diagnostic
     request: Record<string, unknown>
 }
 
@@ -70,6 +70,8 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
     const [pending, setPending] = useState(false)
     const [error, setError] = useState('')
     const [failedDraft, setFailedDraft] = useState<FailedDraft>()
+    const jsonInput = useRef<HTMLTextAreaElement>(null)
+    const [checkingJson, setCheckingJson] = useState(false)
     const [revisionPrompt, setRevisionPrompt] = useState<string>()
     const [revisionError, setRevisionError] = useState('')
     const [resultOpen, setResultOpen] = useState(false)
@@ -162,7 +164,7 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             const request = { kind, mode, prompt: prompt.trim(), context: snapshot, attachment }
             const { response, result } = await requestDraft(accessToken, request)
             if (!response.ok) {
-                if (typeof result.raw_result === 'string' && result.diagnostic) {
+                if (typeof result.raw_result === 'string' && result.raw_result.trim()) {
                     setFailedDraft({ rawResult: result.raw_result, diagnostic: result.diagnostic, request })
                 } else if (result.detail === 'DeepSeek вернул неполный JSON или результат не по схеме.') {
                     setFailedDraft({
@@ -189,21 +191,26 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         }
     }
 
-    async function reviseResult() {
-        if (!failedDraft || pending || !accessToken || !revisionPrompt?.trim() || !failedDraft.rawResult.trim()) return
+    async function submitResult(action: 'validate' | 'revise') {
+        if (!failedDraft?.rawResult.trim() || pending || !accessToken) return
+        const validate = action === 'validate'
+        if (!validate && !revisionPrompt?.trim()) return
+        setCheckingJson(validate)
         setPending(true)
         setRevisionError('')
         try {
+            // Without revision_prompt the agent validates the supplied JSON without calling DeepSeek.
             const { response, result } = await requestDraft(accessToken, {
-                ...failedDraft.request, raw_result: failedDraft.rawResult, revision_prompt: revisionPrompt.trim(),
+                ...failedDraft.request, raw_result: failedDraft.rawResult,
+                ...(validate ? { attachment: undefined } : { revision_prompt: revisionPrompt?.trim() }),
             })
             if (!response.ok) {
-                if (typeof result.raw_result === 'string' && result.raw_result.trim() && result.diagnostic) {
+                if (typeof result.raw_result === 'string' && result.raw_result.trim()) {
                     setFailedDraft(current => current && ({
                         ...current, rawResult: result.raw_result, diagnostic: result.diagnostic,
                     }))
                 }
-                throw new Error(result.detail || 'Не удалось доработать черновик.')
+                throw new Error(result.detail || (validate ? 'Не удалось проверить JSON.' : 'Не удалось доработать черновик.'))
             }
             const restore = await apply(result)
             setUndo(() => restore)
@@ -214,11 +221,18 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         } catch (cause) {
             setRevisionError(cause instanceof Error ? cause.message : 'Не удалось доработать черновик.')
         } finally {
+            setCheckingJson(false)
             setPending(false)
         }
     }
 
-    const errorOffset = Math.max(0, Math.min(failedDraft?.diagnostic.offset ?? 0, failedDraft?.rawResult.length ?? 0))
+    function focusError() {
+        const input = jsonInput.current
+        if (!input || !failedDraft?.diagnostic) return
+        const offset = Math.min(failedDraft.diagnostic.offset, input.value.length)
+        input.focus()
+        input.setSelectionRange(offset, offset + 1)
+    }
 
     return <Stack alignItems="center" spacing={0.5}>
         <Typography color="text.secondary">Или</Typography>
@@ -284,45 +298,45 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
             }}>
             <DialogTitle id={`${titleId}-result`}>Результат DeepSeek</DialogTitle>
             <DialogContent>
-                <TextField fullWidth multiline minRows={12} maxRows={22} margin="dense"
+                <TextField autoFocus inputRef={jsonInput} fullWidth multiline minRows={12} maxRows={22} margin="dense"
                     label="Результат DeepSeek (JSON)" value={failedDraft?.rawResult ?? ''}
-                    onChange={event => setFailedDraft(current => current && ({ ...current, rawResult: event.target.value }))}
-                    disabled={pending} inputProps={{ style: { fontFamily: 'monospace', overflow: 'auto' } }} />
-                {failedDraft && <Stack spacing={0.5} sx={{ mt: 1 }}>
+                    onChange={event => {
+                        const rawResult = event.target.value
+                        setFailedDraft(current => current && { ...current, rawResult, diagnostic: undefined })
+                        setRevisionError('')
+                    }}
+                    helperText="Исправьте JSON прямо в этом поле. Проверка не отправляет запрос в DeepSeek."
+                    disabled={pending} slotProps={{ htmlInput: { spellCheck: false, style: { fontFamily: 'monospace' } } }} />
+                {failedDraft?.diagnostic && <Stack spacing={0.5} alignItems="flex-start" sx={{ mt: 1 }}>
                     <Typography color="error" fontWeight={600}>
                         Строка {failedDraft.diagnostic.line}, столбец {failedDraft.diagnostic.column}: {failedDraft.diagnostic.message}
                     </Typography>
-                    <Typography component="pre" aria-label="Место ошибки" sx={{
-                        m: 0, p: 1.5, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere', bgcolor: '#f7f7f7', borderRadius: 1, fontFamily: 'monospace',
-                    }}>
-                        {failedDraft.rawResult.slice(0, errorOffset)}
-                        <Typography component="span" sx={{ textDecoration: 'underline wavy #d32f2f 2px',
-                            textUnderlineOffset: '3px', fontFamily: 'inherit' }}>
-                            {failedDraft.rawResult.slice(errorOffset, errorOffset + 1) || ' '}
-                        </Typography>
-                        {failedDraft.rawResult.slice(errorOffset + 1)}
-                    </Typography>
+                    {failedDraft.rawResult && <Button disabled={pending} onClick={focusError} sx={{ textTransform: 'none' }}>
+                        Перейти к ошибке
+                    </Button>}
                 </Stack>}
                 {revisionPrompt !== undefined && <TextField autoFocus fullWidth multiline minRows={3} margin="dense"
                     label="Что доработать" value={revisionPrompt} onChange={event => setRevisionPrompt(event.target.value)}
                     slotProps={{ htmlInput: { maxLength: 4000 } }} disabled={pending} />}
                 {revisionError && <Typography role="alert" color="error">{revisionError}</Typography>}
             </DialogContent>
-            <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 2 }}>
+            <DialogActions sx={{ flexWrap: 'wrap', rowGap: 1, px: 3, pb: 2 }}>
                 <Button variant="text" color="error" disabled={pending} onClick={() => setResultOpen(false)}
                     sx={{ fontWeight: 600, textTransform: 'none' }}>
                     Х Отменить
                 </Button>
-                <Button variant="contained"
+                <Button variant="outlined"
                     disabled={pending || !failedDraft?.rawResult.trim() || (revisionPrompt !== undefined && !revisionPrompt.trim())}
                     onClick={() => {
                         if (revisionPrompt === undefined) setRevisionPrompt('')
-                        else void reviseResult()
+                        else void submitResult('revise')
                     }}
-                    sx={{ bgcolor: '#0f6b5b', color: '#fff', fontWeight: 600, textTransform: 'none',
-                        '&:hover': { bgcolor: '#0b5548' } }}>
-                    {pending ? 'Дорабатываем…' : revisionPrompt === undefined ? 'Доработать' : 'Отправить'}
+                    sx={{ fontWeight: 600, textTransform: 'none' }}>
+                    {pending && !checkingJson ? 'Дорабатываем…' : revisionPrompt === undefined ? 'Доработать' : 'Отправить'}
+                </Button>
+                <Button variant="contained" disabled={pending || !failedDraft?.rawResult.trim()}
+                    onClick={() => void submitResult('validate')} sx={{ fontWeight: 600, textTransform: 'none' }}>
+                    {checkingJson ? 'Проверяем…' : 'Проверить и применить'}
                 </Button>
             </DialogActions>
         </Dialog>
