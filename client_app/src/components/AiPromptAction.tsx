@@ -6,6 +6,30 @@ import { redirectToLogin } from '../loginUrl'
 import { readAiAttachment } from './readAiAttachment'
 import type { Contest, Task, Test } from '../types/types'
 
+// Includes the access check and the gateway's 165 s generation deadline.
+const authoringTimeoutMs = 180_000
+
+async function requestDraft(token: string, body: unknown) {
+    const payload = JSON.stringify(body)
+    try {
+        const response = await fetch('/api/agent/authoring', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: payload,
+            signal: AbortSignal.timeout(authoringTimeoutMs),
+        })
+        if (response.status === 401) throw Object.assign(new Error('Сессия истекла. Войдите снова.'), { status: 401 })
+        return { response, result: await response.json() }
+    } catch (cause) {
+        if (cause instanceof Error && cause.name === 'TimeoutError') {
+            throw new Error('Браузер не дождался ответа за 3 минуты. Попробуйте разбить запрос на части.')
+        }
+        if (cause instanceof TypeError) throw new Error('Не удалось связаться с сайтом. Проверьте подключение к интернету.')
+        if (cause instanceof SyntaxError) throw new Error('Сайт вернул ответ в неожиданном формате. Повторите запрос позже.')
+        throw cause
+    }
+}
+
 export type GeneratedTask = Omit<Task, 'task_data'> & {
     task_data?: NonNullable<Task['task_data']> & { tests?: Test[] }
 }
@@ -131,21 +155,12 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         }
         setPending(true)
         setError('')
+        setFailedDraft(undefined)
         try {
             const snapshot = loadTasks ? { ...context, tasks: await loadTasks() } : context
             const kind = entity === 'task' ? 'task' : (withTasks || loadTasks) ? 'contest_with_tasks' : 'contest'
             const request = { kind, mode, prompt: prompt.trim(), context: snapshot, attachment }
-            const response = await fetch('/api/agent/authoring', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-                body: JSON.stringify(request),
-                signal: AbortSignal.timeout(30000),
-            })
-            if (response.status === 401) {
-                signIn()
-                return
-            }
-            const result = await response.json()
+            const { response, result } = await requestDraft(accessToken, request)
             if (!response.ok) {
                 if (typeof result.raw_result === 'string' && result.diagnostic) {
                     setFailedDraft({ rawResult: result.raw_result, diagnostic: result.diagnostic, request })
@@ -179,15 +194,9 @@ export default function AiPromptAction({ mode, entity, context, apply, loadTasks
         setPending(true)
         setRevisionError('')
         try {
-            const response = await fetch('/api/agent/authoring', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-                body: JSON.stringify({
-                    ...failedDraft.request, raw_result: failedDraft.rawResult, revision_prompt: revisionPrompt.trim(),
-                }),
-                signal: AbortSignal.timeout(30000),
+            const { response, result } = await requestDraft(accessToken, {
+                ...failedDraft.request, raw_result: failedDraft.rawResult, revision_prompt: revisionPrompt.trim(),
             })
-            const result = await response.json()
             if (!response.ok) {
                 if (typeof result.raw_result === 'string' && result.raw_result.trim() && result.diagnostic) {
                     setFailedDraft(current => current && ({

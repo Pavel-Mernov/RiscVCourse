@@ -1,9 +1,98 @@
+import asyncio
 import json
 
+import httpx
 import pytest
 from rest_framework.test import APIRequestFactory
 
 from apps.agents import authoring
+
+
+@pytest.mark.parametrize(("failure", "status", "detail"), [
+    ("deadline", 504, "не успел"),
+    ("read", 504, "не успел"),
+    ("connect", 502, "подключиться"),
+    (401, 502, "не принял API-ключ"),
+    (402, 503, "балансе"),
+    (403, 502, "запретил доступ"),
+    (404, 502, "не нашёл модель"),
+    (413, 413, "слишком большой"),
+    (422, 422, "параметры генерации"),
+    (429, 429, "лимит"),
+    (400, 422, "неверного формата"),
+    (500, 502, "Внутренняя ошибка"),
+    (502, 502, "Шлюз"),
+    (503, 503, "перегружен"),
+    (504, 504, "не успел"),
+    (529, 502, "HTTP 529"),
+    ("context_length_exceeded", 422, "лимит модели"),
+])
+def test_authoring_provider_errors(settings, monkeypatch, caplog, failure, status, detail):
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    settings.DEEPSEEK_API_KEY = "private-test-key"
+    if failure == "deadline":
+        monkeypatch.setattr(authoring, "AUTHORING_TIMEOUT_SECONDS", 0)
+    calls = []
+
+    async def respond(request):
+        calls.append(request)
+        if failure == "deadline":
+            await asyncio.sleep(0)
+        if failure == "read":
+            raise httpx.ReadTimeout("private-document")
+        if failure == "connect":
+            raise httpx.ConnectError("private-document")
+        if failure == "context_length_exceeded":
+            return httpx.Response(400, json={"error": {"code": failure, "message": "private-document"}})
+        return httpx.Response(failure, json={"error": {"message": "private-document private-test-key"}})
+
+    client = authoring.client
+    monkeypatch.setattr(authoring, "client", lambda: client(httpx.AsyncClient(transport=httpx.MockTransport(respond))))
+    request = APIRequestFactory().post(
+        "/api/internal/authoring/draft/",
+        {"kind": "contest_with_tasks", "mode": "create", "prompt": "Создай курс", "context": {},
+         "attachment": {"name": "lesson.pdf", "text": "private-document"}},
+        format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
+    )
+    response = authoring.authoring_draft(request)
+    assert response.status_code == status
+    assert detail in response.data["detail"]
+    if failure != "deadline":
+        assert len(calls) == 1
+        assert calls[0].extensions["timeout"]["read"] == 150
+    assert "DeepSeek authoring failed" in caplog.text
+    for secret in ("private-document", "private-test-key"):
+        assert secret not in caplog.text + str(response.data)
+
+
+@pytest.mark.parametrize(("reason", "content", "detail"), [
+    ("length", '{"title":', "лимита длины"),
+    ("content_filter", "", "Фильтр"),
+    ("stop", "", "пустой ответ"),
+    ("stop", '{"title":', "некорректный JSON"),
+    ("stop", '{"title":"Курс"}', "Структура черновика"),
+])
+def test_authoring_draft_diagnostics(settings, monkeypatch, reason, content, detail):
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    settings.DEEPSEEK_API_KEY = "test"
+
+    def respond(request):
+        return httpx.Response(200, json={"choices": [{
+            "message": {"role": "assistant", "content": content}, "finish_reason": reason,
+        }]})
+
+    client = authoring.client
+    monkeypatch.setattr(authoring, "client", lambda: client(httpx.AsyncClient(transport=httpx.MockTransport(respond))))
+    request = APIRequestFactory().post(
+        "/api/internal/authoring/draft/",
+        {"kind": "contest", "mode": "create", "prompt": "Создай курс", "context": {}},
+        format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
+    )
+    result = authoring.authoring_draft(request)
+    assert result.status_code == 422
+    assert detail in result.data["detail"]
+    assert result.data.get("raw_result") == (content or None)
+    assert ("diagnostic" in result.data) == bool(content)
 
 
 @pytest.mark.parametrize(

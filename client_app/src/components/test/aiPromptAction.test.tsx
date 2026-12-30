@@ -13,6 +13,24 @@ afterEach(() => {
     redirectToLogin.mockClear()
 })
 
+it.each([
+    [504, 'DeepSeek не успел подготовить черновик.'],
+    [429, 'Превышен лимит запросов к DeepSeek.'],
+    [502, 'DeepSeek не принял API-ключ.'],
+    [503, 'Недостаточно средств на балансе DeepSeek.'],
+] as const)('shows the specific generation error on HTTP %s', async (status, detail) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ detail }, { status })))
+    const apply = vi.fn()
+    render(<AiPromptAction mode="create" entity="contest" context={{}} apply={apply} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Создать с помощью ИИ' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Опишите курс' }), { target: { value: 'Курс' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить запрос к ИИ' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(detail)
+    expect(screen.queryByRole('button', { name: 'Просмотреть ответ' })).toBeNull()
+    expect(redirectToLogin).not.toHaveBeenCalled()
+    expect(apply).not.toHaveBeenCalled()
+})
+
 it.each([401, 403])('handles HTTP %s without applying the draft', async status => {
     const apply = vi.fn()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ detail: 'Доступ запрещён.' }, { status })))

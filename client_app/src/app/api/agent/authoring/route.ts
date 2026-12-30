@@ -11,6 +11,7 @@ export async function POST(request: Request) {
 
     const text = await request.text()
     if (Buffer.byteLength(text) > 2 * 1024 * 1024) return error('Запрос слишком большой.', 413)
+    let checkingAccess = true
     try {
         const contestApi = process.env.AGENT_CONTEST_API ?? 'http://contest-service:3002/api'
         const access = await fetch(new URL('authoring/access', contestApi.replace(/\/?$/, '/')), {
@@ -20,15 +21,23 @@ export async function POST(request: Request) {
         if (access.status === 403) return error('Генерация доступна преподавателям.', 403)
         if (access.status !== 204) return error('Не удалось проверить доступ через сервис курсов.', 502)
 
+        checkingAccess = false
         const response = await fetch(new URL('api/internal/authoring/draft/', upstream.replace(/\/?$/, '/')), {
-            method: 'POST', body: text, redirect: 'error', signal: AbortSignal.timeout(25000),
+            // Allow the agent's 150 s deadline to return a useful error first.
+            method: 'POST', body: text, redirect: 'error', signal: AbortSignal.timeout(165_000),
             headers: { Authorization: `Service ${secret}`, 'Content-Type': 'application/json' },
         })
         if (response.status === 401 || response.status === 403) {
             return error('Agent Service не подтвердил сервисную авторизацию.', 502)
         }
         return NextResponse.json(await response.json(), { status: response.status })
-    } catch {
-        return error('Не удалось получить ответ от Agent Service.', 502)
+    } catch (cause) {
+        const timedOut = cause instanceof Error && cause.name === 'TimeoutError'
+        if (checkingAccess) return timedOut
+            ? error('Сервис курсов не успел проверить права доступа. Повторите запрос.', 504)
+            : error('Не удалось подключиться к сервису курсов для проверки прав доступа.', 502)
+        if (timedOut) return error('Сервис генерации не ответил вовремя. Попробуйте разбить запрос на части.', 504)
+        if (cause instanceof SyntaxError) return error('Сервис генерации вернул ответ в неверном формате.', 502)
+        return error('Не удалось подключиться к сервису генерации. Повторите запрос позже.', 502)
     }
 }

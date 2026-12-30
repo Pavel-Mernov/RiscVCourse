@@ -7,6 +7,23 @@ afterEach(() => {
 })
 
 it.each([
+    ['access', 'проверить права доступа'],
+    ['generation', 'Сервис генерации не ответил вовремя'],
+])('identifies the timed out service during %s', async (stage, message) => {
+    vi.stubEnv('AGENT_API_UPSTREAM', 'http://agent.test')
+    vi.stubEnv('AGENT_INTERNAL_SERVICE_TOKEN', 'fixture-service-token')
+    const request = vi.fn()
+    if (stage === 'generation') request.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    request.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'))
+    vi.stubGlobal('fetch', request)
+    const result = await POST(new Request('https://course.test/api/agent/authoring', {
+        method: 'POST', headers: { Authorization: 'Bearer teacher-token' }, body: '{}',
+    }))
+    expect(result.status).toBe(504)
+    expect((await result.json()).detail).toContain(message)
+})
+
+it.each([
     [401, 200, 401],
     [403, 200, 403],
     [503, 200, 502],

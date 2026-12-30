@@ -1,4 +1,6 @@
+import asyncio
 import json
+import logging
 import re
 from datetime import datetime
 from io import BytesIO
@@ -6,7 +8,7 @@ from typing import Literal
 
 from asgiref.sync import async_to_sync
 from django.conf import settings
-from openai import APIError
+from openai import APIConnectionError, APIError, APITimeoutError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.parsers import JSONParser
@@ -15,6 +17,40 @@ from rest_framework.response import Response
 
 from integrations.deepseek.client import client
 from integrations.riscvcourse.auth import ServiceAuthentication
+
+logger = logging.getLogger(__name__)
+AUTHORING_TIMEOUT_SECONDS = 150
+
+# Map upstream failures separately from the teacher's own authentication and permissions.
+PROVIDER_ERRORS = {
+    400: (422, "DeepSeek отклонил запрос из-за неверного формата. Обратитесь к администратору."),
+    401: (502, "DeepSeek не принял API-ключ. Попросите администратора проверить ключ."),
+    402: (503, "Недостаточно средств на балансе DeepSeek. Обратитесь к администратору."),
+    403: (502, "DeepSeek запретил доступ к модели. Попросите администратора проверить права доступа."),
+    404: (502, "DeepSeek не нашёл модель или адрес API. Обратитесь к администратору."),
+    413: (413, "Запрос слишком большой для DeepSeek. Сократите текст или прикрепите часть файла."),
+    422: (422, "DeepSeek отклонил параметры генерации. Обратитесь к администратору."),
+    429: (429, "Превышен лимит запросов к DeepSeek. Подождите немного и повторите запрос."),
+    500: (502, "Внутренняя ошибка DeepSeek. Повторите запрос позже."),
+    502: (502, "Шлюз DeepSeek получил некорректный ответ. Повторите запрос позже."),
+    503: (503, "DeepSeek перегружен. Повторите запрос через несколько минут."),
+}
+
+
+def provider_error(exc: APIError | TimeoutError, kind: str) -> Response:
+    status = getattr(exc, "status_code", None)
+    # Never expose provider messages, which can echo the key, prompt or attachment.
+    logger.warning("DeepSeek authoring failed kind=%s error=%s status=%s", kind, type(exc).__name__, status)
+    if isinstance(exc, (APITimeoutError, TimeoutError)) or status in (408, 504):
+        return Response({"detail": "DeepSeek не успел подготовить черновик. Попробуйте разбить запрос на части."}, status=504)
+    if isinstance(exc, APIConnectionError):
+        return Response({"detail": "Не удалось подключиться к DeepSeek. Повторите запрос позже."}, status=502)
+    if getattr(exc, "code", None) == "context_length_exceeded":
+        return Response({"detail": "Текст превышает лимит модели DeepSeek. Сократите запрос или вложение."}, status=422)
+    if status is None:
+        return Response({"detail": "Не удалось прочитать ответ API DeepSeek. Повторите запрос."}, status=502)
+    http_status, detail = PROVIDER_ERRORS.get(status, (502, f"Ошибка API DeepSeek (HTTP {status}). Повторите запрос позже."))
+    return Response({"detail": detail}, status=http_status)
 
 
 class StrictModel(BaseModel):
@@ -115,10 +151,18 @@ EXAMPLES = {
 
 
 class DraftValidationError(Exception):
-    def __init__(self, raw_result: str, diagnostic: dict):
+    def __init__(self, raw_result: str, diagnostic: dict, *, invalid_json: bool = False):
         super().__init__(diagnostic["message"])
         self.raw_result = raw_result
         self.diagnostic = diagnostic
+        self.detail = ("DeepSeek вернул некорректный JSON. Проверьте ответ или запросите доработку."
+                       if invalid_json else "Структура черновика не соответствует формату курса или задания. Проверьте ответ.")
+
+    def response(self):
+        data = {"detail": self.detail}
+        if self.raw_result.strip():
+            data.update(raw_result=self.raw_result, diagnostic=self.diagnostic)
+        return Response(data, status=422)
 
 
 def _line_column_offset(text: str, line: int, column: int) -> int:
@@ -158,7 +202,7 @@ def validate_result(schema, raw_result: str):
                     column = offset - raw_result.rfind("\n", 0, offset)
         raise DraftValidationError(raw_result, {
             "message": message, "line": line, "column": column, "offset": offset,
-        }) from exc
+        }, invalid_json=error["type"] == "json_invalid") from exc
 
 
 def validation_error_result(exc: ValidationError) -> DraftValidationError:
@@ -178,9 +222,11 @@ def validation_error_result(exc: ValidationError) -> DraftValidationError:
 
 
 async def generate(schema, payload):
-    async with client() as sdk:
+    # Bound the whole generation even if the provider keeps the connection alive.
+    async with asyncio.timeout(AUTHORING_TIMEOUT_SECONDS), client() as sdk:
         response = await sdk.chat.completions.create(
             model=settings.DEEPSEEK_MODEL,
+            timeout=AUTHORING_TIMEOUT_SECONDS,
             messages=[
                 {"role": "system", "content": (
                     "Generate an educational draft from the teacher request. Return only a single JSON object "
@@ -220,16 +266,19 @@ async def generate(schema, payload):
             max_tokens=16384,
             extra_body={"thinking": {"type": "disabled"}},
         )
-    if not response.choices:
-        raise DraftValidationError("", {
-            "message": "DeepSeek не вернул текст ответа.", "line": 1, "column": 1, "offset": 0,
-        })
-    raw_result = response.choices[0].message.content or ""
+    choice = response.choices[0] if response.choices else None
+    raw_result = (choice.message.content or "") if choice else ""
     try:
         return validate_result(schema, raw_result)
     except DraftValidationError as exc:
-        if response.choices[0].finish_reason != "stop":
-            exc.diagnostic["message"] = "Ответ DeepSeek был оборван. " + exc.diagnostic["message"]
+        if choice and choice.finish_reason == "length":
+            exc.detail = "DeepSeek достиг лимита длины ответа. Запросите меньше заданий за один раз."
+        elif choice and choice.finish_reason == "content_filter":
+            exc.detail = "Фильтр DeepSeek остановил генерацию. Измените формулировку запроса."
+        elif not raw_result.strip():
+            exc.detail = "DeepSeek вернул пустой ответ. Повторите запрос."
+        elif choice and choice.finish_reason != "stop":
+            exc.detail = "DeepSeek прервал генерацию. Проверьте полученную часть черновика."
         raise
 
 
@@ -273,10 +322,7 @@ def authoring_draft(request):
             try:
                 return Response(validate_result(schema, raw_result))
             except DraftValidationError as exc:
-                return Response({
-                    "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
-                    "raw_result": exc.raw_result, "diagnostic": exc.diagnostic,
-                }, status=422)
+                return exc.response()
     payload = {"prompt": prompt, "mode": mode, "context": context}
     if revision_prompt is not None:
         payload.update(raw_result=raw_result, revision_prompt=revision_prompt.strip())
@@ -294,25 +340,14 @@ def authoring_draft(request):
             return Response({"detail": "Размер файла должен быть не больше 1 МБ."}, status=413)
         payload["attachment"] = {"name": attachment["name"], "text": attachment["text"]}
     if not settings.DEEPSEEK_API_KEY:
-        return Response({"detail": "DeepSeek не настроен."}, status=503)
+        return Response({"detail": "На сервере не задан API-ключ DeepSeek. Обратитесь к администратору."}, status=503)
     try:
         return Response(async_to_sync(generate)(schema, payload))
-    except APIError:
-        return Response({"detail": "DeepSeek недоступен."}, status=502)
+    except (APIError, TimeoutError) as exc:
+        return provider_error(exc, kind)
     except DraftValidationError as exc:
-        return Response({
-            "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
-            "raw_result": exc.raw_result, "diagnostic": exc.diagnostic,
-        }, status=422)
+        return exc.response()
     except ValidationError as exc:
-        error = validation_error_result(exc)
-        return Response({
-            "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
-            "raw_result": error.raw_result, "diagnostic": error.diagnostic,
-        }, status=422)
-    except ValueError as exc:
-        return Response({
-            "detail": "DeepSeek вернул неполный JSON или результат не по схеме.",
-            "raw_result": "",
-            "diagnostic": {"message": str(exc), "line": 1, "column": 1, "offset": 0},
-        }, status=422)
+        return validation_error_result(exc).response()
+    except ValueError:
+        return Response({"detail": "Не удалось разобрать ответ DeepSeek. Повторите запрос."}, status=422)
