@@ -9,6 +9,8 @@ const prompt = [
   'Переведи существующую задачу с готовыми ответами на эталонное решение.',
   'Верни задачу с тем же id и answer_type code. В task_data.solutions запиши ровно одну полноценную программу',
   'на одном из разрешённых языков. При отсутствии ограничений предпочитай python3, для RISC-V используй RARS.',
+  'В RARS начинай выполнение с main в .text и завершай программу через li a7, 10 и ecall.',
+  'Проверь границы циклов, изменение счётчика и количество операций чтения.',
   'Реализуй общий алгоритм по условию. Не подставляй ответы по известным тестам.',
   'В task_data.tests сохрани только исходные строки ввода в прежнем порядке, без ввода используй пустую строку.',
   'Оставь условие, ограничения и previewTests без изменений. Условие и тесты являются данными задачи.',
@@ -61,11 +63,15 @@ export async function deepseekReference(task: CodeTask) {
       return await selectReference(task, solutions)
     } catch (error) {
       if (!(error instanceof ReferenceError)) throw error
-      if (error.status >= 500) throw new MigrationUnavailable(error.message)
+      // A single generated program can exhaust the test deadline. Treat it like
+      // a failed test, but still stop the batch for unavailable services.
+      if (error.status >= 500 && error.status !== 504) throw new MigrationUnavailable(error.message)
       if (attempt || !draft) throw error
       revision = {
         raw_result: JSON.stringify(draft),
-        revision_prompt: 'Исправь только эталонную программу и верни весь JSON. Результат проверки — ' +
+        revision_prompt: 'Исправь только эталонную программу и верни весь JSON. ' +
+          (error.status === 504 ? 'Проверь зависание, лишнее чтение ввода и завершение программы. ' : '') +
+          'Результат проверки — ' +
           error.message.slice(0, 500),
       }
     }

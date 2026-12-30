@@ -36,6 +36,22 @@ test('does not return partial answers for inconsistent references or failed exec
   await assert.rejects(host.referenceOutputs({ ...task, tests: [] }, runtime), /входные данные/)
 })
 
+test('reference errors identify the failing compiler and test without leaking transport details', async t => {
+  const send = t.mock.method(global, 'fetch', async () => new Response(null, { status: 404 }))
+  await assert.rejects(host.referenceOutputs(task), { status: 502, message: /python3.*№1.*HTTP 404.*PYTHON_COMPILER_URL/ })
+  send.mock.mockImplementation(async () => {
+    throw new TypeError('private endpoint', { cause: Object.assign(new Error('secret'), { code: 'ECONNREFUSED' }) })
+  })
+  await assert.rejects(host.referenceOutputs(task), error =>
+    error.status === 502 && /python3.*№1.*ECONNREFUSED/.test(error.message) && !/secret|private/.test(error.message))
+  send.mock.mockImplementation(async () => new Response(null, { headers: { 'grpc-status': '8' } }))
+  await assert.rejects(host.referenceOutputs(task), { status: 502, message: /python3.*№1.*gRPC 8/ })
+  await assert.rejects(host.referenceOutputs(task, { ...runtime, compileCode: async (_, { input }) => {
+    if (input) throw Object.assign(new Error('timeout'), { status: 504 })
+    return { output: '' }
+  } }), { status: 504, message: /python3.*№2.*timeout/ })
+})
+
 test('only accepts authenticated internal generation requests', async t => {
   for (const [key, value] of Object.entries({ PORT: '0', INTERNAL_SERVICE_TOKEN: 'local-test-token' })) {
     const old = process.env[key]

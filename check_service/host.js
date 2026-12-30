@@ -209,6 +209,25 @@ async function checkWithRunner(language, code, tests, timeout, collect) {
   }
 }
 
+// Report only protocol/error codes. Raw transport errors can include private URLs.
+function referenceFailure(error, language, number) {
+  if (![502, 504].includes(error.status)) throw error
+  const cause = error.cause
+  const code = cause?.cause?.code ?? cause?.code
+  let detail = error.message
+  if (Number.isInteger(cause?.httpStatus)) {
+    detail = 'компилятор вернул HTTP ' + cause.httpStatus
+    if (language === 'python3' && cause.httpStatus === 404)
+      detail += '. Проверьте приватный адрес и путь Compile в PYTHON_COMPILER_URL'
+  } else if (Number.isInteger(code)) {
+    detail += ' (gRPC ' + code + ')'
+  } else if (typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,48}$/.test(code)) {
+    detail += ' (' + code + ')'
+  }
+  throw Object.assign(new Error('Эталон ' + language + ', тест №' + number + ' — ' + detail, { cause: error }),
+    { status: error.status })
+}
+
 // Use the same compiler, time limits and output comparison as student checks.
 async function referenceOutputs({ tests, solutions, time_limit_ms } = {}, runtime = module.exports) {
   const fail = message => { throw Object.assign(new Error(message), { status: 422 }) }
@@ -234,11 +253,13 @@ async function referenceOutputs({ tests, solutions, time_limit_ms } = {}, runtim
     }
     if (runtime.hasRunner(language)) {
       const verdict = await runtime.checkWithRunner(language, code, tests.map(input => ({ input })), timeout, collect)
+        .catch(error => referenceFailure(error, language, outputs.length + 1))
       if (verdict !== 'OK') fail('Эталон ' + language + ', тест №' + (outputs.length + 1) + ' — ' + verdict)
     } else {
       const deadline = runtime.checkDeadline(timeout)
       for (const input of tests) {
         const result = await runtime.compileCode(runtime.compilerUrl(language), { language, code, input, timeout, deadline })
+          .catch(error => referenceFailure(error, language, outputs.length + 1))
         if (result.error?.trim()) fail('Ошибка эталона ' + language + ' на тесте №' + (outputs.length + 1) + ' — ' + result.error.slice(0, 500))
         collect(result.output)
       }
@@ -264,7 +285,7 @@ async function callCompiler(url, request) {
     body: frame,
     signal: AbortSignal.timeout(Math.max(1, request.deadline - Date.now())),
   })
-  if (!response.ok) throw new Error(`Compiler returned HTTP ${response.status}`)
+  if (!response.ok) throw Object.assign(new Error(`Compiler returned HTTP ${response.status}`), { httpStatus: response.status })
 
   const buffer = await response.arrayBuffer()
   const view = new DataView(buffer)
@@ -291,7 +312,9 @@ async function callCompiler(url, request) {
       }
     }
   }
-  if (status !== '0' || !result) throw new Error(message ? decodeURIComponent(message) : `gRPC status ${status || '?'}`)
+  if (status !== '0' || !result) throw Object.assign(
+    new Error(message ? decodeURIComponent(message) : `gRPC status ${status || '?'}`),
+    { code: status && status !== '0' ? Number(status) : 'INVALID_GRPC_RESPONSE' })
   return { output: result.output || '', error: result.error || '' }
 }
 

@@ -103,3 +103,28 @@ test('stops on provider outage and never sends tasks without original answers', 
   expect(send).toHaveBeenCalledTimes(1)
   expect(db.updateOne).not.toHaveBeenCalled()
 })
+
+test('revises a timed-out reference once, skips a second timeout and saves the next task', async () => {
+  const db = store([legacy('counter'), legacy('next')])
+  const timeout = () => Response.json({ error: 'Превышено время проверки всех тестов' }, { status: 504 })
+  const send = jest.mocked(global.fetch)
+    .mockResolvedValueOnce(draft('counter')).mockResolvedValueOnce(timeout())
+    .mockResolvedValueOnce(draft('counter')).mockResolvedValueOnce(timeout())
+    .mockResolvedValueOnce(draft('next')).mockResolvedValueOnce(checked())
+  const counts = await migrateBatch(db.collection, options)
+  expect(counts).toEqual({ existing: 0, verified: 1, migrated: 1, skipped: 1 })
+  expect(send).toHaveBeenCalledTimes(6)
+  expect(JSON.parse(String(send.mock.calls[2]![1]!.body)).revision_prompt).toContain('Превышено время')
+  expect(db.updateOne).toHaveBeenCalledTimes(1)
+  expect(db.updateOne).toHaveBeenCalledWith(legacy('next'), expect.anything())
+})
+
+test('stops on an unreachable compiler without paying for another draft', async () => {
+  const db = store([legacy('a'), legacy('b')])
+  const send = jest.mocked(global.fetch)
+    .mockResolvedValueOnce(draft('a'))
+    .mockResolvedValueOnce(Response.json({ error: 'Сервис компиляции недоступен' }, { status: 502 }))
+  await expect(migrateBatch(db.collection, options)).rejects.toThrow(MigrationUnavailable)
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(db.updateOne).not.toHaveBeenCalled()
+})
