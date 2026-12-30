@@ -1,6 +1,7 @@
 import type { CodeData } from '../models/task'
 import { convertLegacyCode } from '../mongo/legacyCode'
 import { selectReference } from '../selectReference'
+import { templateSolution } from '../riscvReferences'
 
 const legacy = {
   languages: ['python3'],
@@ -41,6 +42,30 @@ test('selects one allowed language, verifies all old outputs, and skips unsuppor
     await expect(selectReference(task, { riscv: 'ecall' })).rejects.toThrow('разрешённых')
     await expect(selectReference({ ...task, name: 'Иная задача' })).rejects.toThrow('Нужен один эталон')
     expect(run).toHaveBeenCalledTimes(2)
+  } finally {
+    run.mockRestore()
+    if (token === undefined) delete process.env.INTERNAL_SERVICE_TOKEN
+    else process.env.INTERNAL_SERVICE_TOKEN = token
+  }
+})
+
+test('selects the wide RISC-V sum for legacy tasks and preserves out-of-range answers', async () => {
+  const token = process.env.INTERNAL_SERVICE_TOKEN
+  process.env.INTERNAL_SERVICE_TOKEN = 'test'
+  const tests = [
+    { input: '1000000000\n2000000000\n', output: '3000000000\n' },
+    { input: '-2147483648\n-2147483648\n', output: '-4294967296\n' },
+  ]
+  const run = jest.spyOn(global, 'fetch').mockImplementationOnce(async (_, init) => {
+    const { solutions, tests: inputs } = JSON.parse(String(init?.body))
+    expect(solutions).toEqual({ riscv: templateSolution('wide-sum') })
+    return Response.json({ expected_outputs: inputs.map((input: string) =>
+      input.trim().split('\n').map(BigInt).reduce((a, b) => a + b).toString()) })
+  })
+  try {
+    const data = await selectReference({ ...task, task_data: { languages: ['riscv', 'c'], tests } })
+    expect(data.expected_outputs).toEqual(['3000000000', '-4294967296'])
+    expect(data.solutions.riscv).toBeTruthy()
   } finally {
     run.mockRestore()
     if (token === undefined) delete process.env.INTERNAL_SERVICE_TOKEN

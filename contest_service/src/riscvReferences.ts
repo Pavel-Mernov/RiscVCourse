@@ -72,6 +72,32 @@ ${print}`],
   ['registers-2', `${readTwo}
   add a0, t0, a0
 ${print}`],
+  // In legacy tasks two signed RV32 inputs can have a 33-bit sum.
+  ['wide-sum', `${readTwo}
+  add t1, t0, a0
+  xor t2, t0, a0
+  bltz t2, display
+  xor t2, t0, t1
+  bgez t2, display
+
+  # Overflow: add decimal quotients and carry from the two remainders.
+  li t2, 10
+  div t3, t0, t2
+  div t4, a0, t2
+  add t3, t3, t4
+  rem t4, t0, t2
+  rem t5, a0, t2
+  add t4, t4, t5
+  div t5, t4, t2
+  add a0, t3, t5
+  li a7, 1
+  ecall
+  rem t1, t4, t2
+  bgez t1, display
+  neg t1, t1
+display:
+  mv a0, t1
+${print}`],
   ['branches-4', `${readTwo}
   bge a0, t0, display
   mv a0, t0

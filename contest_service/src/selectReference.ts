@@ -6,7 +6,7 @@ import { templateSolution } from './riscvReferences'
 // A title selects a candidate only. A mismatch on any old test vetoes the write.
 const exercises = new Map([
   ['сложить два числа', 'registers-2'],
-  ['сумма двух чисел', 'registers-2'],
+  ['сумма двух чисел', 'wide-sum'],
   ['выбрать большее число', 'branches-4'],
   ['максимум из двух чисел', 'branches-4'],
   ['сумма элементов массива', 'memory-2'],
@@ -21,6 +21,7 @@ const exercises = new Map([
 
 const pythonExpressions = new Map([
   ['registers-2', 'sum(a)'],
+  ['wide-sum', 'sum(a)'],
   ['branches-4', 'max(a)'],
   ['memory-2', 'sum(a[1:])'],
   ['memory-4', 'max(a[1:])'],
