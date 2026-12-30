@@ -14,7 +14,7 @@ import TopicSelect from "../components/TopicSelect"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
-import { defaultTaskAnswers, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type Test, type TextAnswer } from "../types/types"
+import { defaultTaskAnswers, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, draftTests as readDraftTests, manualTests, codePayload, type CodeTests, type TextAnswer } from "../types/types"
 
 type AnswerType = 'theory' | 'choice' | 'multichoice' | 'text' | 'code'
 
@@ -47,6 +47,7 @@ export default () => {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const navigate = useNavigate()
     const { id } = useParams<{ id: string }>()
+    const [legacyTests, setLegacyTests] = useState(false)
     const [taskFound, setTaskFound] = useState(false)
 
     const [name, setName, removeName] = useLocalStorage(`tasks:${id}:name`, '')
@@ -74,9 +75,9 @@ export default () => {
     const [number_in_contest, setNumberInContest, removeNumberInContest] 
         = useLocalStorage<number | undefined>(`tasks:${id}:number_in_contest`, undefined)
 
-    const [tests, setTests, removeTests] = useLocalStorage<Test[]>(`tasks:${id}:tests`, [])
+    const [savedTests, setTests, removeTests] = useLocalStorage<CodeTests>(`tasks:${id}:tests`, [])
+    const tests = readDraftTests(savedTests)
 
-    const [deletedTests, setDeletedTests, removeDeletedTests] = useLocalStorage<Test[]>(`tasks:${id}:deletedTests`, [])
 
     const { contestApiUrl } = useServerConnection()
 
@@ -206,7 +207,9 @@ export default () => {
 
                 if (loadedType !== 'theory') setTaskAnswers({ ...taskAnswers, [loadedType] : response.task_data })
 
-                setTests(response.answer_type === 'code' ? response.task_data?.tests ?? [] : [])
+                const loadedTests = response.answer_type === 'code' ? response.task_data?.tests ?? [] : []
+                setLegacyTests(manualTests(loadedTests))
+                setTests(loadedTests)
 
                 return
             }
@@ -283,7 +286,9 @@ export default () => {
                             number_in_contest,
                             learning_topic: learningTopic,
                             ...(answer_type === 'theory' ? {} : {
-                                task_data: taskAnswers[answer_type as Exclude<AnswerType, 'theory'>],
+                                task_data: answer_type === 'code'
+                                    ? codePayload(taskAnswers.code, tests)
+                                    : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>],
                             }),
                         }
 
@@ -299,63 +304,13 @@ export default () => {
                             },
                             body: JSON.stringify(newTask),
                             
-                        })
-                        if (!response.ok) {
-                            const result = await response.json().catch(() => ({}))
-                            setSaveError(result.error || 'Не удалось сохранить изменения задачи.')
+                        }).catch(() => null)
+                        if (!response?.ok) {
+                            const result = await response?.json().catch(() => null)
+                            setSaveError(result?.error || 'Не удалось сохранить изменения задачи.')
                             setSaving(false)
                             return
                         }
-                        
-
-                        tests.filter(test => !test.id).forEach(async (test) => {
-                            
-
-                            const postUrl = `${contestApiUrl}/tasks/${id}/tests`
-
-                            await fetch(postUrl, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${accessToken}`,
-                                },
-                                body : JSON.stringify(test)
-                            })
-                        })
-
-                        tests.filter(test => !!test.id).forEach(async (test) => {
-                            
-                            const { id } = test
-
-                            const putUrl = `${contestApiUrl}/tests/${id}`
-
-                            await fetch(putUrl, {
-                                method: 'PUT',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${accessToken}`,
-                                },
-                                body : JSON.stringify(test)
-                            })
-                        })
-
-                        deletedTests.forEach(async ({ id }) => {
-                            if (id == undefined || id == null) {
-                                return
-                            }
-
-                            const deleteUrl = `${contestApiUrl}/tests/${id}`
-
-                            await fetch(deleteUrl, {
-                                method: 'DELETE',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${accessToken}`,
-                                },
-                                
-                            })
-                        })
-
                         removeName()
                         removeText()
                         removeAnswerType()
@@ -363,7 +318,6 @@ export default () => {
                         removeNumberInContest()
                         removeLearningTopic()
                         removeTests()
-                        removeDeletedTests()
                         removeContestForAuthorizedOnly()
 
                         setSaving(false)
@@ -374,54 +328,23 @@ export default () => {
 
                         const url = `${contestApiUrl}/tasks/${id}`
 
-                        await fetch(url, {
+                        const response = await fetch(url, {
                             method: 'DELETE',
                             headers: {
                                 'Content-Type': 'application/json',
                                 'Authorization': `Bearer ${accessToken}`,
                             },
                             
-                        })  
-                        
-                        
-
-                        deletedTests.forEach(async ({ id }) => {
-                            const url = `${contestApiUrl}/tests/${id}`
-
-                            await fetch(url, {
-                                method: 'DELETE',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${accessToken}`,
-                                },
-                                
-                            })
-                            
-                            
-                        })
-
-
-
-                        tests.forEach(async ({ id }) => {
-                            const url = `${contestApiUrl}/tests/${id}`
-
-                            await fetch(url, {
-                                method: 'DELETE',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${accessToken}`,
-                                },
-                                
-                            })
-                            
-                        })
-
+                        }).catch(() => null)
+                        if (!response?.ok) {
+                            setSaveError('Не удалось удалить задачу.')
+                            return
+                        }
                         removeName()
                         removeText()
                         removeAnswerType()
                         removeTaskAnswers()
                         removeTests()
-                        removeDeletedTests()
                         removeContestForAuthorizedOnly()
 
                         navigate(-2)
@@ -543,17 +466,12 @@ export default () => {
                 {
                     (answer_type == 'code') &&
                         <CodeTaskEditor
+                            allowManual={legacyTests}
                             taskData={taskAnswers.code}
                             setData={setCodeData}
                             enableSetPointsAndAttempts={ !!isContestForAuthorizedOnly }
                             tests={tests}
                             setTests={setTests}
-                            deleteTest={(test : Test) => { 
-                                
-                                if (test.id) {
-                                    setDeletedTests([...deletedTests, test])
-                                }
-                            }} 
                         />
                 }
 
@@ -574,7 +492,7 @@ export default () => {
                             answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
                         }),
                         task_data: answer_type === 'theory' ? undefined : answer_type === 'code'
-                            ? { ...taskAnswers.code, tests } : taskAnswers[answer_type],
+                            ? codePayload(taskAnswers.code, tests) : taskAnswers[answer_type],
                     } }}
                     apply={result => {
                         const task = result as GeneratedTask
@@ -587,14 +505,7 @@ export default () => {
                             ? 'multichoice' : task.answer_type ?? 'theory'
                         setAnswerType(generatedType)
                         if (generatedType !== 'theory') setTaskAnswers({ ...taskAnswers, [generatedType]: data })
-                        if (generatedTests || generatedType !== 'code') {
-                            const remainingIds = new Set(tests.flatMap(test => test.id ? [test.id] : []))
-                            const nextTests = (generatedTests ?? []).map(({ id, input, expected_output }) => ({
-                                id: id && remainingIds.delete(id) ? id : undefined, input, expected_output,
-                            }))
-                            setTests(nextTests)
-                            setDeletedTests([...deletedTests, ...tests.filter(test => test.id && remainingIds.has(test.id))])
-                        }
+                        if (generatedTests || generatedType !== 'code') setTests(generatedTests ?? [])
                         return () => {
                             setName(name)
                             setText(text)
@@ -602,7 +513,6 @@ export default () => {
                             setAnswerType(answer_type)
                             setTaskAnswers(taskAnswers)
                             setTests(tests)
-                            setDeletedTests(deletedTests)
                         }
                     }} />
 

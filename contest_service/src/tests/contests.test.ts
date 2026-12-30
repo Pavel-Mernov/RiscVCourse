@@ -3,7 +3,6 @@ import request from 'supertest'
 import express, { Router } from 'express'
 import contestsRouter from '../routes/contests/contests'
 import tasksRouter from '../routes/contests/tasks'
-import testsRouter from '../routes/contests/tests'
 import { getContests } from '../mongo/contests'
 import { createContest } from '../mongo/contests'
 import { updateContest } from '../mongo/contests'
@@ -13,22 +12,17 @@ import { verifyToken } from '../routes/verifyToken'
 
 import { getTasks } from '../mongo/tasks'
 
-import { getTests } from '../mongo/tests'
 import { deleteTask } from '../mongo/tasks'
-import { deleteTest } from '../mongo/tests'
 import { createTask } from '../mongo/tasks'
 
 import logger from '../logger/logger'
 
 import { updateTask } from '../mongo/tasks'
-import { createTest } from '../mongo/tests'
-import { updateTest } from '../mongo/tests'
 
 jest.mock('../mongo/contests')
 
 jest.mock('../mongo/tasks')
 
-jest.mock('../mongo/tests')
 jest.mock('../routes/verifyToken', () => ({ verifyToken: jest.fn() }))
 
 jest.spyOn(logger, 'info').mockImplementation(undefined)
@@ -50,16 +44,12 @@ const mockedCreateTask = createTask as jest.MockedFunction<typeof createTask>
 const mockedUpdateTask = updateTask as jest.MockedFunction<typeof updateTask>
 const mockedDeleteTask = deleteTask as jest.MockedFunction<typeof deleteTask>
 
-const mockedGetTests = getTests as jest.MockedFunction<typeof getTests>
-const mockedCreateTest = createTest as jest.MockedFunction<typeof createTest>
-const mockedUpdateTest = updateTest as jest.MockedFunction<typeof updateTest>
-const mockedDeleteTest = deleteTest as jest.MockedFunction<typeof deleteTest>
 
 
 
 const app = express()
 app.use(express.json())
-app.use(contestsRouter, tasksRouter, testsRouter)
+app.use(contestsRouter, tasksRouter)
 
 describe('Contest API', () => {
   
@@ -368,36 +358,14 @@ describe('DELETE /contests/:contestId', () => {
       } // не из этого курса
     ])
 
-    mockedGetTests.mockResolvedValue([
-      {
-        id: 'x1', 
-        task_id: 't1',
-        input: '',
-        expected_output: ''
-      },
-      {
-        id: 'x2', 
-        task_id: 't2',
-        input: '',
-        expected_output: ''
-      },
-      {
-        id: 'x3', 
-        task_id: 'zzz',
-        input: '',
-        expected_output: ''
-      }
-    ])
 
     mockedDeleteTask.mockResolvedValue(undefined)
-    mockedDeleteTest.mockResolvedValue(undefined)
     mockedDeleteContest.mockResolvedValue(undefined)
 
     const res = await request(app).delete('/contests/10')
 
     expect(res.status).toBe(204)
 
-    expect(mockedDeleteTest).not.toHaveBeenCalled()
 
     expect(mockedDeleteTask).toHaveBeenCalledTimes(2)
     expect(mockedDeleteTask).toHaveBeenCalledWith('t1')
@@ -414,7 +382,6 @@ describe('DELETE /contests/:contestId', () => {
     }])
 
     mockedGetTasks.mockResolvedValue([])
-    mockedGetTests.mockResolvedValue([])
 
     mockedDeleteContest.mockRejectedValue(new Error('DB failure'))
 
@@ -870,18 +837,19 @@ describe('POST contests/:id/tasks', () => {
     test('returns only configured examples to viewers and all tests to teachers', async () => {
       mockedGetContests.mockResolvedValue([{ id: '1', title: 'Contest', canWrite: [], is_active: true }])
       mockedGetTasks.mockResolvedValue([{
-        id: 'code', contest_id: '1', name: 'Code', text: 'Question', answer_type: 'code', task_data: { tests_shown: 1 },
+        id: 'code', contest_id: '1', name: 'Code', text: 'Question', answer_type: 'code', task_data: { ...{ previewTests: [{ input: 'public', output: '42' }], tests: ['example', 'hidden'], solutions: { riscv: 'source' }, expected_outputs: ['1', '2'] } },
       }])
-      mockedGetTests.mockResolvedValue([
-        { id: 'one', task_id: 'code', input: 'example', expected_output: '1' },
-        { id: 'two', task_id: 'code', input: 'hidden', expected_output: '2' },
-      ])
       const viewed = await request(app).get('/tasks/code')
-      expect(viewed.body.task_data.tests).toEqual([{ input: 'example', expected_output: '1' }])
+      expect(viewed.body.task_data.previewTests).toEqual([{ input: 'public', output: '42' }])
+      expect(viewed.body.task_data.tests).toBeUndefined()
       expect((await request(app).get('/tasks/code/teacher')).status).toBe(401)
       jest.mocked(verifyToken).mockResolvedValue({ realm_access: { roles: ['teacher'] } })
       const editable = await request(app).get('/tasks/code/teacher').set('Authorization', 'Bearer teacher')
-      expect(editable.body.task_data.tests.map(({ id }: { id: string }) => id)).toEqual(['one', 'two'])
+      expect(editable.body.task_data.tests).toEqual(['example', 'hidden'])
+      expect(editable.body.task_data.solutions).toEqual({ riscv: 'source' })
+      expect(editable.body.task_data.expected_outputs).toBeUndefined()
+      expect(viewed.body.task_data.solutions).toBeUndefined()
+      expect(viewed.body.task_data.expected_outputs).toBeUndefined()
     })
   })
 
@@ -997,26 +965,9 @@ describe('DELETE /tasks/:taskId', () => {
     const tasks = [{ id: '1', name: 'A', text: '', contest_id : '1', answer_type : 'choice' as const,
       task_data: { answers: ['A'], correct_answer: 0 } }]
 
-    const tests = [
-        { 
-          id : '1',
-          task_id : '1',
-          input : '',
-          expected_output : 'hello world!'
-         },
-        { 
-          id : '2',
-          task_id : '1',
-          input : 'some input',
-          expected_output : 'nothing'
-        },
-    ]
-
     mockedGetTasks.mockResolvedValue(tasks)
     mockedDeleteTask.mockResolvedValue()
 
-    mockedGetTests.mockResolvedValue(tests)
-    mockedDeleteTest.mockResolvedValue()
 
     const res = await request(app)
       .delete('/tasks/1')
@@ -1030,7 +981,6 @@ describe('DELETE /tasks/:taskId', () => {
     expect(mockedDeleteTask).toHaveBeenCalledTimes(1)
     expect(mockedDeleteTask).toHaveBeenCalledWith('1')
     
-    expect(mockedDeleteTest).not.toHaveBeenCalled()
     expect(logger.info).toHaveBeenCalled()
   })
 
@@ -1065,305 +1015,6 @@ describe('DELETE /tasks/:taskId', () => {
   })
 })
 
-describe('GET /tasks/:taskId/tests', () => {
-
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  test('Возвращает 200 и список тестов для задачи', async () => {
-    const task = { id: '1', name: 'A', text : '', answer_type : 'text' as const, contest_id : '1',
-      task_data: { correct_answers: ['A'] } }
-    const tasks = [task]
-    const tests = [
-      { id: 't1', task_id: '1', input: '1', expected_output: '2' },
-      { id: 't2', task_id: '2', input: '3', expected_output: '4' }
-    ]
-
-    mockedGetTasks.mockResolvedValue(tasks)
-    mockedGetTests.mockResolvedValue(tests)
-
-    const res = await request(app)
-      .get('/tasks/1/tests')
-
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual([
-      { id: 't1', task_id: '1', input: '1', expected_output: '2' }
-    ])
-
-    expect(mockedGetTasks).toHaveBeenCalledTimes(1)
-    expect(mockedGetTests).toHaveBeenCalledTimes(1)
-    expect(logger.info).toHaveBeenCalled()
-  })
-
-  test('Возвращает 404 если задача не найдена', async () => {
-    mockedGetTasks.mockResolvedValue([])
-
-    const res = await request(app)
-      .get('/tasks/123/tests')
-
-    expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Task not found' })
-
-    expect(mockedGetTests).not.toHaveBeenCalled()
-    expect(logger.error).toHaveBeenCalled()
-  })
-
-  test('Возвращает 200 если тестов нет (пустой список)', async () => {
-    const task = { id: '1', name: 'A', text : '', contest_id : '1' }
-    mockedGetTasks.mockResolvedValue([task])
-    mockedGetTests.mockResolvedValue([])
-
-    const res = await request(app)
-      .get('/tasks/1/tests')
-
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual([])
-
-    expect(mockedGetTasks).toHaveBeenCalled()
-    expect(mockedGetTests).toHaveBeenCalled()
-    expect(logger.info).toHaveBeenCalled()
-  })
-})
-
-describe('POST /tasks/:taskId/tests', () => {
-  const url = (id : string) => `/tasks/${id}/tests`
-
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  test('успешное создание теста', async () => {
-    const taskId = 'task1'
-    const body = { input: '1 2', output: '3' }
-
-    mockedGetTasks.mockResolvedValue([{
-      id: taskId, 
-      contest_id: '1',
-      name: 'Task1',
-      text: 'Task1 text1'
-    }])
-    mockedCreateTest.mockResolvedValue()
-
-    const res = await request(app)
-      .post(url(taskId))
-      .send(body)
-
-    expect(res.status).toBe(201)
-    expect(res.body.task_id).toBe(taskId)
-    expect(createTest).toHaveBeenCalledTimes(1)
-  })
-
-  test('задача не найдена', async () => {
-    mockedGetTasks.mockResolvedValue([])
-
-    const res = await request(app)
-      .post(url('unknown'))
-      .send({ input: '1', output: '1' })
-
-    expect(res.status).toBe(404)
-    expect(res.body.error).toBe('Task not found')
-    expect(createTest).not.toHaveBeenCalled()
-  })
-
-  test('ошибка внутри try/catch', async () => {
-    mockedGetTasks.mockRejectedValue(new Error('DB error'))
-
-    const res = await request(app)
-      .post(url('taskX'))
-      .send({ input: 'a', output: 'b' })
-
-    expect(res.status).toBe(500)
-    expect(res.body.error).toBe('DB error')
-  })
-})
-
-describe('GET /tests/:idTest', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  test('Успешное получение теста по id', async () => {
-    const mockTest = { id: '123', task_id : '', input : '', expected_output : '' };
-    mockedGetTests.mockResolvedValue([mockTest]);
-
-    const res = await request(app).get('/tests/123');
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual(mockTest);
-
-    expect(logger.info).toHaveBeenCalledWith('GET /tests/123');
-    expect(logger.info).toHaveBeenCalledWith(
-      'GET /tests/123. Get test successful. New test: ' + JSON.stringify(mockTest)
-    );
-  });
-
-  test('Тест не найден', async () => {
-    mockedGetTests.mockResolvedValue([{
-      id: '1',
-      task_id: '',
-      input: '',
-      expected_output: ''
-    }, {
-      id: '2',
-      task_id: '',
-      input: '',
-      expected_output: ''
-    }]);
-
-    const res = await request(app).get('/tests/999');
-
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: 'Test not found' });
-
-    expect(logger.error).toHaveBeenCalledWith(
-      'GET /tests/999. Test not found'
-    );
-  });
-
-  test('Пустой массив тестов приводит к "не найден"', async () => {
-    mockedGetTests.mockResolvedValue([]);
-
-    const res = await request(app).get('/tests/555');
-
-    expect(res.status).toBe(404);
-    expect(res.body.error).toBe('Test not found');
-  });
-
-  /*
-  test('authenticateTeacher блокирует доступ при отсутствии авторизации', async () => {
-    jest.doMock('../routes/authenticate', () => {
-      return (_ : any, res : any) => res.status(401).json({ error: 'Unauthorized' });
-    });
-    const appReloaded = express()
-    app.use(express.json())
-    appReloaded.use(contestsRouter, tasksRouter, testsRouter)
-
-    const res = await request(appReloaded).get('/tests/123');
-
-    expect(res.status).toBe(401);
-    expect(res.body).toEqual({ error: 'Unauthorized' });
-  });
-  */
-
-  test('Корректность обработки некорректного формата getTests', async () => {
-    mockedGetTests.mockResolvedValue([]);
-
-    const res = await request(app).get('/tests/222');
-
-    expect(res.status).toBe(404);
-    expect(res.body.error).toBe('Test not found');
-  });
-});
-
-describe('PUT /tests/:idTest', () => {
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
-
-  test('Успешное обновление теста', async () => {
-    const existingTest = { id: '123', task_id : '1', input : '', expected_output: 'Old' };
-    const updatedPayload = { expected_output: 'New title' };
-
-    mockedGetTests.mockResolvedValue([existingTest]);
-    mockedUpdateTest.mockResolvedValue();
-
-    const res = await request(app)
-      .put('/tests/123')
-      .send(updatedPayload);
-
-    expect(res.status).toBe(200);
-    expect(res.body.expected_output).toBe('New title');
-
-    expect(mockedUpdateTest).toHaveBeenCalledTimes(1)
-    expect(mockedUpdateTest).toHaveBeenCalledWith({
-      ...existingTest,
-      expected_output: 'New title'
-    });
-  });
-
-  test('Тест не найден (404)', async () => {
-    mockedGetTests.mockResolvedValue([]);
-
-    const res = await request(app)
-      .put('/tests/999')
-      .send({ expected_output: 'x' });
-
-    expect(res.status).toBe(404);
-    expect(res.body.error).toBe('Test not found');
-  });
-
-  test('Ошибка обновления (500)', async () => {
-    const existingTest = { id: '123', input : '', task_id : '', expected_output: 'Old' };
-
-    mockedGetTests.mockResolvedValue([existingTest]);
-    mockedUpdateTest.mockRejectedValue(new Error('DB error'));
-
-    const res = await request(app)
-      .put('/tests/123')
-      .send({ expected_output: 'New' });
-
-    expect(res.status).toBe(500);
-    expect(res.body.error).toContain('DB error');
-  });
-
-
-});
-
-describe('DELETE /tests/:idTest', () => {
-
-  beforeEach(() => {
-
-    jest.clearAllMocks();
-  });
-
-  test('успешное удаление теста', async () => {
-    mockedGetTests.mockResolvedValue([
-      { id: '123', task_id : '1', input : '', expected_output: 'Demo' }
-    ]);
-
-    mockedDeleteTest.mockResolvedValue();
-
-    const res = await request(app).delete('/tests/123');
-
-    expect(res.status).toBe(204);
-    expect(res.text).toBe('');
-
-    expect(getTests).toHaveBeenCalledTimes(1);
-    expect(deleteTest).toHaveBeenCalledWith('123');
-    expect(logger.info).toHaveBeenCalled();
-  });
-
-  test('удаление несуществующего теста', async () => {
-    mockedGetTests.mockResolvedValue([
-      { id: '999', task_id : '1', input : '', expected_output: 'Other' }
-    ]);
-
-    const res = await request(app).delete('/tests/123');
-
-    expect(res.status).toBe(404);
-    expect(res.body.error).toBe('Test not found');
-
-    expect(deleteTest).not.toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalled();
-  });
-
-  test('ошибка при deleteTest', async () => {
-    mockedGetTests.mockResolvedValue([
-      { id: '123', task_id : '1', input : '', expected_output: 'Demo' }
-    ]);
-
-    mockedDeleteTest.mockRejectedValue(new Error('DB failure'));
-
-    const res = await request(app).delete('/tests/123');
-
-    expect(res.status).toBe(500);
-    expect(res.body.error).toBe('DB failure');
-
-    expect(logger.error).toHaveBeenCalled();
-  });
-});
-
 })
 
 test.each([
@@ -1374,4 +1025,122 @@ test.each([
   jest.mocked(verifyToken).mockResolvedValue(claims)
   const response = await request(app).get('/authoring/access').set('Authorization', 'Bearer test-token')
   expect(response.status).toBe(status)
+})
+
+
+describe('Reference answers', () => {
+  const token = process.env.INTERNAL_SERVICE_TOKEN
+  const data = { tests: ['', '2'], solutions: { python3: 'print(1)' }, previewTests: [] }
+  const task = { name: 'Code', text: 'Question', answer_type: 'code' as const, task_data: data }
+  const stored = { ...task, id: 'code', contest_id: '1',
+    task_data: { ...data, expected_outputs: ['1', '1'] } }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only'
+    mockedGetContests.mockResolvedValue([{ id: '1', title: 'Contest', canWrite: [], is_active: true }])
+    mockedGetTasks.mockResolvedValue([stored])
+    mockedCreateTask.mockResolvedValue()
+    mockedUpdateTask.mockResolvedValue()
+    jest.spyOn(global, 'fetch').mockResolvedValue(Response.json({ expected_outputs: ['1', '1'] }))
+  })
+  afterEach(() => {
+    jest.mocked(global.fetch).mockRestore()
+    if (token === undefined) delete process.env.INTERNAL_SERVICE_TOKEN
+    else process.env.INTERNAL_SERVICE_TOKEN = token
+  })
+
+  test('stores computed answers atomically and ignores supplied answers', async () => {
+    const response = await request(app).post('/contests/1/tasks')
+      .send({ ...task, task_data: { ...data, expected_outputs: ['fake', 'fake'] } })
+    expect(response.status).toBe(201)
+    expect(response.body.task_data).toEqual(data)
+    expect(global.fetch).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({
+      headers: expect.objectContaining({ 'X-Internal-Token': 'test-only' }),
+      body: JSON.stringify({ tests: data.tests, solutions: data.solutions }),
+    }))
+    expect(mockedCreateTask).toHaveBeenCalledWith(expect.objectContaining({ task_data: stored.task_data }))
+  })
+
+  test('keeps examples private and checks against all cached answers without rerunning the reference', async () => {
+    const student = await request(app).get('/tasks/code')
+    expect(student.body.task_data).toEqual({ previewTests: [] })
+    expect((await request(app).get('/internal/tasks/code')).status).toBe(401)
+    const check = await request(app).get('/internal/tasks/code').set('X-Internal-Token', 'test-only')
+    expect(check.body.task_data).toEqual({ tests: [
+      { input: '', output: '1' }, { input: '2', output: '1' },
+    ] })
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  test('retains the cache for metadata and preview changes', async () => {
+    const previewTests = [{ output: 'Independent example' }]
+    const response = await request(app).put('/tasks/code').send({
+      name: 'New', task_data: { previewTests, expected_outputs: ['fake', 'fake'] },
+    })
+    expect(response.status).toBe(200)
+    expect(mockedUpdateTask).toHaveBeenLastCalledWith({ ...stored, name: 'New',
+      task_data: { ...stored.task_data, previewTests } })
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  test('allows manual pairs only for legacy records and supports a one-way upgrade', async () => {
+    const manual = { tests: [{ output: '' }, { input: 'x', output: 'y' }], previewTests: [{ output: 'sample' }] }
+    const created = await request(app).post('/contests/1/tasks').send({ ...task, task_data: manual })
+    expect(created.status).toBe(400)
+    expect(created.body.error).toContain('эталон')
+    expect(mockedCreateTask).not.toHaveBeenCalled()
+    const downgrade = await request(app).put('/tasks/code').send({ task_data: manual })
+    expect(downgrade.status).toBe(400)
+    expect(mockedUpdateTask).not.toHaveBeenCalled()
+    mockedGetTasks.mockResolvedValue([{ ...stored, task_data: manual }])
+    const updated = await request(app).put('/tasks/code').send({ task_data: manual })
+    expect(updated.status).toBe(200)
+    expect(mockedUpdateTask).toHaveBeenCalledWith({ ...stored, task_data: manual })
+    expect((await request(app).get('/tasks/code')).body.task_data).toEqual({ previewTests: manual.previewTests })
+    const internal = await request(app).get('/internal/tasks/code').set('X-Internal-Token', 'test-only')
+    expect(internal.body.task_data).toEqual({ tests: manual.tests })
+    expect(global.fetch).not.toHaveBeenCalled()
+    const back = await request(app).put('/tasks/code').send({ task_data: data })
+    expect(back.status).toBe(200)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  test.each([{ tests: ['2', ''] }, { solutions: { python3: 'print(2)' } }, { time_limit_ms: 500 }])(
+    'refreshes stale cache for %j', async patch => {
+      jest.mocked(global.fetch).mockResolvedValueOnce(Response.json({ expected_outputs: ['2', '2'] }))
+      const response = await request(app).put('/tasks/code').send({ task_data: patch })
+      expect(response.status).toBe(200)
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+      expect(mockedUpdateTask).toHaveBeenCalledWith({ ...stored, task_data: {
+        ...data, ...patch, expected_outputs: ['2', '2'],
+      } })
+    })
+
+  test.each([{ tests: [] }, { tests: [{ input: '', expected_output: 'x' }] }, { solutions: {} },
+    { solutions: { unknown: 'x' } }, { solutions: { riscv: '  ' } }, { previewTests: [{ input: 'missing output' }] },
+    { tests: [{ output: 'mixed with solutions' }] }, { tests: ['x', { output: 'y' }] }])(
+    'rejects invalid data %j before execution', async patch => {
+      const response = await request(app).post('/contests/1/tasks').send({ ...task, task_data: { ...data, ...patch } })
+      expect(response.status).toBe(400)
+      expect(mockedCreateTask).not.toHaveBeenCalled()
+      expect(global.fetch).not.toHaveBeenCalled()
+    })
+
+  test('rejects incomplete or failed execution without replacing the previous document', async () => {
+    jest.mocked(global.fetch).mockResolvedValueOnce(Response.json({ expected_outputs: [] }))
+      .mockResolvedValueOnce(Response.json({ error: 'Ошибка эталона' }, { status: 422 }))
+    for (const status of [502, 422]) {
+      const response = await request(app).put('/tasks/code').send({ task_data: { tests: ['new'] } })
+      expect(response.status).toBe(status)
+    }
+    expect(mockedUpdateTask).not.toHaveBeenCalled()
+  })
+
+  test('rejects missing cache before a student check', async () => {
+    mockedGetTasks.mockResolvedValue([{ ...stored, task_data: data }])
+    const check = await request(app).get('/internal/tasks/code').set('X-Internal-Token', 'test-only')
+    expect(check.status).toBe(409)
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
 })

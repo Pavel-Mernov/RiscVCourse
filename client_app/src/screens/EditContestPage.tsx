@@ -505,7 +505,10 @@ export default () => {
                                     ...(answer_type ? { answer_type, task_data } : { answer_type: null }),
                                 }),
                             })
-                            if (!response.ok) throw new Error(`Не удалось сохранить задачу «${task.name}».`)
+                            if (!response.ok) {
+                                const result = await response.json().catch(() => null)
+                                throw new Error(`Не удалось сохранить задачу «${task.name}». ${result?.error ?? ''}`)
+                            }
                         }
                         const saved: GeneratedTask[] = []
                         try {

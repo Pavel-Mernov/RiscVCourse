@@ -5,6 +5,7 @@
   "main": "api.jn",
   "scripts": {
     "start": "junode api.jn",
+    "test": "node reference.test.cjs",
     "check": "junode --build api.jn -o /tmp/check-service.js"
   },
   "keywords": [],

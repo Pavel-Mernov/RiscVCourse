@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { redirectToLogin } from '../loginUrl'
 import { readAiAttachment } from './readAiAttachment'
-import type { Contest, Task, Test } from '../types/types'
+import type { Contest, Task, CodeTests } from '../types/types'
 
 // Includes the access check and the gateway's 165 s generation deadline.
 const authoringTimeoutMs = 180_000
@@ -31,7 +31,7 @@ async function requestDraft(token: string, body: unknown) {
 }
 
 export type GeneratedTask = Omit<Task, 'task_data'> & {
-    task_data?: NonNullable<Task['task_data']> & { tests?: Test[] }
+    task_data?: NonNullable<Task['task_data']> & { tests?: CodeTests }
 }
 export type GeneratedContest = Contest & { tasks?: GeneratedTask[] }
 export type AiDraft = GeneratedTask | GeneratedContest

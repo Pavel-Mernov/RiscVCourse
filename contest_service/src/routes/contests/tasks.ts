@@ -8,7 +8,8 @@ import { getTasks, createTask, updateTask, deleteTask } from '../../mongo/tasks'
 import { authenticateTeacher } from '../authenticate'
 import logger from '../../logger/logger'
 import { authenticateInternal } from '../internal'
-import { getTests } from '../../mongo/tests'
+import { templateSolution } from '../../riscvReferences'
+import { cachedTests, forEditor, isPairs, prepareCode, ReferenceError } from '../../reference'
 
 const router = Router()
 const validTopic = (value: unknown) => value === undefined || value === '' ||
@@ -21,10 +22,13 @@ type LegacyTaskInput = Partial<Omit<TaskCreate, 'answer_type'>> & {
   learning_topic?: string
   answer_type?: string | null
   task_data?: unknown
+  reference_template?: string
 }
 
 function normalizeTaskInput(input: LegacyTaskInput) {
   const normalized = { ...input } as Record<string, unknown>
+  delete normalized.reference_template
+  delete normalized._id
   if (input.answer_type === undefined || input.answer_type === null || input.answer_type === 'theory') {
     delete normalized.answer_type
     delete normalized.task_data
@@ -90,7 +94,7 @@ async function canViewContest(contest: Contest, req: Request, res: Response) {
   return false
 }
 
-async function toViewTask(task: Task) {
+function toViewTask(task: Task) {
   const { id, contest_id, name, number_in_contest, text, answer_type } = task
   const task_data = 'task_data' in task ? task.task_data : undefined
   const view = { id, contest_id, name, number_in_contest, text, answer_type }
@@ -105,23 +109,22 @@ async function toViewTask(task: Task) {
   }
   if (answer_type === 'text') return { ...view, task_data: scoring }
   if (answer_type === 'code' && !('answers' in task_data) && !('correct_answers' in task_data)) {
-    const { time_limit_ms, memory_limit_kb, tests_shown, languages, input_data_format, output_data_format } = task_data
-    const examples = (await getTests(id)).slice(0, Math.max(0, tests_shown ?? 3))
-      .map(({ input, expected_output }) => ({ input, expected_output }))
-    return { ...view, task_data: { ...scoring, time_limit_ms, memory_limit_kb, languages, input_data_format, output_data_format, tests_shown, tests: examples } }
+    const { time_limit_ms, memory_limit_kb, previewTests, languages, input_data_format, output_data_format } = task_data
+    return { ...view, task_data: { ...scoring, time_limit_ms, memory_limit_kb, languages, input_data_format, output_data_format,
+      previewTests: previewTests?.map(({ input, output }) => ({ input, output })) ?? [] } }
   }
   return view
 }
 
 router.get('/internal/tasks/:taskId', authenticateInternal, async (req, res) => {
   try {
-    const task = (await getTasks()).find(item => item.id === req.params.taskId)
+    const task = (await getTasks(req.params.taskId)).find(item => item.id === req.params.taskId)
     if (!task) return res.status(404).json({ error: 'Task not found' })
-    const tests = task.answer_type === 'code'
-      ? (await getTests()).filter(test => test.task_id === task.id)
-      : undefined
-    const taskData = 'task_data' in task ? task.task_data : undefined
-    res.status(200).json(tests ? { ...task, task_data: { ...taskData, tests } } : task)
+    if (task.answer_type !== 'code') return res.json(task)
+    const tests = cachedTests(task.task_data)
+    if (!tests.length) return res.status(409).json({ error: 'Нет ответов для проверки. Сохраните задачу с эталоном.' })
+    const { points, time_limit_ms, languages } = task.task_data
+    res.json({ ...task, task_data: { points, time_limit_ms, languages, tests } })
   } catch (error) {
     logger.error(`GET /internal/tasks/${req.params.taskId}. ${(error as Error).message}`)
     res.status(500).json({ error: 'Failed to read task' })
@@ -183,10 +186,6 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
 
   const body = req.body as LegacyTaskInput
 
-  const requestWithBody = requestString + '. Body: ' + JSON.stringify(body)
-
-  logger.info(requestWithBody)
-
   if (!body.name || body.name.trim() == '') {
     const error = 'Task name cannot be empty'
 
@@ -222,16 +221,29 @@ router.post('/contests/:contestId/tasks', authenticateTeacher, async (req, res) 
   if (!validTopic(body.learning_topic)) return res.status(400).json({ error: 'Invalid learning topic' })
   const task = { ...normalizeTaskInput(body), id: uuid(), contest_id: contestId } as Task
 
-  await createTask(task)
-
-  logger.info(requestWithBody + '. Addition successful')
-  res.status(201).json(task)
+  try {
+    if (task.answer_type === 'code') {
+      const source = body.reference_template && templateSolution(body.reference_template)
+      const inputs = task.task_data?.tests
+      if (source && Array.isArray(inputs) && inputs.every(value => typeof value === 'string') &&
+          !Object.keys(task.task_data.solutions ?? {}).length)
+        task.task_data = { ...task.task_data, tests: inputs, solutions: { riscv: source } }
+      task.task_data = await prepareCode(task.task_data)
+    }
+    await createTask(task)
+    logger.info(requestString + '. Addition successful')
+    res.status(201).json(forEditor(task))
+  } catch (err) {
+    if (err instanceof ReferenceError) return res.status(err.status).json({ error: err.message })
+    logger.error(requestString + '. Failed to create task')
+    res.status(500).json({ error: 'Failed to create task' })
+  }
 })
 
 
 router.get('/tasks/:taskId', async (req, res) => {
   try {
-    const task = (await getTasks()).find(item => item.id === req.params.taskId)
+    const task = (await getTasks(req.params.taskId)).find(item => item.id === req.params.taskId)
     if (!task) {
       logger.error('Task not found')
       return res.status(404).json({ error: 'Task not found' })
@@ -241,7 +253,7 @@ router.get('/tasks/:taskId', async (req, res) => {
     if (!(await canViewContest(contest, req, res))) return
 
     logger.info('GET task for viewing')
-    res.json(await toViewTask(task))
+    res.json(toViewTask(task))
   } catch (error) {
     logger.error(`GET task: ${(error as Error).message}`)
     res.status(500).json({ error: 'Failed to read task' })
@@ -251,7 +263,7 @@ router.get('/tasks/:taskId', async (req, res) => {
 router.get('/tasks/:taskId/teacher', authenticateTeacher, async (req, res) => {
   res.set('Cache-Control', 'private, no-store')
   try {
-    const task = (await getTasks()).find(item => item.id === req.params.taskId)
+    const task = (await getTasks(req.params.taskId)).find(item => item.id === req.params.taskId)
     if (!task) return res.status(404).json({ error: 'Task not found' })
     const contest = (await getContests()).find(item => item.id === task.contest_id)
     if (contest?.paid_access && !(await canViewContest(contest, req, res))) return
@@ -259,10 +271,7 @@ router.get('/tasks/:taskId/teacher', authenticateTeacher, async (req, res) => {
       String(res.locals.teacherEmail ?? '').trim().toLowerCase())) {
       return res.status(403).json({ error: 'Course editor permission required' })
     }
-    if (task.answer_type !== 'code') return res.json(task)
-    const tests = (await getTests(task.id)).map(({ id, input, expected_output }) => ({ id, input, expected_output }))
-    const taskData = 'task_data' in task ? task.task_data : undefined
-    res.json({ ...task, task_data: { ...taskData, tests } })
+    res.json(forEditor(task))
   } catch (error) {
     logger.error(`GET task for editing: ${(error as Error).message}`)
     res.status(500).json({ error: 'Failed to read task' })
@@ -276,10 +285,8 @@ router.put('/tasks/:taskId', authenticateTeacher, async (req, res) => {
   const requestString = `PUT /tasks/${taskId}`
   logger.info(requestString)
 
-  const tasks = await getTasks()
-
-  const task = tasks.find(t => t.id === taskId)
-  if (!task) {
+  const previous = (await getTasks(taskId)).find(t => t.id === taskId)
+  if (!previous) {
     const error = 'Task not found'
 
     logger.error(requestString + '. ' + error)
@@ -298,26 +305,37 @@ router.put('/tasks/:taskId', authenticateTeacher, async (req, res) => {
 
   if (!validTopic(req.body.learning_topic)) return res.status(400).json({ error: 'Invalid learning topic' })
   const input = req.body as LegacyTaskInput
-  const normalized = normalizeTaskInput(input)
+  if (input.answer_type != null && !['code', 'choice', 'multichoice', 'text', 'theory'].includes(input.answer_type))
+    return res.status(400).json({ error: 'Invalid answer type' })
+  const normalized = normalizeTaskInput(input.answer_type === undefined
+    ? { ...input, answer_type: previous.answer_type ?? null } : input)
   const changingToTheory = Object.prototype.hasOwnProperty.call(input, 'answer_type') &&
     (input.answer_type === undefined || input.answer_type === null || input.answer_type === 'theory')
-  Object.assign(task, normalized, { id: taskId, contest_id: task.contest_id })
+  if (!changingToTheory && normalized.answer_type !== previous.answer_type && !input.task_data)
+    return res.status(400).json({ error: 'Укажите данные для нового типа задачи.' })
+  if (normalized.answer_type === 'code' && input.task_data !== undefined &&
+      (!input.task_data || typeof input.task_data !== 'object' || Array.isArray(input.task_data)))
+    return res.status(400).json({ error: 'Некорректные данные задачи.' })
+  const task = { ...previous, ...normalized, id: taskId, contest_id: previous.contest_id } as Task
   if (changingToTheory) {
     delete (task as Partial<Task>).answer_type
     delete (task as Partial<Task> & { task_data?: unknown }).task_data
   }
 
   try {
-    await updateTask(task)
-
-    res.status(200).json(task)
+    if (task.answer_type === 'code') {
+      const old = previous.answer_type === 'code' ? previous.task_data : undefined
+      const patch = task.task_data
+      const data = old && input.task_data !== undefined ? { ...old, ...patch } : patch
+      if (isPairs(patch?.tests) && patch.solutions === undefined) delete data.solutions
+      task.task_data = await prepareCode(data, old)
     }
-  catch (err : any) {
-    const error = (err as Error).message
-    const errorString = `${error}. updated task:${JSON.stringify(task)}`
-
-    logger.error(`${requestString}. ${errorString}`)
-    res.status(500).json({ error });
+    await updateTask(task)
+    res.status(200).json(forEditor(task))
+  } catch (err) {
+    if (err instanceof ReferenceError) return res.status(err.status).json({ error: err.message })
+    logger.error(requestString + '. Failed to update task')
+    res.status(500).json({ error: 'Update failed' })
   }
 })
 
@@ -351,7 +369,5 @@ router.delete('/tasks/:taskId', authenticateTeacher, async (req, res) => {
     res.status(500).json({ error })
   }
 })
-
-// Получить тесты задачи
 
 export default router

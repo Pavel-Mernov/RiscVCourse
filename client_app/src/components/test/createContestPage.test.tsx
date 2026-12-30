@@ -141,7 +141,6 @@ it('loads an unpublished paid RISC-V course and saves its lessons and exercise c
     posts.push({ url, body })
     if (url.endsWith('/contests')) return Response.json({ id: 'memory-course' }, { status: 201 })
     if (url.endsWith('/tasks')) return Response.json({ id: `step-${body.number_in_contest}` }, { status: 201 })
-    if (url.endsWith('/tests')) return Response.json({}, { status: 201 })
     throw new Error(`Unexpected request: ${url}`)
   })
   vi.stubGlobal('fetch', request)
@@ -161,6 +160,8 @@ it('loads an unpublished paid RISC-V course and saves its lessons and exercise c
   })
   expect(posts.filter(({ url }) => url.endsWith('/tasks')).map(({ body }) => body.answer_type))
     .toEqual([undefined, 'code', undefined, 'code'])
-  expect(posts.filter(({ url }) => url.endsWith('/tests'))).toHaveLength(6)
-  expect(posts).toContainEqual({ url: 'https://contest.example/tasks/step-2/tests', body: { input: '0\n', expected_output: '0' } })
+  expect(posts.filter(({ url }) => url.endsWith('/tests'))).toHaveLength(0)
+  expect(posts[2].body).toMatchObject({
+    reference_template: 'memory-2', task_data: { tests: ['3\n4\n-2\n5\n', '0\n', '4\n-1\n-1\n-1\n-1\n'] },
+  })
 })

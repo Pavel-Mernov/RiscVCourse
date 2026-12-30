@@ -1,8 +1,9 @@
+import { useState } from "react"
 import CloseIcon from "@mui/icons-material/Close"
 import { Box, TextField, IconButton, Button, Stack, FormControl, InputLabel, ListItemText, MenuItem, Select } from "@mui/material";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
 import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
-import type { CodeData, Test } from "../types/types";
+import { manualTests, type Test, type CodeTests, type CodeData } from "../types/types";
 import { codeLanguages } from "./codeLanguages";
 
 
@@ -11,52 +12,59 @@ interface Props {
   taskData: CodeData;
   enableSetPointsAndAttempts : boolean;
   setData: (data: CodeData) => void;
-  tests : Test[];
-  setTests : (tests : Test[]) => void;
-  deleteTest ?: (test : Test) => void;
+  allowManual?: boolean
+  tests: CodeTests;
+  setTests : (tests: CodeTests) => void;
 }
 
-const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAndAttempts, tests, setTests, deleteTest }) => {
-    const languages = taskData.languages ?? [];
-  
+function PairFields({ pair, label, update, remove }: {
+  pair: Test
+  label: string
+  update: (value: Test) => void
+  remove: () => void
+}) {
+  return (
+    <Stack direction="row" spacing={1} alignItems="center">
+      <TextField multiline fullWidth minRows={2} label={`Ввод · ${label}`} value={pair.input ?? ''}
+        onChange={event => update({ ...pair, input: event.target.value })} />
+      <TextField multiline fullWidth minRows={2} label={`Вывод · ${label}`} value={pair.output}
+        onChange={event => update({ ...pair, output: event.target.value })} />
+      <IconButton aria-label={`Удалить ${label}`} onClick={remove}><CloseIcon /></IconButton>
+    </Stack>
+  )
+}
 
-    const handleTestChange = (index: number, output : string, input ?: string) => {
-        const updated = [...tests];
-        updated[index] = { id : updated[index].id, input, expected_output : output };
-
-        setTests(updated);
-    };
-
-    const handleDelete = (index: number) => {
-        const testToDelete = tests[index]
-
-        if (testToDelete.id && deleteTest) {
-            deleteTest(testToDelete)
-        }
-
-        const updated = tests.filter((_, i) => i !== index);
-
-        setTests(updated);
-    };
-
-  const addTest = () => {
-    const updated : Test[] = [
-      ...tests,
-      {
-        input : '',
-        expected_output: ""
-      }
-    ]
-
-    setTests(updated)
-  };
+const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAndAttempts, tests, setTests, allowManual = false }) => {
+  const examples = taskData.previewTests ?? []
+  const setExamples = (previewTests: Test[]) => setData({ ...taskData, previewTests })
+  const [manualWhenEmpty, setManualWhenEmpty] = useState(manualTests(tests))
+  const [savedPairs, setSavedPairs] = useState<Test[]>([])
+  const manual = allowManual && (tests.length ? manualTests(tests) : manualWhenEmpty)
+  const switchMode = (next: boolean) => {
+    setManualWhenEmpty(next)
+    if (manualTests(tests)) {
+      setSavedPairs(tests)
+      setTests(tests.map(pair => pair.input ?? ''))
+    } else {
+      setTests(tests.map((input, index) => savedPairs[index]?.input === input
+        ? savedPairs[index] : { input, output: '' }))
+    }
+  }
+  const languages = taskData.languages ?? []
+  const solutions = taskData.solutions ?? {}
+  const [selection, setSelection] = useState<string>()
+  const language = (selection && (!languages.length || languages.includes(selection) || solutions[selection]) ? selection : undefined) ?? Object.keys(solutions)[0] ?? languages[0] ?? 'riscv'
+  const updateSolution = (code: string) => {
+    const next = { ...solutions }
+    if (code) next[language] = code
+    else delete next[language]
+    setData({ ...taskData, solutions: next })
+  }
 
   const handlePositiveInt = (field: keyof CodeData, value: string) => {
     const num = value.replace(/[^0-9]/g, "");
 
-    if (num) {
-        setData({ ...taskData, [field]: num ? Number(num) : undefined });
-    }
+    setData({ ...taskData, [field]: num ? Number(num) : undefined });
   };
 
   return (
@@ -121,80 +129,65 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
         
       />
 
-      {tests.map(({ input, expected_output }, index) => (
-        <Box
-          key={index}
-          display="flex"
-          flexDirection="column"
-          border="1px solid #ccc"
-          padding='20px'
-          
-          borderRadius={1}
-          gap={1}
-          width='60%'
-        >
+      <Box component="h3" sx={{ m: 0, fontSize: '1rem' }}>Примеры для студентов</Box>
+      {examples.map((pair, index) => (
+        <PairFields key={index} label={`пример №${index + 1}`} pair={pair}
+          update={value => setExamples(examples.map((item, i) => i === index ? value : item))}
+          remove={() => setExamples(examples.filter((_, i) => i !== index))} />
+      ))}
+      <Button variant="outlined" sx={{ alignSelf: 'start' }}
+        onClick={() => setExamples([...examples, { input: '', output: '' }])}>Добавить пример</Button>
 
-          <Box 
-            display="flex" 
-            alignItems="center"
-            width='100%'
-            >
-            
-            <Stack spacing='10px' width='100%'>
-                <TextField
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    label="Введите входные данные"
-                    value={input ?? ''}
-                    onChange={(e) => handleTestChange(index, expected_output,  e.target.value)}
-                />   
-                <TextField
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    label="Введите правильный ответ"
-                    value={expected_output}
-                    onChange={(e) => handleTestChange(index, e.target.value, input)}
-                />                
-            </Stack>
-
-            <IconButton onClick={() => handleDelete(index)}>
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </Box>
+      <Box component="h3" sx={{ m: 0, fontSize: '1rem' }}>Скрытые тесты для проверки</Box>
+      {allowManual && <TextField select label="Как получить ответы" value={manual ? 'manual' : 'reference'}
+        onChange={event => switchMode(event.target.value === 'manual')}
+        helperText="Примеры из условия не участвуют в проверке. Добавьте сюда все проверочные тесты.">
+        <MenuItem value="reference">Вычислить по эталонному решению</MenuItem>
+        <MenuItem value="manual">Ввести готовые ответы</MenuItem>
+      </TextField>}
+      {!manual && <>
+      <TextField select label="Язык эталонного решения" value={language}
+        onChange={event => setSelection(event.target.value)}>
+        {codeLanguages.filter(({ id }) => !languages.length || languages.includes(id) || solutions[id])
+          .map(({ id, label }) => (
+          <MenuItem key={id} value={id}>{label}{solutions[id] ? ' ✓' : ''}</MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        label="Эталонное решение"
+        multiline minRows={6} maxRows={20}
+        value={solutions[language] ?? ''}
+        onChange={event => updateSolution(event.target.value)}
+        inputProps={{ spellCheck: false, style: { fontFamily: 'monospace' } }}
+        helperText="При сохранении мы запустим эталон на всех тестах и сохраним ответы. Достаточно одного решения. Если их несколько, ответы должны совпадать."
+      />
+      </>}
+      {manualTests(tests) ? tests.map((pair, index) => (
+        <PairFields key={index} label={`тест №${index + 1}`} pair={pair}
+          update={value => setTests(tests.map((item, i) => i === index ? value : item))}
+          remove={() => setTests(tests.filter((_, i) => i !== index))} />
+      )) : tests.map((input, index) => (
+        <Stack direction="row" spacing={1} alignItems="center" key={index}>
+          <TextField
+            fullWidth multiline minRows={2}
+            label={`Входные данные теста №${index + 1}`}
+            value={input}
+            onChange={event => setTests(tests.map((value, i) => i === index ? event.target.value : value))}
+          />
+          <IconButton aria-label={`Удалить тест №${index + 1}`}
+            onClick={() => setTests(tests.filter((_, i) => i !== index))}>
+            <CloseIcon />
+          </IconButton>
+        </Stack>
       ))}
 
-      <Button 
-        variant="contained" 
-
-        onClick={addTest}
-        sx={{
-                    maxWidth : '30%',
-                    
-                    paddingTop : '10px',
-                    paddingBottom : '10px',
-                    paddingLeft : '25px',
-                    paddingRight : '25px',
-                    borderRadius : '10px',
-                    backgroundColor: 'var(--teal)',
-                    '&:hover': { backgroundColor: 'var(--teal-hover)' },
-                    fontSize : '18px',
-                    color: '#fff'
-                }}
-        >
-        <span className="add-answer-label">Добавить тест</span>
+      <Button variant="contained" sx={{ alignSelf: 'start' }}
+        onClick={() => {
+          if (manualTests(tests)) setTests([...tests, { input: '', output: '' }])
+          else setTests(manual ? [{ input: '', output: '' }] : [...tests, ''])
+        }}>
+        Добавить тест
       </Button>
-
-    
-    <TextField
-        label="Показывать тестов"
-        value={taskData.tests_shown ?? ""}
-        onChange={(e) => handlePositiveInt('tests_shown', e.target.value)}
-        inputProps={{ inputMode: "numeric" }}
-    />
-    
 
     { enableSetPointsAndAttempts &&
       <TextField

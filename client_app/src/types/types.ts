@@ -59,12 +59,14 @@ export interface MultichoiceAnswers {
 }
 
 export interface CodeData {
+  tests?: CodeTests
+  solutions?: Record<string, string>
   languages?: string[]
   time_limit_ms?: number
   memory_limit_kb?: number
   points?: number
   attempts?: number
-  tests_shown?: number
+  previewTests?: Test[]
   input_data_format ?: string
   output_data_format ?: string
 }
@@ -91,7 +93,33 @@ export interface TaskCreate {
 export type Task = TaskCreate & { id : string }
 
 export interface Test {
-    id ?: string
-    input ?: string
-    expected_output : string
+  input?: string
+  output: string
+}
+
+export type CodeTests = string[] | Test[]
+
+export function manualTests(tests: CodeTests): tests is Test[] {
+  return tests.length > 0 && typeof tests[0] !== 'string'
+}
+
+// Older local drafts used expected_output for ready-made answers.
+export function referenceInputs(tests: CodeTests): string[] {
+  return manualTests(tests) ? tests.map(pair => pair.input ?? '') : tests
+}
+
+export function draftTests(tests: CodeTests): CodeTests {
+  if (!manualTests(tests)) return tests
+  return tests.map((test: Test & { expected_output?: string }) => ({
+    input: test.input ?? '', output: test.output ?? test.expected_output ?? '',
+  }))
+}
+
+export function codePayload(data: CodeData & { tests_shown?: number }, tests: CodeTests): CodeData {
+  const { solutions, tests_shown, ...fields } = data
+  if (manualTests(tests)) {
+    const previewTests = fields.previewTests ?? (tests_shown !== undefined ? tests.slice(0, tests_shown) : [])
+    return { ...fields, tests, previewTests }
+  }
+  return { ...fields, tests, solutions }
 }

@@ -1,3 +1,4 @@
+const { timingSafeEqual } = require('node:crypto')
 const http = require('node:http')
 const { compileGrpc, callGrpc } = require('./compilerGrpc')
 const defaultCheckTimeout = 25_000
@@ -19,13 +20,13 @@ const codeLanguages = new Set(['riscv', 'asm', 'python3', 'js', 'ts', 'jn', 'jav
 const env = process.env
 const maxBodyBytes = 12 * 1024
 
-function readBody(req) {
+function readBody(req, limit = maxBodyBytes) {
   return new Promise((resolve, reject) => {
     const chunks = []
     let size = 0
     req.on('data', chunk => {
       size += chunk.length
-      if (size > maxBodyBytes) {
+      if (size > limit) {
         reject(Object.assign(new Error('Request body is too large'), { status: 413 }))
         req.destroy()
         return
@@ -60,19 +61,30 @@ async function startServer(handler) {
     }
     try {
       const url = new URL(req.url, 'http://check-service')
+      const reference = req.method === 'POST' && url.pathname === '/internal/reference'
+      if (reference) {
+        const expected = Buffer.from(env.INTERNAL_SERVICE_TOKEN || '')
+        const actual = Buffer.from(req.headers['x-internal-token'] || '')
+        if (!expected.length || expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+          res.writeHead(401).end()
+          return
+        }
+      }
       const request = {
         method: req.method,
         path: url.pathname,
         query: Object.fromEntries(url.searchParams),
         headers: req.headers,
-        body: req.method === 'POST' ? await readBody(req) : {},
+        body: req.method === 'POST' ? await readBody(req, reference ? 1024 * 1024 : maxBodyBytes) : {},
       }
-      const result = await handler(request)
+      const result = reference
+        ? { body: await referenceOutputs(request.body) }
+        : await handler(request)
       res.writeHead(result.status || 200, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify(result.body ?? {}))
     } catch (error) {
       const status = Number(error?.status) || 500
-      console.error(error)
+      if (status >= 500) console.error(error.message)
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ error: status === 500 ? 'Internal check service error' : error.message }))
     }
@@ -80,6 +92,7 @@ async function startServer(handler) {
   server.listen(Number(env.PORT || 3006), '0.0.0.0', () => {
     console.log(`Check Service running on port ${env.PORT || 3006}`)
   })
+  return server
 }
 
 async function requestJson(url, options = {}) {
@@ -141,7 +154,7 @@ function runnerUrl(language) {
   }
 }
 
-async function checkWithRunner(language, code, tests, timeout) {
+async function checkWithRunner(language, code, tests, timeout, collect) {
   if (!Array.isArray(tests) || tests.length === 0)
     throw Object.assign(new Error('Для задачи не настроены тесты'), { status: 500 })
   if (typeof code !== 'string' || !code.trim())
@@ -185,13 +198,55 @@ async function checkWithRunner(language, code, tests, timeout) {
       })
       if (result.timedOut) return 'TL'
       if (result.error?.length) return 'RE'
-      if (String(result.output).trim() !== String(test.expected_output).trim()) return 'WA'
+      if (collect) collect(result.output)
+      else if (String(result.output).trim() !== String(test.output).trim()) return 'WA'
     }
     return 'OK'
   } catch (cause) {
+    if (cause.status === 422) throw cause
     const status = cause.code === 4 ? 504 : 502
     throw Object.assign(new Error(status === 504 ? `Время проверки ${label} истекло` : `Исполнитель ${label} недоступен`, { cause }), { status })
   }
+}
+
+// Use the same compiler, time limits and output comparison as student checks.
+async function referenceOutputs({ tests, solutions, time_limit_ms } = {}, runtime = module.exports) {
+  const fail = message => { throw Object.assign(new Error(message), { status: 422 }) }
+  if (!Array.isArray(tests) || !tests.length || tests.some(input => typeof input !== 'string'))
+    fail('Добавьте входные данные тестов')
+  if (!solutions || typeof solutions !== 'object' || !Object.keys(solutions).length)
+    fail('Добавьте эталонное решение')
+  const timeout = runtime.timeoutFor(time_limit_ms)
+  let expected
+  for (const [language, code] of Object.entries(solutions)) {
+    if (!codeLanguages.has(language) || typeof code !== 'string' || !code.trim())
+      fail('Некорректное эталонное решение')
+    if (runtime.isCompileOnly(language)) fail('Для ' + language + ' не настроено выполнение программ')
+    const outputs = []
+    let size = 0
+    const collect = output => {
+      if (typeof output !== 'string') fail('Исполнитель не вернул результат')
+      size += Buffer.byteLength(output)
+      if (size > 1024 * 1024) fail('Общий размер ответов превышает 1 МБ')
+      if (expected && output.trim() !== expected[outputs.length].trim())
+        fail('Ответ эталона ' + language + ' отличается на тесте №' + (outputs.length + 1))
+      outputs.push(output)
+    }
+    if (runtime.hasRunner(language)) {
+      const verdict = await runtime.checkWithRunner(language, code, tests.map(input => ({ input })), timeout, collect)
+      if (verdict !== 'OK') fail('Эталон ' + language + ', тест №' + (outputs.length + 1) + ' — ' + verdict)
+    } else {
+      const deadline = runtime.checkDeadline(timeout)
+      for (const input of tests) {
+        const result = await runtime.compileCode(runtime.compilerUrl(language), { language, code, input, timeout, deadline })
+        if (result.error?.trim()) fail('Ошибка эталона ' + language + ' на тесте №' + (outputs.length + 1) + ' — ' + result.error.slice(0, 500))
+        collect(result.output)
+      }
+    }
+    if (outputs.length !== tests.length) fail('Получены ответы не на все тесты')
+    expected ??= outputs
+  }
+  return { expected_outputs: expected }
 }
 
 async function callCompiler(url, request) {
@@ -242,6 +297,7 @@ async function callCompiler(url, request) {
 
 module.exports = {
   startServer,
+  referenceOutputs,
   requestJson,
   compileCode,
   compileArtifact,

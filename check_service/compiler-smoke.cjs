@@ -71,8 +71,8 @@ console.log((a + b).toString())`,
 }
 
 const tests = [
-  { input: '1\n0\n', expected_output: '1' },
-  { input: '2\n-3\n', expected_output: '-1' },
+  { input: '1\n0\n', output: '1' },
+  { input: '2\n-3\n', output: '-1' },
 ]
 
 function describe(error) {
@@ -92,8 +92,8 @@ async function check(language, code) {
   for (const test of tests) {
     const result = await host.compileCode(url, { code, language, input: test.input, timeout: 3000 })
     if (result.error) return { verdict: 'RE', error: result.error }
-    if (result.output.trim() !== test.expected_output) {
-      return { verdict: 'WA', expected: test.expected_output, output: result.output }
+    if (result.output.trim() !== test.output) {
+      return { verdict: 'WA', expected: test.output, output: result.output }
     }
   }
   return { verdict: 'OK' }

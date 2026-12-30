@@ -14,7 +14,7 @@ import { Navigate, useNavigate } from '../navigation'
 import { useSignOut } from '../context/useSignOut'
 import { useAuth } from '../context/AuthContext'
 import { useServerConnection } from '../context/ServerConnectionContext'
-import type { ChoiceAnswers, CodeData, Contest, MultichoiceAnswer, MultichoiceAnswers, Task, Test, TextAnswer } from '../types/types'
+import type { ChoiceAnswers, CodeData, Contest, MultichoiceAnswer, MultichoiceAnswers, Task, TextAnswer } from '../types/types'
 
 type ViewTask = Omit<Task, 'answer_type' | 'task_data'> & (
   | { answer_type?: null; task_data?: undefined }
@@ -22,7 +22,7 @@ type ViewTask = Omit<Task, 'answer_type' | 'task_data'> & (
       (Pick<MultichoiceAnswers, 'points'> & { answers: Pick<MultichoiceAnswer, 'answer'>[] }) }
   | { answer_type: 'multichoice'; task_data?: Pick<MultichoiceAnswers, 'points'> & { answers: Pick<MultichoiceAnswer, 'answer'>[] } }
   | { answer_type: 'text'; task_data?: Pick<TextAnswer, 'attempts' | 'points'> }
-  | { answer_type: 'code'; task_data?: CodeData & { tests?: Test[] } }
+  | { answer_type: 'code'; task_data?: Omit<CodeData, 'tests' | 'solutions'> }
 )
 type TaskState = { task: ViewTask; course: Contest } | 'missing' | 'unauthorized' | 'forbidden' | 'error'
 
@@ -139,7 +139,7 @@ export default function TaskPage() {
           {type === 'text' && data &&
             <TextAnswersTaskView taskId={id} taskName={name} taskData={data} />}
           {type === 'code' && data &&
-            <CodeTaskView key={id} deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.tests ?? []} onTutorDraft={setTutorDraft} />}
+            <CodeTaskView key={id} deadline={deadline} taskId={id} taskName={name} taskData={data} tests={data.previewTests ?? []} onTutorDraft={setTutorDraft} />}
         </article>
         <aside id="lesson-hints">
           <TaskTutor key={`${task.id}:${signedIn ? 'signed-in' : 'guest'}`} taskId={task.id}

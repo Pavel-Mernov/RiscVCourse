@@ -6,6 +6,8 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  // Let the contest service return its own 90 s reference execution error.
+  experimental: { proxyTimeout: 100_000 },
   async redirects() {
     return [{
       source: '/',
@@ -21,7 +23,10 @@ const config: NextConfig = {
   },
   async rewrites() {
     const contestApi = process.env.CONTEST_API_UPSTREAM ?? 'https://contests.riscvcourse.ru/api'
-    return [{ source: '/contest-api/:path*', destination: `${contestApi}/:path*` }]
+    return ['contests', 'tasks', 'topics', 'authoring'].map(resource => ({
+      source: `/contest-api/${resource}/:path*`,
+      destination: `${contestApi}/${resource}/:path*`,
+    }))
   },
 }
 

@@ -7,6 +7,8 @@
   "scripts": {
     "build": "tsc && tsc-esm-fix dist",
     "start": "node dist/index.js",
+    "migrate:references": "node dist/migrateReferences.js",
+    "migrate:deepseek": "node dist/migrateReferences.js --deepseek",
     "test": "jest",
     "test:coverage": "jest --coverage"
   },

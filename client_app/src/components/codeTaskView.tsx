@@ -87,7 +87,7 @@ interface Props {
     taskName : string
     deadline ?: string,
     tests : Test[]
-    taskData : CodeData
+    taskData : Omit<CodeData, 'tests' | 'solutions'>
     onTutorDraft?: (draft: TutorDraft) => void
 }
 
@@ -99,7 +99,7 @@ type FileError = '' | 'Файл не выбран или пуст' | 'Превы
 
 type CodeError = '' | 'Код не может быть пустым' | 'Превышен максимальный размер кода: 10 КБайт'
 
-export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, tests_shown, input_data_format, output_data_format, languages },
+export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_kb, attempts, points, input_data_format, output_data_format, languages },
         tests, onTutorDraft } : Props) => {
 
     const availableLanguages = codeLanguages.filter(({ id }) => !languages?.length || languages.includes(id))
@@ -181,7 +181,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
         <Alert severity="info">Вердикт: {verdict}</Alert>
     )
 
-    const testsShown = tests_shown ?? 3
+
 
     const sendAnswer = async () => {
         if (!language || isSubmitting) return
@@ -351,7 +351,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 }
             </Stack>
 
-            <TableContainer
+            {tests.length > 0 && <TableContainer
                 component={Paper}
                 sx={{ maxWidth: '100%', borderRadius: 2, overflowX: 'auto' }}
             >
@@ -388,7 +388,7 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                 </TableRow>
                 </TableHead>
                 <TableBody>
-                { tests.slice(0, testsShown).map((row, index) => (
+                { tests.map((row, index) => (
                     <TableRow
                     key={index}
                     sx={{
@@ -396,13 +396,13 @@ export default ({ taskId, taskName, 'taskData' : { time_limit_ms, memory_limit_k
                         borderBottom: index === tests.length - 1 ? '1px solid #444' : undefined,
                     }}
                     >
-                    <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >{row.input}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'pre-line', fontSize : '20px' }} >{row.expected_output}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'pre-wrap', fontSize : '20px' }} >{row.input}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'pre-wrap', fontSize : '20px' }} >{row.output}</TableCell>
                     </TableRow>
                 ))}
                 </TableBody>
             </Table>
-            </TableContainer>
+            </TableContainer>}
 
             <TextField
                 select

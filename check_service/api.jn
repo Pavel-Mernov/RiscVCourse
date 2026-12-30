@@ -9,7 +9,7 @@ type CheckBody = {
     answers?: number[]
 }
 
-type Test = { input?: string, expected_output: string }
+type Test = { input?: string, output: string }
 type TaskData = {
     points?: number
     correct_answer?: number
@@ -54,6 +54,8 @@ fun checkCode(task: Task, body: CheckBody): Promise<string> =
     let tests = task.task_data.tests
     if tests == null
         return 'RE'
+    if tests.length == 0
+        return 'RE'
     let timeout = timeoutFor(task.task_data.time_limit_ms)
     if hasRunner(body.language)
         return await checkWithRunner(body.language, body.answer, tests, timeout)
@@ -68,7 +70,7 @@ fun checkCode(task: Task, body: CheckBody): Promise<string> =
         })
         if trim(result.error) != ''
             return 'RE'
-        if trim(result.output) != trim(test.expected_output)
+        if trim(result.output) != trim(test.output)
             return 'WA'
     return 'OK'
 

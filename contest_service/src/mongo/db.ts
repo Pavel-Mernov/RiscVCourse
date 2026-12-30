@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { MongoClient } from 'mongodb'
 import type { Contest } from '../models/contest'
 import type { Task } from '../models/task'
+import { convertLegacyCode } from './legacyCode'
 import type { Topic } from '../models/topic'
 
 export const mongoClient = new MongoClient(
@@ -45,7 +46,21 @@ export async function initDB() {
     { $set: { answer_type: 'choice' } } as never,
   )
   await tasks.createIndex({ contest_id: 1 })
-  await tasks.createIndex({ 'task_data.tests.id': 1 })
+  // Preserve the original answers until a reference has passed every test.
+  for await (const task of tasks.find({ answer_type: 'code', $or: [
+    { 'task_data.tests.0.expected_output': { $exists: true } },
+    { 'task_data.tests_shown': { $exists: true } },
+    { 'task_data.expected_outputs': { $exists: true }, 'task_data.solutions': { $in: [null, {}] } },
+  ] })) {
+    if (task.answer_type !== 'code') continue
+    const converted = convertLegacyCode(task.task_data)
+    if (converted !== task.task_data) {
+      await tasks.updateOne(
+        { _id: task._id, answer_type: 'code', task_data: task.task_data },
+        { $set: { task_data: converted } },
+      )
+    }
+  }
   await topics.createIndex({ key: 1 }, { unique: true })
   await topics.createIndex({ name: 1 }, { unique: true })
   await topics.bulkWrite(defaultTopics.map(topic => ({

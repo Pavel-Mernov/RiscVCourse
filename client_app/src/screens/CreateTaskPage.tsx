@@ -12,7 +12,7 @@ import TopicSelect from "../components/TopicSelect"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
-import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, type Test, type TextAnswer } from "../types/types"
+import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, referenceInputs, codePayload, type CodeTests, type TextAnswer } from "../types/types"
 
 const answerTypeNames : AnswerTypeNames = {
     theory: "Теория",
@@ -27,7 +27,7 @@ export default function CreateTaskPage() {
     return <CreateTaskForm key={id} contestId={id} />
 }
 
-export type TaskDraft = { task: Omit<TaskCreate, 'contest_id'>; tests: Test[] }
+export type TaskDraft = { task: Omit<TaskCreate, 'contest_id'>; tests: CodeTests; referenceTemplate?: string }
 export const contestDraftTasksKey = 'newContest:tasks'
 
 export function DraftTaskPage() {
@@ -73,13 +73,16 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
     const [learningTopic, setLearningTopic, removeLearningTopic] = useLocalStorage(draftKey + ":learningTopic", '')
 
     const [text, setText, removeText] = useLocalStorage(draftKey + ':' + 'text', '')
+    const [saveError, setSaveError] = useState('')
+    const [saving, setSaving] = useState(false)
     const [textError, setTextError] = useState(false)
 
     const [answer_type, setAnswerType, removeAnswerType] = useLocalStorage<AnswerType>(draftKey + ':' + 'answer_type', 'theory')
 
     const [taskAnswers, setTaskAnswers, removeTaskAnswers] = useLocalStorage<TaskAnswers>(draftKey + ':' + 'taskAnswers', defaultTaskAnswers)
 
-    const [tests, setTests, removeTests] = useLocalStorage<Test[]>(draftKey + ':' + 'tests', [])
+    const [savedTests, setTests, removeTests] = useLocalStorage<CodeTests>(draftKey + ':' + 'tests', [])
+    const tests = referenceInputs(savedTests)
 
     const { contestApiUrl } = useServerConnection()
 
@@ -207,6 +210,8 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
     }
 
     const fetchAddTask = async () => {
+                        if (saving) return
+                        setSaveError('')
                         if (!name ) {
                             setNameError(true)
                             return
@@ -218,6 +223,17 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                         }
 
 
+                        if (answer_type === 'code') {
+                            if (!Object.values(taskAnswers.code.solutions ?? {}).some(code => code.trim())) {
+                                setSaveError('Добавьте эталонное решение.')
+                                return
+                            }
+                            if (!tests.length) {
+                                setSaveError('Добавьте хотя бы один проверочный тест.')
+                                return
+                            }
+                        }
+
                         const task : TaskDraft['task'] = {
                             name,
                             text,
@@ -227,7 +243,9 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                                 answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
                             }),
                             ...(answer_type === 'theory' ? {} : {
-                                task_data: taskAnswers[answer_type as Exclude<AnswerType, 'theory'>],
+                                task_data: answer_type === 'code'
+                                    ? codePayload(taskAnswers.code, tests)
+                                    : taskAnswers[answer_type as Exclude<AnswerType, 'theory'>],
                             }),
                         }
                         const draftTests = answer_type === 'code' ? tests : []
@@ -237,6 +255,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
 
                             const url = `${contestApiUrl}/contests/${contestId}/tasks`
 
+                            setSaving(true)
                             const addedTask = await fetch(url, {
                                 method: 'POST',
                                 headers: {
@@ -245,33 +264,12 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                                 },
                                 body: JSON.stringify({ ...task, contest_id: contestId }),
 
-                            })
-                            .then( resp => resp.json() )
-
-                            if ('error' in addedTask) {
+                            }).catch(() => null)
+                            setSaving(false)
+                            if (!addedTask?.ok) {
+                                const result = await addedTask?.json().catch(() => null)
+                                setSaveError(result?.error || 'Не удалось сохранить задачу.')
                                 return
-                            }
-
-                            const taskId = addedTask.id
-
-
-
-                            if (answer_type == 'code') {
-                                tests.forEach(async test => {
-
-                                    const url = `${contestApiUrl}/tasks/${taskId}/tests`
-
-                                    await fetch(url, {
-                                        method: 'POST',
-                                        headers: {
-                                            'Content-Type': 'application/json',
-                                            'Authorization': `Bearer ${accessToken}`,
-                                        },
-                                        body: JSON.stringify(test),
-
-                                    })
-                                    .then( resp => resp.json() )
-                                })
                             }
                         }
 
@@ -416,10 +414,12 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                         '&:hover': { backgroundColor: 'var(--teal-hover)' },
                     }}
                     variant="contained"
+                    disabled={saving}
                     onClick={fetchAddTask}
                 >
-                    <span className="create-task-button-label">Добавить задачу</span>
+                    <span className="create-task-button-label">{saving ? 'Сохраняем…' : 'Добавить задачу'}</span>
                 </Button>
+                {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
                 <AiPromptAction mode="create" entity="task"
                     context={{ task: {
                         name, text, number_in_contest, contest_id: contestId,
@@ -427,7 +427,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                             answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
                         }),
                         task_data: answer_type === 'theory' ? undefined : answer_type === 'code'
-                            ? { ...taskAnswers.code, tests } : taskAnswers[answer_type],
+                            ? codePayload(taskAnswers.code, tests) : taskAnswers[answer_type],
                     } }}
                     apply={result => {
                         const task = result as GeneratedTask
@@ -440,7 +440,7 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
                             ? 'multichoice' : task.answer_type ?? 'theory'
                         setAnswerType(generatedType)
                         if (generatedType !== 'theory') setTaskAnswers({ ...taskAnswers, [generatedType]: data })
-                        if (generatedTests) setTests(generatedTests.map(({ input, expected_output }) => ({ input, expected_output })))
+                        if (generatedTests) setTests(generatedTests)
                         return () => {
                             setName(name)
                             setText(text)

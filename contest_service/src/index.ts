@@ -9,7 +9,6 @@ export const JWT_SECRET = process.env.JWT_SECRET ?? 'jwt-secret'
 import express from 'express'
 import contestsRouter from './routes/contests/contests'
 import tasksRouter from './routes/contests/tasks'
-import testsRouter from './routes/contests/tests'
 import topicsRouter from './routes/topics'
 import { initDB, mongoClient } from './mongo/db'
 import cors from 'cors'
@@ -54,8 +53,8 @@ app.options('*', cors(corsOptions));
 
 app.use(requestMetrics)
 
-app.use(express.json())
-app.use('/api', contestsRouter, tasksRouter, testsRouter, topicsRouter)
+app.use(express.json({ limit: '1mb' }))
+app.use('/api', contestsRouter, tasksRouter, topicsRouter)
 
 // Маршрут для отдачи метрик в Prometheus-формате
 app.get('/metrics', getMetrics);

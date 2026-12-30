@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import ChoiceAnswersEditor from '../choiceAnswersEditor'
+import { codePayload, draftTests } from '../../types/types'
 import CodeTaskEditor from '../codeTaskEditor'
 import MultichoiceEditor from '../multichoiceEditor'
 import TextAnswersEditor from '../textAnswersEditor'
@@ -43,6 +44,7 @@ it('edits compiler limits and adds a test case', () => {
   const setData = vi.fn()
   const setTests = vi.fn()
   render(<CodeTaskEditor taskData={{}} tests={[]} setData={setData} setTests={setTests} enableSetPointsAndAttempts />)
+  expect(screen.queryByRole('combobox', { name: 'Как получить ответы' })).toBeNull()
   fireEvent.change(screen.getByLabelText('Ограничение по времени исполнения, мс'), { target: { value: '3000' } })
   expect(setData).toHaveBeenLastCalledWith({ time_limit_ms: 3000 })
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Допустимые языки' }))
@@ -50,5 +52,28 @@ it('edits compiler limits and adds a test case', () => {
   expect(setData).toHaveBeenLastCalledWith({ languages: ['python3'] })
   fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
   fireEvent.click(screen.getByText('Добавить тест'))
-  expect(setTests).toHaveBeenLastCalledWith([expect.objectContaining({ expected_output: '' })])
+  expect(setTests).toHaveBeenLastCalledWith([''])
+  fireEvent.change(screen.getByLabelText('Эталонное решение'), { target: { value: 'ecall' } })
+  expect(setData).toHaveBeenLastCalledWith({ solutions: { riscv: 'ecall' } })
+})
+
+
+it('keeps preview edits separate from manual verification and can switch to a reference', () => {
+  const setData = vi.fn()
+  const setTests = vi.fn()
+  const previewTests = [{ output: 'visible' }]
+  const tests = [{ input: '2', output: '4' }, { output: '' }]
+  render(<CodeTaskEditor allowManual taskData={{ previewTests }} tests={tests}
+    setData={setData} setTests={setTests} enableSetPointsAndAttempts={false} />)
+  expect(screen.queryByLabelText('Эталонное решение')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Вывод · пример №1'), { target: { value: 'preview' } })
+  expect(setData).toHaveBeenCalledWith({ previewTests: [{ output: 'preview' }] })
+  expect(setTests).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Вывод · тест №1'), { target: { value: 'answer' } })
+  expect(setTests).toHaveBeenCalledWith([{ input: '2', output: 'answer' }, { output: '' }])
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Как получить ответы' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Вычислить по эталонному решению' }))
+  expect(setTests).toHaveBeenLastCalledWith(['2', ''])
+  expect(codePayload({ previewTests, solutions: { riscv: 'ecall' } }, tests)).toEqual({ previewTests, tests })
+  expect(draftTests(tests)[0]).toEqual(tests[0])
 })

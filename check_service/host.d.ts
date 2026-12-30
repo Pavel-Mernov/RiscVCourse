@@ -21,7 +21,7 @@ export function compileCode(url: string, request: { code?: string, input?: strin
 export function checkDeadline(timeout: number): number
 export function isCompileOnly(language?: string): boolean
 export function hasRunner(language?: string): boolean
-export function checkWithRunner(language: string | undefined, code: string | undefined, tests: { input?: string, expected_output: string }[], timeout: number): Promise<string>
+export function checkWithRunner(language: string | undefined, code: string | undefined, tests: { input?: string, output: string }[], timeout: number): Promise<string>
 export function compileArtifact(url: string, language: string | undefined, code: string | undefined, timeout: number): Promise<{ kind: 'compilation', success: boolean, diagnostics: string }>
 export function contestUrl(): string
 export function submissionUrl(): string

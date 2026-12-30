@@ -12,7 +12,8 @@ import { useAuth } from "../context/AuthContext"
 import { Navigate, useNavigate } from "../navigation"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
-import type { Contest } from "../types/types"
+import CodeTaskEditor from '../components/codeTaskEditor'
+import { codePayload, referenceInputs, type CodeData, type Contest } from "../types/types"
 
 
 const isValidDate = (dateStr: string) => {
@@ -108,6 +109,7 @@ function CreateContestForm({ token }: { token: string }) {
 
     const [title, setTitle, removeTitle] = useLocalStorage('newContest:title', '')
     const [titleError, setTitleError] = useState(false)
+    const [editingTask, setEditingTask] = useState<number>()
     const [submitError, setSubmitError] = useState('')
     const [saving, setSaving] = useState(false)
     const [savedContestId, setSavedContestId, removeSavedContestId] = useLocalStorage<string | undefined>('newContest:savedId', undefined)
@@ -229,27 +231,22 @@ function CreateContestForm({ token }: { token: string }) {
             }
             const contestPath = `/contests/${encodeURIComponent(contestId)}`
             for (const [index, draft] of draftTasks.entries()) {
-                let serverId = draft.serverId
-                let remainingTests = draft.tests
-                if (!serverId) {
-                    const { answer_type, task_data, ...theoryTask } = draft.task
-                    const taskPayload = !answer_type || answer_type === 'theory'
-                        ? theoryTask
-                        : { ...theoryTask, answer_type: answer_type === 'multichoice' ? 'choice' : answer_type, task_data }
-                    const response = await post(`${contestPath}/tasks`, { ...taskPayload, contest_id: contestId })
-                    if (!response.ok) throw new Error(`Не удалось сохранить задачу «${draft.task.name}».`)
-                    const result: { id?: string } = await response.json()
-                    if (typeof result.id !== 'string' || !result.id) throw new Error('Сервер не вернул ID задачи.')
-                    serverId = result.id
-                    setDraftTasks(current => current.map((item, i) => i === index ? { ...item, serverId: result.id } : item))
+                if (draft.serverId) continue
+                const { answer_type, task_data, ...theoryTask } = draft.task
+                const taskPayload = !answer_type || answer_type === 'theory'
+                    ? theoryTask
+                    : { ...theoryTask, answer_type: answer_type === 'multichoice' ? 'choice' : answer_type,
+                        task_data: answer_type === 'code' ? codePayload((task_data ?? {}) as CodeData, referenceInputs(draft.tests)) : task_data,
+                        reference_template: draft.referenceTemplate }
+                const response = await post(`${contestPath}/tasks`, { ...taskPayload, contest_id: contestId })
+                if (!response.ok) {
+                    const result = await response.json().catch(() => null)
+                    if (answer_type === 'code') setEditingTask(index)
+                    throw new Error(`Не удалось сохранить задачу «${draft.task.name}». ${result?.error ?? ''}`)
                 }
-                while (remainingTests.length) {
-                    const response = await post(`/tasks/${encodeURIComponent(serverId)}/tests`, remainingTests[0])
-                    if (!response.ok) throw new Error(`Не удалось сохранить тест задачи «${draft.task.name}».`)
-                    remainingTests = remainingTests.slice(1)
-                    const pendingTests = remainingTests
-                    setDraftTasks(current => current.map((item, i) => i === index ? { ...item, tests: pendingTests } : item))
-                }
+                const result: { id?: string } = await response.json()
+                if (typeof result.id !== 'string' || !result.id) throw new Error('Сервер не вернул ID задачи.')
+                setDraftTasks(current => current.map((item, i) => i === index ? { ...item, serverId: result.id } : item))
             }
             const query = new URLSearchParams({ contestId })
             router.replace(`/create-contest?${query}`)
@@ -435,11 +432,29 @@ function CreateContestForm({ token }: { token: string }) {
 
                 <section aria-label="Задачи курса">
                     {draftTasks.length > 0 && <ul>
-                        {draftTasks.map(({ task }, index) => <li key={index}>
-                            {task.name}{!savedContestId && <Button disabled={saving}
-                                onClick={() => setDraftTasks(current => current.filter((_, i) => i !== index))}>
+                        {draftTasks.map(({ task, tests, serverId, referenceTemplate }, index) => <li key={index}>
+                            {task.name}
+                            {!serverId && task.answer_type === 'code' &&
+                                <Button disabled={saving} onClick={() => setEditingTask(editingTask === index ? undefined : index)}>
+                                    {editingTask === index ? 'Свернуть' : 'Эталон и тесты'}
+                                </Button>}
+                            {!serverId && <Button disabled={saving}
+                                onClick={() => {
+                                    setEditingTask(undefined)
+                                    setDraftTasks(current => current.filter((_, i) => i !== index))
+                                }}>
                                 Убрать
                             </Button>}
+                            {!serverId && !saving && editingTask === index && task.answer_type === 'code' && <>
+                                {referenceTemplate && <p>Используется эталон из шаблона. Чтобы заменить его, введите своё решение.</p>}
+                                <CodeTaskEditor taskData={(task.task_data ?? {}) as CodeData} enableSetPointsAndAttempts={!!authorized_only}
+                                    tests={referenceInputs(tests)}
+                                    setTests={inputs => setDraftTasks(current => current.map((item, i) =>
+                                        i === index ? { ...item, tests: inputs } : item))}
+                                    setData={data => setDraftTasks(current => current.map((item, i) =>
+                                        i === index ? { ...item, task: { ...item.task, task_data: data } } : item))}
+                                />
+                            </>}
                         </li>)}
                     </ul>}
                     {!savedContestId && !saving && <Link className="contest-add-task-link"
@@ -467,7 +482,7 @@ function CreateContestForm({ token }: { token: string }) {
                         tasks: draftTasks.map(({ task, tests }) => ({
                             ...task,
                             answer_type: task.answer_type === 'multichoice' ? 'choice' : task.answer_type,
-                            task_data: task.answer_type === 'code' ? { ...task.task_data, tests } : task.task_data,
+                            task_data: task.answer_type === 'code' ? codePayload((task.task_data ?? {}) as CodeData, referenceInputs(tests)) : task.task_data,
                         })),
                     }}
                     apply={result => {
@@ -487,7 +502,7 @@ function CreateContestForm({ token }: { token: string }) {
                                     answer_type: task.answer_type,
                                     task_data: taskData as TaskDraft['task']['task_data'],
                                 } : {}),
-                            }, tests: tests.map(({ input, expected_output }) => ({ input, expected_output })) }
+                            }, tests }
                         })
                         const key = (entry: TaskDraft) => JSON.stringify([
                             entry.task.name.trim(), entry.task.text.trim(), entry.task.answer_type,

@@ -120,7 +120,8 @@ async function testCaseCreateTask3(token : string, contestId : string) {
     const body = {
         name : 'Task 3',
         text : 'Test task 3',
-        answerType : 'choice',
+        answer_type: 'code',
+        task_data: { tests: ['2\n', '-1\n'], solutions: { python3: 'print(int(input()) * 2)' } },
     }
 
     const url = `http://localhost:${PORT}/api/contests/${contestId}/tasks`
@@ -152,68 +153,6 @@ async function testCaseDeleteTaskById(taskId : string) {
     const PORT = 3002
 
     const url = `http://localhost:${PORT}/api/tasks/${taskId}`
-
-    await sendRequest(url, undefined, 'DELETE')
-}
-
-async function testCaseCreateTest(taskId : string) {
-    const PORT = 3002
-
-    const url = `http://localhost:${PORT}/api/tasks/${taskId}/tests`
-    
-    const body = {
-        input : 'test input 1',
-        expected_output : 'test 1 expected output'
-    }
-
-    await sendRequest(url, body, 'POST')
-}
-
-async function testCaseCreateTest2(taskId : string) {
-    const PORT = 3002
-
-    const url = `http://localhost:${PORT}/api/tasks/${taskId}/tests`
-    
-    const body = {
-        input : 'test input 2',
-        expected_output : 'test 2 expected output'
-    }
-
-    await sendRequest(url, body, 'POST')
-}
-
-async function testCaseGetTestsByTask(taskId : string) {
-    const PORT = 3002
-
-    const url = `http://localhost:${PORT}/api/tasks/${taskId}/tests`
-
-    await sendRequest(url, undefined, 'GET')
-}
-
-async function testCaseGetTestById(testId : string) {
-    const PORT = 3002
-
-    const url = `http://localhost:${PORT}/api/tests/${testId}`
-
-    await sendRequest(url, undefined, 'GET')
-}
-
-async function testCaseUpdateTestById(testId : string) {
-    const PORT = 3002
-
-    const url = `http://localhost:${PORT}/api/tests/${testId}`
-
-    const body = {
-        expected_output : 'New changed test output'
-    }
-
-    await sendRequest(url, body, 'PUT')
-}
-
-async function testCaseDeleteTestById(testId : string) {
-    const PORT = 3002
-
-    const url = `http://localhost:${PORT}/api/tests/${testId}`
 
     await sendRequest(url, undefined, 'DELETE')
 }
@@ -275,18 +214,3 @@ await testCase5()
 // await testCase1()
 
 // await testCase6()
-
-// await testCaseCreateTest('5aae5e94-c41d-4fba-9a39-dd4f5da3ee9e')
-
-// await testCaseCreateTest2('5aae5e94-c41d-4fba-9a39-dd4f5da3ee9e')
-
-// await testCaseGetTestsByTask('5aae5e94-c41d-4fba-9a39-dd4f5da3ee9e')
-
-// await testCaseUpdateTestById('7bab0e89-9c11-4d94-981c-e7114233ade0')
-
-//await testCaseGetTestById('7bab0e89-9c11-4d94-981c-e7114233ade0')
-
-// await testCaseDeleteTestById('7bab0e89-9c11-4d94-981c-e7114233ade0')
-
-// await testCaseGetTestsByTask('5aae5e94-c41d-4fba-9a39-dd4f5da3ee9e')
-

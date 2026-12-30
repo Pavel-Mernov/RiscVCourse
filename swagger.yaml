@@ -54,14 +54,6 @@ paths:
     $ref: './contest_service/swagger.yaml#/paths/~1api~1tasks~1{taskId}~1teacher'
     servers:
       - url: https://contests.riscvcourse.ru
-  /api/tasks/{taskId}/tests:
-    $ref: './contest_service/swagger.yaml#/paths/~1api~1tasks~1{taskId}~1tests'
-    servers:
-      - url: https://contests.riscvcourse.ru
-  /api/tests/{idTest}:
-    $ref: './contest_service/swagger.yaml#/paths/~1api~1tests~1{idTest}'
-    servers:
-      - url: https://contests.riscvcourse.ru
   /api/submissions:
     $ref: './submission_service/swagger.yaml#/paths/~1api~1submissions'
     servers:
