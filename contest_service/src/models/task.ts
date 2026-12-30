@@ -33,13 +33,9 @@ export type CodeData = {
   languages?: Language[]
   input_data_format?: string
   output_data_format?: string
-} & ({
   tests?: string[]
   solutions?: Partial<Record<Language, string>>
-} | {
-  tests?: Test[]
-  solutions?: never
-})
+}
 
 export interface TextAnswer {
   correct_answers: string[]
@@ -72,7 +68,7 @@ export type Task = {
   }
 )
 
-// Only legacy records may store ready-made pairs. New tasks need a reference.
+// A projected task or a migrated record awaiting a reference can omit fields.
 export type NewCodeData = CodeData & {
   tests: string[]
   solutions: Partial<Record<Language, string>>

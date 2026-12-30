@@ -1084,7 +1084,7 @@ describe('Reference answers', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
-  test('allows manual pairs only for legacy records and supports a one-way upgrade', async () => {
+  test('rejects manual pairs even when upgrading a cached record without a reference', async () => {
     const manual = { tests: [{ output: '' }, { input: 'x', output: 'y' }], previewTests: [{ output: 'sample' }] }
     const created = await request(app).post('/contests/1/tasks').send({ ...task, task_data: manual })
     expect(created.status).toBe(400)
@@ -1093,13 +1093,18 @@ describe('Reference answers', () => {
     const downgrade = await request(app).put('/tasks/code').send({ task_data: manual })
     expect(downgrade.status).toBe(400)
     expect(mockedUpdateTask).not.toHaveBeenCalled()
-    mockedGetTasks.mockResolvedValue([{ ...stored, task_data: manual }])
+    const migrated = { tests: ['', 'x'], expected_outputs: ['', 'y'], previewTests: manual.previewTests }
+    mockedGetTasks.mockResolvedValue([{ ...stored, task_data: migrated }])
     const updated = await request(app).put('/tasks/code').send({ task_data: manual })
-    expect(updated.status).toBe(200)
-    expect(mockedUpdateTask).toHaveBeenCalledWith({ ...stored, task_data: manual })
+    expect(updated.status).toBe(400)
+    expect((await request(app).put('/tasks/code').send({ name: 'Edit' })).status).toBe(400)
+    expect(mockedUpdateTask).not.toHaveBeenCalled()
+    jest.mocked(verifyToken).mockResolvedValueOnce({ realm_access: { roles: ['teacher'] } })
+    expect((await request(app).get('/tasks/code/teacher').set('Authorization', 'Bearer teacher')).body.task_data)
+      .toEqual({ tests: migrated.tests, previewTests: manual.previewTests })
     expect((await request(app).get('/tasks/code')).body.task_data).toEqual({ previewTests: manual.previewTests })
     const internal = await request(app).get('/internal/tasks/code').set('X-Internal-Token', 'test-only')
-    expect(internal.body.task_data).toEqual({ tests: manual.tests })
+    expect(internal.body.task_data).toEqual({ tests: [{ input: '', output: '' }, { input: 'x', output: 'y' }] })
     expect(global.fetch).not.toHaveBeenCalled()
     const back = await request(app).put('/tasks/code').send({ task_data: data })
     expect(back.status).toBe(200)

@@ -9,7 +9,7 @@ import { authenticateTeacher } from '../authenticate'
 import logger from '../../logger/logger'
 import { authenticateInternal } from '../internal'
 import { templateSolution } from '../../riscvReferences'
-import { cachedTests, forEditor, isPairs, prepareCode, ReferenceError } from '../../reference'
+import { cachedTests, forEditor, prepareCode, ReferenceError } from '../../reference'
 
 const router = Router()
 const validTopic = (value: unknown) => value === undefined || value === '' ||
@@ -327,7 +327,6 @@ router.put('/tasks/:taskId', authenticateTeacher, async (req, res) => {
       const old = previous.answer_type === 'code' ? previous.task_data : undefined
       const patch = task.task_data
       const data = old && input.task_data !== undefined ? { ...old, ...patch } : patch
-      if (isPairs(patch?.tests) && patch.solutions === undefined) delete data.solutions
       task.task_data = await prepareCode(data, old)
     }
     await updateTask(task)

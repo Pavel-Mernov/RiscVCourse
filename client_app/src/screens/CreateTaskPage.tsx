@@ -12,7 +12,7 @@ import TopicSelect from "../components/TopicSelect"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
-import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, referenceInputs, codePayload, type CodeTests, type TextAnswer } from "../types/types"
+import { defaultTaskAnswers, type AnswerType, type AnswerTypeNames, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, type TaskCreate, referenceInputs, codePayload, codeValidationError, type CodeTests, type TextAnswer } from "../types/types"
 
 const answerTypeNames : AnswerTypeNames = {
     theory: "Теория",
@@ -224,12 +224,9 @@ function CreateTaskForm({ contestId, onCancel, onDraft, authorizedOnly }: {
 
 
                         if (answer_type === 'code') {
-                            if (!Object.values(taskAnswers.code.solutions ?? {}).some(code => code.trim())) {
-                                setSaveError('Добавьте эталонное решение.')
-                                return
-                            }
-                            if (!tests.length) {
-                                setSaveError('Добавьте хотя бы один проверочный тест.')
+                            const error = codeValidationError(taskAnswers.code, tests)
+                            if (error) {
+                                setSaveError(error)
                                 return
                             }
                         }

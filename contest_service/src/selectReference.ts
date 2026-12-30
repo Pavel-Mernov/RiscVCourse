@@ -1,6 +1,6 @@
-import type { CodeData, Task } from './models/task'
-import { cachedTests, prepareCode, ReferenceError } from './reference'
-import { convertLegacyCode } from './mongo/legacyCode'
+import type { CodeData } from './models/task'
+import { prepareCode, ReferenceError } from './reference'
+import { convertLegacyCode, type MigrationTask } from './mongo/legacyCode'
 import { templateSolution } from './riscvReferences'
 
 // A title selects a candidate only. A mismatch on any old test vetoes the write.
@@ -44,16 +44,15 @@ function candidate(name: string, data: CodeData): NonNullable<CodeData['solution
   return expression ? { python3: `import math, sys\na = list(map(int, sys.stdin.read().split()))\nprint(${expression})` } : {}
 }
 
-export async function selectReference(task: Extract<Task, { answer_type: 'code' }>, supplied?: CodeData['solutions']) {
+export async function selectReference(task: MigrationTask, supplied?: CodeData['solutions']) {
   const data = convertLegacyCode(task.task_data)
-  const original = cachedTests(data)
-  if (!original.length) throw new ReferenceError('Нет полного набора прежних ответов')
+  if (!data) throw new ReferenceError('Нет полного набора прежних ответов')
   const solutions = supplied ?? candidate(task.name, data)
   if (Object.keys(solutions).length !== 1)
     throw new ReferenceError('Нужен один эталон на разрешённом языке')
-  const result = await prepareCode({ ...data, tests: original.map(pair => pair.input ?? ''), solutions })
-  const mismatch = original.findIndex((test, index) =>
-    test.output.trim() !== result.expected_outputs?.[index]?.trim())
+  const result = await prepareCode({ ...data, solutions })
+  const mismatch = data.expected_outputs.findIndex((output, index) =>
+    output.trim() !== result.expected_outputs[index]!.trim())
   if (mismatch !== -1) throw new ReferenceError('Расхождение на тесте №' + (mismatch + 1))
-  return { ...result, solutions }
+  return result
 }

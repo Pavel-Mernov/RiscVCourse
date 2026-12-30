@@ -9,7 +9,7 @@ from typing import Literal
 from asgiref.sync import async_to_sync
 from django.conf import settings
 from openai import APIConnectionError, APIError, APITimeoutError
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, ValidationInfo, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
@@ -83,7 +83,7 @@ class TaskData(StrictModel):
     previewTests: list[TestPair] | None = Field(default=None, max_length=30)
     input_data_format: str | None = None
     output_data_format: str | None = None
-    tests: list[str] | list[TestPair] | None = Field(default=None, max_length=30)
+    tests: list[str] | None = Field(default=None, max_length=30)
     solutions: dict[Language, str] | None = None
 
 
@@ -97,7 +97,7 @@ class Task(StrictModel):
     task_data: TaskData | None = None
 
     @model_validator(mode="after")
-    def validate_answers(self, info: ValidationInfo):
+    def validate_answers(self):
         if not self.name.strip() or not self.text.strip():
             raise ValueError("Empty task")
         data = self.task_data
@@ -116,16 +116,10 @@ class Task(StrictModel):
         if self.answer_type == "code":
             if not data.tests:
                 raise ValueError("Provide at least one test in task_data.tests")
-            if isinstance(data.tests[0], TestPair):
-                if not self.id or self.id not in (info.context or {}).get("legacy_ids", ()):
-                    raise ValueError("Для новой задачи нужны входные строки и эталонное решение в task_data.solutions")
-                if data.solutions is not None:
-                    raise ValueError("Ready-made test pairs cannot be mixed with reference solutions")
-            else:
-                if not data.solutions or any(not code.strip() for code in data.solutions.values()):
-                    raise ValueError("Provide a reference program in task_data.solutions")
-                if data.languages and any(key not in data.languages for key in data.solutions):
-                    raise ValueError("Reference language must be allowed by the task")
+            if not data.solutions or any(not code.strip() for code in data.solutions.values()):
+                raise ValueError("Добавьте эталонное решение в task_data.solutions")
+            if data.languages and any(key not in data.languages for key in data.solutions):
+                raise ValueError("Выберите эталон на разрешённом для задачи языке")
         if self.answer_type == "text" and not data.correct_answers:
             raise ValueError("Expected answers are required")
         return self
@@ -186,17 +180,7 @@ def _line_column_offset(text: str, line: int, column: int) -> int:
     return min(len(text), sum(len(value) for value in lines[:max(0, line - 1)]) + max(0, column - 1))
 
 
-def validate_result(schema, raw_result: str, *, mode="create", context=None):
-    legacy_ids = set()
-    if mode == "edit" and context:
-        originals = [context.get("task")] if schema is Task else context.get("tasks")
-        for task in originals if isinstance(originals, list) else []:
-            if not isinstance(task, dict) or not isinstance(task.get("id"), str) or task.get("answer_type") != "code":
-                continue
-            data = task.get("task_data")
-            tests = data.get("tests") if isinstance(data, dict) else None
-            if isinstance(tests, list) and tests and isinstance(tests[0], dict) and "output" in tests[0]:
-                legacy_ids.add(task["id"])
+def validate_result(schema, raw_result: str):
     effective_schema = schema
     if schema is Contest:
         try:
@@ -207,7 +191,7 @@ def validate_result(schema, raw_result: str, *, mode="create", context=None):
             # Pydantic below produces the detailed JSON position diagnostic.
             pass
     try:
-        return effective_schema.model_validate_json(raw_result, context={"legacy_ids": legacy_ids}).model_dump(exclude_none=True)
+        return effective_schema.model_validate_json(raw_result).model_dump(exclude_none=True)
     except ValidationError as exc:
         error = exc.errors()[0]
         message = error.get("msg", "Результат не соответствует схеме.")
@@ -271,10 +255,8 @@ async def generate(schema, payload):
                     "as a non-empty array of stdin strings (use an empty string for no input) and "
                     "task_data.solutions as a map from a supported language ID to a complete runnable reference program. "
                     "Use one solution in an allowed language from task_data.languages (RARS for riscv). Print only the answer. "
-                    "Never create a new code task with manual test pairs. Only when editing an existing "
-                    "manual task with the same ID, preserve tests as objects with optional input and required output strings, "
-                    "without solutions, unless the teacher asks to convert it to a reference program. For that conversion, "
-                    "replace each pair with its input string in order and add solutions. Never mix test types. "
+                    "Never return answers in task_data.tests. When editing older pairs, keep only each input "
+                    "string in order and supply a reference program. Never expose hidden tests in public examples. "
                     "Put public examples only in task_data.previewTests "
                     "as objects with input and output strings. Do not copy hidden tests to public examples. "
                     "Use the language of the teacher prompt. Do not invent learner data or permissions."
@@ -304,7 +286,7 @@ async def generate(schema, payload):
     choice = response.choices[0] if response.choices else None
     raw_result = (choice.message.content or "") if choice else ""
     try:
-        return validate_result(schema, raw_result, mode=payload.get("mode"), context=payload.get("context"))
+        return validate_result(schema, raw_result)
     except DraftValidationError as exc:
         if choice and choice.finish_reason == "length":
             exc.detail = "DeepSeek достиг лимита длины ответа. Запросите меньше заданий за один раз."
@@ -355,7 +337,7 @@ def authoring_draft(request):
             return Response({"detail": "Результат DeepSeek должен быть текстом не больше 2 МБ."}, status=413)
         if revision_prompt is None:
             try:
-                return Response(validate_result(schema, raw_result, mode=mode, context=context))
+                return Response(validate_result(schema, raw_result))
             except DraftValidationError as exc:
                 return exc.response()
     payload = {"prompt": prompt, "mode": mode, "context": context}

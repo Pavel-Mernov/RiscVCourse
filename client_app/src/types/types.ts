@@ -97,29 +97,22 @@ export interface Test {
   output: string
 }
 
-export type CodeTests = string[] | Test[]
+export type CodeTests = string[]
 
-export function manualTests(tests: CodeTests): tests is Test[] {
-  return tests.length > 0 && typeof tests[0] !== 'string'
+// Local storage may still contain drafts from the old editor.
+export function referenceInputs(tests: (string | { input?: string | null })[]): CodeTests {
+  return tests.map(test => typeof test === 'string' ? test : test.input ?? '')
 }
 
-// Older local drafts used expected_output for ready-made answers.
-export function referenceInputs(tests: CodeTests): string[] {
-  return manualTests(tests) ? tests.map(pair => pair.input ?? '') : tests
+export function codePayload(data: CodeData & { tests_shown?: number; expected_outputs?: string[] }, tests: CodeTests): CodeData {
+  const payload = { ...data, tests }
+  delete payload.tests_shown
+  delete payload.expected_outputs
+  return payload
 }
 
-export function draftTests(tests: CodeTests): CodeTests {
-  if (!manualTests(tests)) return tests
-  return tests.map((test: Test & { expected_output?: string }) => ({
-    input: test.input ?? '', output: test.output ?? test.expected_output ?? '',
-  }))
-}
-
-export function codePayload(data: CodeData & { tests_shown?: number }, tests: CodeTests): CodeData {
-  const { solutions, tests_shown, ...fields } = data
-  if (manualTests(tests)) {
-    const previewTests = fields.previewTests ?? (tests_shown !== undefined ? tests.slice(0, tests_shown) : [])
-    return { ...fields, tests, previewTests }
-  }
-  return { ...fields, tests, solutions }
+export function codeValidationError(data: CodeData, tests: CodeTests) {
+  if (!Object.values(data.solutions ?? {}).some(code => code.trim())) return 'Добавьте эталонное решение.'
+  if (!tests.length) return 'Добавьте хотя бы один проверочный тест.'
+  return ''
 }

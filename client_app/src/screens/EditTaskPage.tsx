@@ -14,7 +14,7 @@ import TopicSelect from "../components/TopicSelect"
 import TaskTextPreview from "../components/TaskTextPreview"
 import { useServerConnection } from "../context/ServerConnectionContext"
 import { useLocalStorage } from "../localStorage/useLocalStorage"
-import { defaultTaskAnswers, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, draftTests as readDraftTests, manualTests, codePayload, type CodeTests, type TextAnswer } from "../types/types"
+import { defaultTaskAnswers, type ChoiceAnswers, type CodeData, type MultichoiceAnswers, type TaskAnswers, referenceInputs, codePayload, codeValidationError, type CodeTests, type TextAnswer } from "../types/types"
 
 type AnswerType = 'theory' | 'choice' | 'multichoice' | 'text' | 'code'
 
@@ -47,7 +47,6 @@ export default () => {
     const { isTokenValid, isUserValidTeacher, accessToken } = useAuth()
     const navigate = useNavigate()
     const { id } = useParams<{ id: string }>()
-    const [legacyTests, setLegacyTests] = useState(false)
     const [taskFound, setTaskFound] = useState(false)
 
     const [name, setName, removeName] = useLocalStorage(`tasks:${id}:name`, '')
@@ -76,7 +75,7 @@ export default () => {
         = useLocalStorage<number | undefined>(`tasks:${id}:number_in_contest`, undefined)
 
     const [savedTests, setTests, removeTests] = useLocalStorage<CodeTests>(`tasks:${id}:tests`, [])
-    const tests = readDraftTests(savedTests)
+    const tests = referenceInputs(savedTests)
 
 
     const { contestApiUrl } = useServerConnection()
@@ -205,11 +204,10 @@ export default () => {
                     ? 'multichoice' : response.answer_type || 'theory'
                 setAnswerType(loadedType)
 
-                if (loadedType !== 'theory') setTaskAnswers({ ...taskAnswers, [loadedType] : response.task_data })
+                if (loadedType !== 'theory') setTaskAnswers(current => ({ ...current, [loadedType]: response.task_data }))
 
                 const loadedTests = response.answer_type === 'code' ? response.task_data?.tests ?? [] : []
-                setLegacyTests(manualTests(loadedTests))
-                setTests(loadedTests)
+                setTests(referenceInputs(loadedTests))
 
                 return
             }
@@ -220,7 +218,8 @@ export default () => {
         }
 
         findAll()
-    }, [accessToken, contestApiUrl, id])
+    }, [accessToken, contestApiUrl, id, taskFound, setAnswerType, setContestForAuthorizedOnly,
+        setLearningTopic, setName, setNumberInContest, setTaskAnswers, setTests, setText])
 
     if (!id || !taskFound) {
         return (
@@ -275,6 +274,14 @@ export default () => {
                             return
                         }
 
+
+                        if (answer_type === 'code') {
+                            const error = codeValidationError(taskAnswers.code, tests)
+                            if (error) {
+                                setSaveError(error)
+                                return
+                            }
+                        }
 
                         const newTask : TaskUpdate = {
                             name,
@@ -466,7 +473,6 @@ export default () => {
                 {
                     (answer_type == 'code') &&
                         <CodeTaskEditor
-                            allowManual={legacyTests}
                             taskData={taskAnswers.code}
                             setData={setCodeData}
                             enableSetPointsAndAttempts={ !!isContestForAuthorizedOnly }

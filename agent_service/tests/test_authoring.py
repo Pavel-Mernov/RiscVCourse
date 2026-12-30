@@ -274,7 +274,7 @@ def test_code_task_requires_inputs_and_reference_instead_of_expected_answers():
             authoring.validate_result(authoring.Task, json.dumps({**task, "task_data": {**data, **invalid}}))
 
 
-def test_manual_tests_are_preserved_only_when_editing_the_same_legacy_task():
+def test_only_public_examples_can_contain_answers_even_when_editing_a_legacy_task(settings):
     task = {"name": "Echo", "text": "Print stdin", "answer_type": "code"}
     data = {"tests": [{"input": "secret", "output": "secret"}, {"output": ""}],
             "previewTests": [{"input": "public", "output": "public"}]}
@@ -286,12 +286,17 @@ def test_manual_tests_are_preserved_only_when_editing_the_same_legacy_task():
         authoring.validate_result(authoring.ContestWithTasks, json.dumps({
             "title": "New", "is_active": False, "tasks": [original],
         }))
-    edit = {"mode": "edit", "context": {"task": original}}
-    with pytest.raises(authoring.DraftValidationError):
-        authoring.validate_result(authoring.Task, json.dumps({**original, "id": "other"}), **edit)
-    result = authoring.validate_result(authoring.Task, raw, **edit)
-    assert result["task_data"] == data
-    for patch in ({"solutions": {"riscv": "ecall"}}, {"tests": ["stdin", {"output": ""}]},
+    settings.INTERNAL_SERVICE_TOKEN = "x" * 40
+    request = APIRequestFactory().post(
+        "/api/internal/authoring/draft/",
+        {"kind": "task", "mode": "edit", "context": {"task": original}, "prompt": "Edit", "raw_result": raw},
+        format="json", HTTP_AUTHORIZATION=f"Service {settings.INTERNAL_SERVICE_TOKEN}",
+    )
+    assert authoring.authoring_draft(request).status_code == 422
+    converted = {**data, "tests": ["secret", ""], "solutions": {"python3": "print(input())"}}
+    result = authoring.validate_result(authoring.Task, json.dumps({**original, "task_data": converted}))
+    assert result["task_data"] == converted
+    for patch in ({"tests": data["tests"]}, {"tests": ["stdin", {"output": ""}]},
                   {"previewTests": [{"input": "missing"}]}, {"tests_shown": 1}):
         with pytest.raises(authoring.DraftValidationError):
-            authoring.validate_result(authoring.Task, json.dumps({**original, "task_data": {**data, **patch}}), **edit)
+            authoring.validate_result(authoring.Task, json.dumps({**original, "task_data": {**converted, **patch}}))

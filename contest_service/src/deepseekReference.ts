@@ -1,9 +1,6 @@
-import type { Task } from './models/task'
-import { convertLegacyCode } from './mongo/legacyCode'
-import { cachedTests, ReferenceError } from './reference'
+import { convertLegacyCode, type MigrationTask } from './mongo/legacyCode'
+import { ReferenceError } from './reference'
 import { selectReference } from './selectReference'
-
-type CodeTask = Extract<Task, { answer_type: 'code' }>
 
 const prompt = [
   'Переведи существующую задачу с готовыми ответами на эталонное решение.',
@@ -18,10 +15,9 @@ const prompt = [
 
 export class MigrationUnavailable extends Error {}
 
-export async function deepseekReference(task: CodeTask) {
+export async function deepseekReference(task: MigrationTask) {
   const data = convertLegacyCode(task.task_data)
-  const tests = cachedTests(data)
-  if (!tests.length) throw new ReferenceError('Нет полного набора прежних ответов')
+  if (!data) throw new ReferenceError('Нет полного набора прежних ответов')
   const secret = process.env.AGENT_INTERNAL_SERVICE_TOKEN
   if (!secret || !process.env.INTERNAL_SERVICE_TOKEN)
     throw new MigrationUnavailable('Проверьте AGENT_INTERNAL_SERVICE_TOKEN и INTERNAL_SERVICE_TOKEN')
@@ -34,7 +30,7 @@ export async function deepseekReference(task: CodeTask) {
   const context = { task: {
     id, contest_id, name, text, number_in_contest, answer_type,
     task_data: { languages, time_limit_ms, memory_limit_kb, input_data_format, output_data_format,
-      points, attempts, previewTests, tests: tests.map(({ input, output }) => ({ input, output })) },
+      points, attempts, previewTests, tests: data.tests },
   } }
   let revision: { raw_result: string; revision_prompt: string } | undefined
   for (let attempt = 0; attempt < 2; attempt++) {

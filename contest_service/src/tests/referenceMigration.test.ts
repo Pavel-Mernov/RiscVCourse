@@ -1,12 +1,13 @@
-import type { CodeData } from '../models/task'
-import { convertLegacyCode } from '../mongo/legacyCode'
+import type { Collection } from 'mongodb'
+import type { Task } from '../models/task'
+import { convertLegacyCode, migrateCodeTests, type MigrationTask } from '../mongo/legacyCode'
 import { selectReference } from '../selectReference'
 import { templateSolution } from '../riscvReferences'
 
 const legacy = {
   languages: ['python3'],
   tests: [{ id: 'a', input: '2\n3\n', expected_output: '5' }, { id: 'b', input: '0\n0\n', expected_output: '0' }],
-} as unknown as CodeData
+} satisfies MigrationTask['task_data']
 const task = {
   id: 'a', name: 'Сумма двух чисел', text: 'Сложите числа', contest_id: '1',
   answer_type: 'code' as const, task_data: legacy,
@@ -15,17 +16,52 @@ const task = {
 test('legacy conversion keeps pair ordering, optional stdin and empty stdout, and is idempotent', () => {
   const data = convertLegacyCode(legacy)
   const pairs = [{ input: '2\n3\n', output: '5' }, { input: '0\n0\n', output: '0' }]
-  expect(data).toEqual({ languages: ['python3'], tests: pairs, previewTests: pairs })
-  expect(convertLegacyCode({ ...legacy, tests_shown: 0 }).previewTests).toEqual([])
+  expect(data).toEqual({ languages: ['python3'], tests: ['2\n3\n', '0\n0\n'], expected_outputs: ['5', '0'], previewTests: pairs })
+  expect(convertLegacyCode({ ...legacy, tests_shown: 0 })?.previewTests).toEqual([])
   expect(convertLegacyCode({ tests: ['x'], solutions: {}, expected_outputs: ['y'], tests_shown: 1 }))
-    .toEqual({ tests: [{ input: 'x', output: 'y' }], previewTests: [{ input: 'x', output: 'y' }] })
-  const manual = { tests: pairs }
-  expect(convertLegacyCode(manual)).toBe(manual)
-  expect(convertLegacyCode(data)).toBe(data)
-  expect(convertLegacyCode({ tests: [{ expected_output: '' }] } as unknown as CodeData))
-    .toEqual({ tests: [{ input: '', output: '' }], previewTests: [{ input: '', output: '' }] })
-  const invalid = { tests: [{ input: 'bad' }] } as unknown as CodeData
-  expect(convertLegacyCode(invalid)).toBe(invalid)
+    .toEqual({ tests: ['x'], solutions: {}, expected_outputs: ['y'], previewTests: [{ input: 'x', output: 'y' }] })
+  expect(convertLegacyCode({ tests: pairs })).toEqual({ tests: data?.tests, expected_outputs: ['5', '0'], previewTests: [] })
+  expect(convertLegacyCode(data!)).toEqual(data)
+  expect(convertLegacyCode({ tests: [{ expected_output: '' }] }))
+    .toEqual({ tests: [''], expected_outputs: [''], previewTests: [{ input: '', output: '' }] })
+  expect(convertLegacyCode({ tests: [{ input: 'bad' }] })).toBeNull()
+  expect(convertLegacyCode({ tests: pairs, expected_outputs: ['wrong', '0'] })).toBeNull()
+  expect(convertLegacyCode({ tests: [pairs[0], 'mixed'] })).toBeNull()
+})
+
+test('startup moves pairs into the private cache once, preserving examples and references', async () => {
+  const original = { tests: [{ output: '' }, { input: '2', output: '4\n' }], points: 2,
+    previewTests: [{ input: '5', output: '25' }], solutions: { python3: 'print(int(input())**2)' } }
+  const row = { ...task, _id: 'a', task_data: original }
+  const find = jest.fn(() => [row])
+  const updateOne = jest.fn().mockResolvedValue({ matchedCount: 1 })
+  await migrateCodeTests({ find, updateOne } as unknown as Collection<Task>)
+  expect(find).toHaveBeenCalledWith({ answer_type: 'code', $or: [
+    { 'task_data.tests.0': { $type: 'object' } }, { 'task_data.tests_shown': { $exists: true } },
+  ] })
+  const converted = { ...original, tests: ['', '2'], expected_outputs: ['', '4\n'] }
+  expect(updateOne).toHaveBeenCalledWith({ _id: 'a', answer_type: 'code', task_data: original },
+    { $set: { task_data: converted } })
+  expect(convertLegacyCode(converted)).toEqual(converted)
+})
+
+test('startup leaves conflicting, incomplete and concurrently edited records untouched', async () => {
+  const rows = [
+    { ...task, _id: 'conflict', task_data: { ...legacy, expected_outputs: ['wrong', '0'] } },
+    { ...task, _id: 'missing', task_data: { tests: ['a'], tests_shown: 1, expected_outputs: [] } },
+    { ...task, _id: 'edited' },
+  ]
+  const find = jest.fn(() => rows)
+  const updateOne = jest.fn().mockResolvedValue({ matchedCount: 0 })
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    await migrateCodeTests({ find, updateOne } as unknown as Collection<Task>)
+    expect(updateOne).toHaveBeenCalledTimes(1)
+    expect(updateOne).toHaveBeenCalledWith({ _id: 'edited', answer_type: 'code', task_data: legacy }, expect.anything())
+    expect(warn).toHaveBeenCalledTimes(3)
+  } finally {
+    warn.mockRestore()
+  }
 })
 
 test('selects one allowed language, verifies all old outputs, and skips unsupported or ambiguous tasks', async () => {

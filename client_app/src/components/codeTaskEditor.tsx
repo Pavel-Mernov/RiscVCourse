@@ -3,7 +3,7 @@ import CloseIcon from "@mui/icons-material/Close"
 import { Box, TextField, IconButton, Button, Stack, FormControl, InputLabel, ListItemText, MenuItem, Select } from "@mui/material";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
 import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
-import { manualTests, type Test, type CodeTests, type CodeData } from "../types/types";
+import type { Test, CodeTests, CodeData } from "../types/types";
 import { codeLanguages } from "./codeLanguages";
 
 
@@ -12,7 +12,6 @@ interface Props {
   taskData: CodeData;
   enableSetPointsAndAttempts : boolean;
   setData: (data: CodeData) => void;
-  allowManual?: boolean
   tests: CodeTests;
   setTests : (tests: CodeTests) => void;
 }
@@ -34,22 +33,9 @@ function PairFields({ pair, label, update, remove }: {
   )
 }
 
-const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAndAttempts, tests, setTests, allowManual = false }) => {
+const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAndAttempts, tests, setTests }) => {
   const examples = taskData.previewTests ?? []
   const setExamples = (previewTests: Test[]) => setData({ ...taskData, previewTests })
-  const [manualWhenEmpty, setManualWhenEmpty] = useState(manualTests(tests))
-  const [savedPairs, setSavedPairs] = useState<Test[]>([])
-  const manual = allowManual && (tests.length ? manualTests(tests) : manualWhenEmpty)
-  const switchMode = (next: boolean) => {
-    setManualWhenEmpty(next)
-    if (manualTests(tests)) {
-      setSavedPairs(tests)
-      setTests(tests.map(pair => pair.input ?? ''))
-    } else {
-      setTests(tests.map((input, index) => savedPairs[index]?.input === input
-        ? savedPairs[index] : { input, output: '' }))
-    }
-  }
   const languages = taskData.languages ?? []
   const solutions = taskData.solutions ?? {}
   const [selection, setSelection] = useState<string>()
@@ -139,13 +125,6 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
         onClick={() => setExamples([...examples, { input: '', output: '' }])}>Добавить пример</Button>
 
       <Box component="h3" sx={{ m: 0, fontSize: '1rem' }}>Скрытые тесты для проверки</Box>
-      {allowManual && <TextField select label="Как получить ответы" value={manual ? 'manual' : 'reference'}
-        onChange={event => switchMode(event.target.value === 'manual')}
-        helperText="Примеры из условия не участвуют в проверке. Добавьте сюда все проверочные тесты.">
-        <MenuItem value="reference">Вычислить по эталонному решению</MenuItem>
-        <MenuItem value="manual">Ввести готовые ответы</MenuItem>
-      </TextField>}
-      {!manual && <>
       <TextField select label="Язык эталонного решения" value={language}
         onChange={event => setSelection(event.target.value)}>
         {codeLanguages.filter(({ id }) => !languages.length || languages.includes(id) || solutions[id])
@@ -161,12 +140,7 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
         inputProps={{ spellCheck: false, style: { fontFamily: 'monospace' } }}
         helperText="При сохранении мы запустим эталон на всех тестах и сохраним ответы. Достаточно одного решения. Если их несколько, ответы должны совпадать."
       />
-      </>}
-      {manualTests(tests) ? tests.map((pair, index) => (
-        <PairFields key={index} label={`тест №${index + 1}`} pair={pair}
-          update={value => setTests(tests.map((item, i) => i === index ? value : item))}
-          remove={() => setTests(tests.filter((_, i) => i !== index))} />
-      )) : tests.map((input, index) => (
+      {tests.map((input, index) => (
         <Stack direction="row" spacing={1} alignItems="center" key={index}>
           <TextField
             fullWidth multiline minRows={2}
@@ -182,10 +156,7 @@ const CodeTaskEditor: React.FC<Props> = ({ taskData, setData, enableSetPointsAnd
       ))}
 
       <Button variant="contained" sx={{ alignSelf: 'start' }}
-        onClick={() => {
-          if (manualTests(tests)) setTests([...tests, { input: '', output: '' }])
-          else setTests(manual ? [{ input: '', output: '' }] : [...tests, ''])
-        }}>
+        onClick={() => setTests([...tests, ''])}>
         Добавить тест
       </Button>
 

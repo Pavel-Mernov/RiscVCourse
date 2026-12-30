@@ -261,15 +261,13 @@ components:
             tests: {"type":"array","minItems":1,"items":{"type":"string"}}
     CodeData:
       type: "object"
-      required: [tests]
-      oneOf:
-        - required: [solutions]
-          properties:
-            tests: {"type":"array","minItems":1,"items":{"type":"string"}}
-        - not: {required: [solutions]}
-          properties:
-            tests: {"type":"array","minItems":1,"items":{"$ref":"#/components/schemas/Test"}}
+      description: "При обновлении можно передать часть полей. После объединения с сохранёнными данными обязательны входные строки и эталон."
       properties:
+        tests:
+          type: array
+          minItems: 1
+          items: {"type":"string"}
+          description: "Входные данные скрытых тестов. Пустая строка означает запуск без ввода."
         points: {"type":"number"}
         attempts: {"type":"number"}
         time_limit_ms: {"type":"number"}
@@ -280,7 +278,7 @@ components:
           items: {"$ref":"#/components/schemas/Test"}
         solutions:
           type: object
-          description: "Эталонные программы по идентификаторам языков. Для строковых тестов нужен хотя бы один эталон. Ответы вычисляются и кэшируются сервером."
+          description: "Эталонные программы по идентификаторам разрешённых языков. Ответы вычисляются и кэшируются сервером."
           additionalProperties: {"type":"string","minLength":1}
           example: {"python3":"print(int(input()) * 2)"}
         languages: {"type":"array","items":{"type":"string","enum":["riscv","asm","python3","js","ts","jn","java","kotlin","c","c++","c#","php","go","rust"]}}

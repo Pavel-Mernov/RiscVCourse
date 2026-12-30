@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { languages, type CodeData, type Language, type Task, type Test } from './models/task'
+import { languages, type CodeData, type Language, type NewCodeData, type Task, type Test } from './models/task'
 
 // Only persisted documents carry the cache. Never trust outputs from a client.
 export type StoredCode = CodeData & { expected_outputs?: string[] }
@@ -21,15 +21,13 @@ function isTest(value: unknown): value is Test {
   return (pair.input === undefined || typeof pair.input === 'string') && typeof pair.output === 'string'
 }
 
-export function isPairs(tests: unknown): tests is Test[] {
-  return Array.isArray(tests) && tests.every(isTest)
+export function isInputList(tests: unknown): tests is string[] {
+  return Array.isArray(tests) && tests.every(input => typeof input === 'string')
 }
 
 export function cachedTests(data: StoredCode): Test[] {
   const { tests, expected_outputs } = data ?? {}
-  if (isPairs(tests)) return tests
-  if (!Array.isArray(tests) || !tests.every(input => typeof input === 'string') ||
-      !validOutputs(tests, expected_outputs)) return []
+  if (!isInputList(tests) || !validOutputs(tests, expected_outputs)) return []
   return tests.map((input, i) => ({ input, output: expected_outputs[i]! }))
 }
 
@@ -41,18 +39,15 @@ export function forEditor(task: Task) {
 
 const supported = (value: unknown): value is Language => languages.includes(value as Language)
 
-type CodeInput = Omit<StoredCode, 'tests' | 'solutions'> & {
-  tests_shown?: number
-  tests?: string[] | Test[]
-  solutions?: NonNullable<CodeData['solutions']>
-}
-
-export async function prepareCode(data: CodeInput, previous?: StoredCode): Promise<StoredCode> {
+export async function prepareCode(data: StoredCode & { tests_shown?: number }, previous?: StoredCode):
+    Promise<NewCodeData & { expected_outputs: string[] }> {
   if (!data || !Array.isArray(data.tests) || !data.tests.length)
     throw new ReferenceError('Добавьте хотя бы один проверочный тест.')
   const { tests, solutions, previewTests = [], expected_outputs: _cache, tests_shown: _oldCount, ...fields } = data
   const { time_limit_ms } = fields
-  if (!isPairs(previewTests))
+  if (!isInputList(tests))
+    throw new ReferenceError('Для проверки нужны входные строки и эталонное решение. Готовые ответы допустимы только в примерах.')
+  if (!Array.isArray(previewTests) || !previewTests.every(isTest))
     throw new ReferenceError('У каждого примера должен быть строковый ответ.')
   const clean = { ...fields, previewTests }
   if (data.languages !== undefined && (!Array.isArray(data.languages) || !data.languages.every(supported)))
@@ -60,15 +55,6 @@ export async function prepareCode(data: CodeInput, previous?: StoredCode): Promi
   if (time_limit_ms !== undefined && (!Number.isInteger(time_limit_ms) || time_limit_ms < 1 || time_limit_ms > 60000))
     throw new ReferenceError('Лимит времени должен быть от 1 до 60000 мс.')
 
-  if (isPairs(tests)) {
-    if (!previous?.tests?.length || !isPairs(previous.tests))
-      throw new ReferenceError('Для новой задачи нужны входные строки и эталонное решение. Готовые ответы доступны только для старых задач.')
-    if (solutions !== undefined)
-      throw new ReferenceError('Выберите готовые ответы или эталонное решение.')
-    return { ...clean, tests }
-  }
-  if (!tests.every(input => typeof input === 'string'))
-    throw new ReferenceError('Используйте один формат для всех проверочных тестов.')
   if (data.languages?.length && Object.keys(solutions ?? {}).some(key => !data.languages?.includes(key as Language)))
     throw new ReferenceError('Выберите эталон на одном из разрешённых для задачи языков.')
 

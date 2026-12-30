@@ -54,8 +54,9 @@ test('uses the edit-task protocol sequentially and writes only verified data fro
   const request = send.mock.calls[0]![1]!
   expect(request.headers).toMatchObject({ Authorization: 'Service agent-token' })
   expect(JSON.parse(String(request.body))).toMatchObject({
-    kind: 'task', mode: 'edit', context: { task: { id: 'a', task_data: manual } },
+    kind: 'task', mode: 'edit', context: { task: { id: 'a', task_data: { ...manual, tests: ['2', '3'] } } },
   })
+  expect(JSON.parse(String(request.body)).context.task.task_data).not.toHaveProperty('expected_outputs')
   expect(JSON.parse(String(request.body)).context.task).not.toHaveProperty('_id')
   expect(send.mock.calls[1]![1]!.headers).toMatchObject({ 'X-Internal-Token': 'check-token' })
   expect(JSON.parse(String(send.mock.calls[1]![1]!.body))).toEqual({ tests: ['2', '3'], solutions: code })
@@ -63,6 +64,16 @@ test('uses the edit-task protocol sequentially and writes only verified data fro
   expect(db.updateOne).toHaveBeenNthCalledWith(1, legacy('a'), {
     $set: { task_data: { ...manual, tests: ['2', '3'], solutions: code, expected_outputs: ['4\n', '9'] } },
   })
+})
+
+test('verifies against the migrated cache and leaves already converted tasks alone', async () => {
+  const data = { ...manual, tests: ['2', '3'], expected_outputs: ['4', '9'] }
+  const db = store([{ ...legacy('a'), task_data: data }, { ...legacy('b'), task_data: { ...data, solutions: code } }])
+  const send = jest.mocked(global.fetch).mockResolvedValueOnce(draft('a')).mockResolvedValueOnce(checked())
+  expect(await migrateBatch(db.collection, options)).toEqual({ existing: 1, verified: 1, migrated: 1, skipped: 0 })
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(String(send.mock.calls[0]![1]!.body)).context.task.task_data).toEqual({ ...manual, tests: data.tests })
+  expect(db.updateOne).toHaveBeenCalledTimes(1)
 })
 
 test('revises incomplete JSON once and respects the dry run, limit and course filter', async () => {
