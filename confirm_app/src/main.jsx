@@ -56,7 +56,7 @@ function Header() {
   return (
     <header className="site-header">
       <a className="wordmark" href={MAIN_SITE_URL} aria-label="RiscVCourse — на главную">
-        <img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span className="wordmark-text">RiscV<span>Course</span></span>
+        <img src="/riscvcourse-logo.png?v=74c32d29" width="32" height="32" alt="" /><span className="wordmark-text">RiscV<span>Course</span></span>
       </a>
       <nav className="section-nav" aria-label="Главная навигация">
         <a href="https://riscvcourse.ru/contests">Курсы</a>
@@ -121,7 +121,7 @@ function App() {
     <>
       <Header />
       <main className="page-shell">
-      <img className="background-logo" src="/riscvcourse-logo.png" alt="" aria-hidden="true" />
+      <img className="background-logo" src="/riscvcourse-logo.png?v=74c32d29" alt="" aria-hidden="true" />
 
       <section className={isSetPassword && confirmationUrl ? 'confirm-card password-card' : 'confirm-card'} aria-labelledby="page-title">
         <div className="code-mark" aria-hidden="true">

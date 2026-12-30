@@ -86,7 +86,7 @@ function App() {
     <header className="border-b border-edge bg-white">
       <div className={`${frame} flex min-h-18 flex-wrap items-center gap-x-[clamp(.65rem,3vw,2.5rem)] gap-y-2 py-2.5`}>
         <a className="inline-flex shrink-0 items-center gap-2 text-xl font-bold" href={site}>
-          <img className="shrink-0 rounded-full" src="/riscvcourse-logo.png" width="32" height="32" alt="" />
+          <img className="shrink-0 rounded-full" src="/riscvcourse-logo.png?v=74c32d29" width="32" height="32" alt="" />
           <span>RiscV<span className="text-accent">Course</span></span>
         </a>
         <nav aria-label="Главная навигация" className="flex flex-1 flex-wrap gap-1 max-[560px]:order-1 max-[560px]:basis-full">

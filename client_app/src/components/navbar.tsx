@@ -32,7 +32,7 @@ export default function Navbar() {
       }
     }}>
       <div className="frame header-inner">
-        <Link href="/" className="wordmark" onClick={() => setExpanded(false)}><img src="/riscvcourse-logo.png" width="32" height="32" alt="" /><span className="wordmark-text">RiscV<span>Course</span></span></Link>
+        <Link href="/" className="wordmark" onClick={() => setExpanded(false)}><img src="/riscvcourse-logo.png?v=74c32d29" width="32" height="32" alt="" /><span className="wordmark-text">RiscV<span>Course</span></span></Link>
         <button type="button" className="menu-toggle quiet-button" ref={toggle}
           aria-expanded={expanded} aria-controls="platform-links" onClick={() => setExpanded(!expanded)}>
           {expanded ? <Close /> : <Menu />} Меню

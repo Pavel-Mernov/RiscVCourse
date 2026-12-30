@@ -37,7 +37,7 @@ export const PlatformNavigation = defineComponent(function PlatformNavigation() 
   return createElement('header', { className: 'site-header' },
     createElement('div', { className: 'frame header-inner' },
       createElement('a', { className: 'wordmark', href: site },
-        createElement('img', { src: '/riscvcourse-logo.png', width: 32, height: 32, alt: '' }),
+        createElement('img', { src: '/riscvcourse-logo.png?v=74c32d29', width: 32, height: 32, alt: '' }),
         createElement('span', { className: 'wordmark-text' }, 'RiscV', createElement('span', null, 'Course')),
       ),
       createElement('button', {

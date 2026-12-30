@@ -15,7 +15,7 @@ const unbounded = localFont({
 })
 
 export const metadata: Metadata = {
-  icons: { icon: '/riscvcourse-logo.png' },
+  icons: { icon: '/riscvcourse-logo.png?v=74c32d29' },
   title: { default: 'RiscVCourse', template: '%s | RiscVCourse' },
   description: 'Практический курс по архитектуре и ассемблеру RISC-V.',
 }
